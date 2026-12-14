@@ -1,8 +1,8 @@
 # Rinha de IA
 
 Oito skills de design para agentes de IA refizeram a home do meu portfólio de dev, em três etapas, sem
-ver o trabalho umas das outras. Este repositório guarda só o que elas geraram: as páginas e os prints,
-para referência no artigo do blog.
+ver o trabalho umas das outras. Este repositório guarda o que elas geraram (as páginas e os prints), a
+comparação entre as ferramentas e o regulamento, para referência no artigo do blog.
 
 **Campeã: [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)**, 2 × 1 sobre a
 [gemini-frontend-design](https://github.com/google-gemini/demolab) na final.
@@ -22,6 +22,10 @@ para referência no artigo do blog.
      Animações e diferenciais.
 - **Juiz**: eu, olhando as páginas no navegador.
 - **Período**: 2 a 14 de dezembro de 2026.
+
+O que cada skill fez bem e mal, o quadro comparativo e os achados estão no
+[resumo](laboratorio/resumo.md). O regulamento entregue às competidoras está em
+[regras](laboratorio/regras.md).
 
 ## Resultado
 
@@ -58,6 +62,7 @@ prints/
   capas/           primeira tela de cada página (bom para o blog)
   pagina-inteira/  a página inteira, do topo ao rodapé
   mosaicos/        todas as capas lado a lado
+laboratorio/   resumo comparativo das ferramentas e regulamento
 ```
 
 Os nomes dos prints seguem `<página>-<tela>-<tema>.png`: tela `desktop` (1440 × 900) ou `mobile`
