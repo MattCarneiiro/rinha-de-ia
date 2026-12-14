@@ -1,0 +1,7 @@
+[
+  { "check": "placeholder", "target": "p.nb__k:nth-of-type(3)", "reason": "falso positivo: a palavra MÉTODO contém TODO; é o rótulo real do caderno de bancada" },
+  { "check": "placeholder", "target": "span.ph__tag", "reason": "o regulamento da fase 2 (REGRAS.md) exige placeholders visíveis com data-placeholder; listados em PLACEHOLDERS.md" },
+  { "check": "tilt", "target": "span.emerg__tampa", "reason": "a tampa do botão de emergência gira em 3D só como resposta a hover e foco (é a interação do fechamento); em repouso fica reta" },
+  { "check": "button-styles", "target": "(the page)", "reason": "o contorno escuro é o mesmo botão outline do cliente recolorido para a faixa gosma, onde o contorno claro sumiria" },
+  { "check": "scroll-reveal", "target": "p.mo-wh__text", "reason": "é o moment word-highlight sorteado; o próprio kit o roda no celular (export const phone = true) e com reduced motion o texto fica todo em ink" }
+]

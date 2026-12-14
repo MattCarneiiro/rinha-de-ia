@@ -1,0 +1,1859 @@
+---
+/**
+ * Rinha de IA · 07 · apple-design
+ * O laboratório cartoon com física de iPhone: molas (response + damping), arrasto 1:1,
+ * projeção de momento, rubber-band, interrupção a qualquer instante e vidro na navegação.
+ * Página montada do zero (sem BaseLayout) para a rolagem ser nativa: nada entre o dedo e a página.
+ */
+import '@fontsource/bricolage-grotesque/latin-700.css';
+import '@fontsource/bricolage-grotesque/latin-800.css';
+import '@fontsource/ibm-plex-sans/latin-400.css';
+import '@fontsource/ibm-plex-sans/latin-500.css';
+import '@fontsource/jetbrains-mono/latin-400.css';
+import '@fontsource/jetbrains-mono/latin-500.css';
+import '@fontsource/jetbrains-mono/latin-700.css';
+import '@/styles/global.css';
+
+import Cover from '@/components/Cover.astro';
+import Icon, { type IconName } from '@/components/Icon.astro';
+import Photo from '@/components/Photo.astro';
+import StatusBadge from '@/components/StatusBadge.astro';
+import Tag from '@/components/Tag.astro';
+import { site } from '@/config/site';
+import { path } from '@/i18n/routes';
+import { formatarData, useT } from '@/i18n/ui';
+import { dataISO, getArtigos, getMinutosLeitura, getProjetos, slugOf } from '@/lib/content';
+
+const t = useT('pt');
+const textos = site.textos.pt;
+
+const projetos = await getProjetos('pt');
+const marcados = projetos.filter((p) => p.data.destaque);
+const destaques = (marcados.length ? marcados : projetos).slice(0, 6);
+const totalSlides = destaques.length + 1;
+const artigos = (await getArtigos('pt')).slice(0, 4);
+
+const titulo = `${site.nome} · ${t('siteTitle')}`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const ano = new Date().getFullYear();
+
+const links = [
+  { href: path('pt', 'projetos'), label: t('nav.projetos') },
+  { href: path('pt', 'artigos'), label: t('nav.artigos') },
+  { href: path('pt', 'sobre'), label: t('nav.sobre') },
+];
+const contato = `#${t('contato.id')}`;
+
+// Título do hero: *palavra* = marcador gosma.
+const partesTitulo = t('hero.title')
+  .split(/(\*[^*]+\*)/)
+  .filter(Boolean)
+  .map((p) => (p.startsWith('*') ? { texto: p.slice(1, -1), destaque: true } : { texto: p, destaque: false }));
+
+// Gosma do frasco: superfície ondulada (período de 80 unidades) larga o bastante para girar e deslizar.
+let onda = 'M-160 176 Q-140 164 -120 176';
+for (let x = -80; x <= 400; x += 40) onda += ` T${x} 176`;
+const gosmaD = `${onda} V470 H-160 Z`;
+const frascoD = 'M100 40 V122 L30 246 C21 262 31 280 50 280 H190 C209 280 219 262 210 246 L140 122 V40 Z';
+
+const redes: { href: string | undefined; label: string; icon: IconName }[] = [
+  { href: site.redes.github, label: 'GitHub', icon: 'github' },
+  { href: site.redes.linkedin, label: 'LinkedIn', icon: 'linkedin' },
+  { href: site.redes.x, label: 'X', icon: 'x' },
+  { href: site.redes.bluesky, label: 'Bluesky', icon: 'bluesky' },
+];
+const redesVisiveis = redes.filter((r): r is typeof r & { href: string } => Boolean(r.href));
+---
+
+<!doctype html>
+<html lang="pt-BR" data-theme="dark" class="apl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{titulo}</title>
+    <meta name="description" content={textos.descricao} />
+    <link rel="canonical" href={canonical} />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="generator" content={Astro.generator} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title={`${site.nome} · ${t('artigos.titulo')}`} href={path('pt', 'rss')} />
+    <meta name="theme-color" content="#0F1218" />
+
+    <!-- Tema sem flash (mesma lógica do BaseLayout) + entrada do conteúdo só com JS e sem movimento reduzido. -->
+    <script is:inline>
+      (() => {
+        let theme = null;
+        try {
+          theme = localStorage.getItem('theme');
+        } catch {}
+        const root = document.documentElement;
+        root.dataset.theme = theme === 'light' ? 'light' : 'dark';
+        root.classList.add('js');
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta && theme === 'light') meta.content = '#F3F0E7';
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          root.classList.add('apl-anima');
+          // Se o script principal não rodar, nada fica escondido.
+          setTimeout(() => {
+            if (!window.__aplPronto) root.classList.remove('apl-anima');
+          }, 4000);
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <a href="#conteudo" class="skip-link">{t('skip')}</a>
+    <div class="ap-borda ap-borda--topo" aria-hidden="true"></div>
+
+    <!-- Navegação: material translúcido flutuando, o conteúdo passa por baixo. -->
+    <header class="ap-topo">
+      <div class="ap-barra">
+        <a href={path('pt', 'home')} class="ap-logo" aria-label={`${site.nome}, ${t('logoAria')}`}>
+          {site.nome}<span class="ap-logo__ponto" aria-hidden="true"></span>
+        </a>
+
+        <nav class="ap-nav" aria-label={t('nav.aria')} data-lente-grupo="x">
+          <span class="ap-nav__lente" data-lente aria-hidden="true"></span>
+          <ul role="list" class="ap-nav__lista">
+            {
+              links.map((l) => (
+                <li>
+                  <a href={l.href} class="ap-nav__link" data-lente-item>
+                    {l.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+
+        <div class="ap-ferramentas">
+          <a href={contato} class="ap-cta">{t('nav.contato')}</a>
+          <div class="ap-idioma" role="group" aria-label={t('lang.aria')}>
+            <a href={path('pt', 'home')} class="ap-idioma__op label" lang="pt-BR" hreflang="pt-BR" aria-current="true" data-idioma="pt">
+              <span aria-hidden="true">PT</span><span class="visually-hidden">Português</span>
+            </a>
+            <a href={path('en', 'home')} class="ap-idioma__op label" lang="en" hreflang="en" data-idioma="en">
+              <span aria-hidden="true">EN</span><span class="visually-hidden">English</span>
+            </a>
+          </div>
+          <button
+            type="button"
+            class="ap-tema"
+            data-tema
+            aria-label={t('theme.toLight')}
+            data-para-claro={t('theme.toLight')}
+            data-para-escuro={t('theme.toDark')}
+          >
+            <Icon name="moon" class="ap-tema__lua" />
+            <Icon name="sun" class="ap-tema__sol" />
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="conteudo" tabindex="-1">
+      <!-- ============ HERO ============ -->
+      <section class="ap-hero grid-bg" data-hero aria-labelledby="ap-hero-titulo">
+        <div class="container ap-hero__grade">
+          <div class="ap-hero__texto">
+            <p class="label ap-selo" data-surge>
+              <span class="ap-selo__ponto" aria-hidden="true"></span>
+              {t('hero.eyebrow')}
+            </p>
+            <h1 id="ap-hero-titulo" class="ap-display" data-surge>
+              {partesTitulo.map((p) => (p.destaque ? <span class="ap-marca">{p.texto}</span> : p.texto))}
+            </h1>
+            <p class="ap-lead" data-surge>{t('hero.sub', { area: textos.area })}</p>
+            <div class="ap-acoes" data-surge>
+              <a href={path('pt', 'projetos')} class="btn btn--primary">
+                {t('hero.ctaProjetos')}
+                <Icon name="arrow-right" size={18} />
+              </a>
+              <a href={path('pt', 'artigos')} class="btn btn--outline">{t('hero.ctaArtigos')}</a>
+            </div>
+          </div>
+
+          <div class="ap-palco" data-palco data-surge="fade">
+            <div class="ap-bancada" aria-hidden="true"></div>
+            <div class="ap-sombra" data-sombra aria-hidden="true"></div>
+            <button type="button" class="ap-frasco" data-frasco aria-label="Sacudir o frasco de gosma">
+              <span class="ap-frasco__parada ap-frasco__parada--1" aria-hidden="true"></span>
+              <span class="ap-frasco__parada ap-frasco__parada--2" aria-hidden="true"></span>
+              <span class="ap-frasco__parada ap-frasco__parada--3" aria-hidden="true"></span>
+              <svg class="ap-frasco__svg" viewBox="0 20 240 264" aria-hidden="true" focusable="false">
+                <defs>
+                  <clipPath id="ap-dentro"><path d={frascoD}></path></clipPath>
+                  <mask id="ap-furos" maskUnits="userSpaceOnUse" x="-300" y="-300" width="840" height="900">
+                    <rect x="-300" y="-300" width="840" height="900" fill="white"></rect>
+                    <circle cx="80" cy="222" r="11" fill="black"></circle>
+                    <circle cx="150" cy="240" r="7" fill="black"></circle>
+                    <circle cx="118" cy="196" r="6" fill="black"></circle>
+                    <circle cx="172" cy="210" r="9" fill="black"></circle>
+                    <circle cx="104" cy="256" r="5" fill="black"></circle>
+                  </mask>
+                </defs>
+                <g clip-path="url(#ap-dentro)">
+                  <g data-liquido>
+                    <g mask="url(#ap-furos)">
+                      <g data-onda>
+                        <path class="ap-gosma" d={gosmaD}></path>
+                        <path class="ap-onda" d={onda}></path>
+                      </g>
+                    </g>
+                  </g>
+                </g>
+                <path class="ap-vidro" d={frascoD}></path>
+                <path class="ap-brilho" d="M118 60 V118"></path>
+                <rect class="ap-vidro" x="88" y="28" width="64" height="18" rx="6"></rect>
+              </svg>
+            </button>
+            <div class="ap-bolhas" data-bolhas aria-hidden="true"></div>
+            <p class="ap-dica label" data-dica aria-hidden="true">Arraste, jogue ou aperte</p>
+          </div>
+        </div>
+      </section>
+
+      <div class="ap-fita" aria-hidden="true"><div class="ap-fita__listras" data-fita></div></div>
+
+      <!-- ============ PROJETOS ============ -->
+      <section class="ap-secao" aria-labelledby="ap-projetos-titulo">
+        <div class="container">
+          <header class="ap-cabeca" data-surge>
+            <div>
+              <p class="label ap-etiqueta">{t('home.projetosLabel')}</p>
+              <h2 id="ap-projetos-titulo" class="ap-titulo">
+                {t('home.projetosTitulo')}<span class="ap-ponto" aria-hidden="true"></span>
+              </h2>
+            </div>
+            <a href={path('pt', 'projetos')} class="link-arrow ap-cabeca__link">{t('home.verTodos')}</a>
+          </header>
+        </div>
+
+        <div class="ap-prateleira" data-prateleira role="region" aria-roledescription="carrossel" aria-label="Projetos em destaque" data-surge>
+          <div class="ap-janela" data-janela>
+            <ul class="ap-trilho" data-trilho role="list">
+              {
+                destaques.map((p, i) => (
+                  <li
+                    class="ap-slide"
+                    data-slide
+                    role="group"
+                    aria-roledescription="slide"
+                    aria-label={`${i + 1} de ${totalSlides}`}
+                    data-anuncio={`${p.data.titulo}, ${i + 1} de ${totalSlides}`}
+                  >
+                    <article class="ap-card">
+                      <div class="ap-card__capa">
+                        <Cover src={p.data.capa} alt={p.data.capaAlt ?? ''} sizes="(min-width: 768px) 560px, 80vw" />
+                        {!p.data.capa && (
+                          <span class="ap-card__num" aria-hidden="true">
+                            {String(i + 1).padStart(2, '0')}
+                          </span>
+                        )}
+                      </div>
+                      <div class="ap-card__corpo">
+                        <div class="ap-card__meta">
+                          <span class="label t-muted">{p.data.categoria}</span>
+                          <StatusBadge status={p.data.status} />
+                        </div>
+                        <h3 class="ap-card__titulo">
+                          <a href={path('pt', 'projetos', slugOf(p))}>{p.data.titulo}</a>
+                        </h3>
+                        <p class="ap-card__desc">{p.data.descricao}</p>
+                        {p.data.stack.length > 0 && (
+                          <ul class="chip-list" aria-label={t('projetos.stack')}>
+                            {p.data.stack.map((s) => (
+                              <li class="chip">{s}</li>
+                            ))}
+                          </ul>
+                        )}
+                        {(p.data.demo || p.data.codigo) && (
+                          <div class="ap-card__links">
+                            {p.data.demo && (
+                              <a href={p.data.demo} class="link-arrow" target="_blank" rel="noopener noreferrer">
+                                {t('projetos.demo')} <Icon name="arrow-up-right" size={16} />
+                                <span class="visually-hidden">{t('newTab')}</span>
+                              </a>
+                            )}
+                            {p.data.codigo && (
+                              <a href={p.data.codigo} class="link-arrow" target="_blank" rel="noopener noreferrer">
+                                {t('projetos.codigo')}
+                                <span class="visually-hidden">{t('newTab')}</span>
+                              </a>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </article>
+                  </li>
+                ))
+              }
+              <li
+                class="ap-slide ap-slide--fim"
+                data-slide
+                role="group"
+                aria-roledescription="slide"
+                aria-label={`${totalSlides} de ${totalSlides}`}
+                data-anuncio={`${t('projetos.todos')}, ${totalSlides} de ${totalSlides}`}
+              >
+                <a href={path('pt', 'projetos')} class="ap-card ap-todos">
+                  <span class="label">{t('projetos.label')}</span>
+                  <span class="ap-todos__titulo">{t('projetos.todos')}</span>
+                  <span class="ap-todos__desc">{t('projetos.descricao')}</span>
+                  <span class="ap-todos__seta" aria-hidden="true"><Icon name="arrow-right" size={28} /></span>
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div class="container ap-controles">
+            <div class="ap-tubo" aria-hidden="true"><span class="ap-tubo__gosma" data-tubo></span></div>
+            <div class="ap-setas">
+              <button type="button" class="ap-seta" data-voltar aria-label="Projeto anterior">
+                <Icon name="arrow-left" size={22} />
+              </button>
+              <button type="button" class="ap-seta" data-avancar aria-label="Próximo projeto">
+                <Icon name="arrow-right" size={22} />
+              </button>
+            </div>
+            <p class="visually-hidden" aria-live="polite" data-aviso></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ ARTIGOS ============ -->
+      <section class="ap-secao" aria-labelledby="ap-artigos-titulo">
+        <div class="container">
+          <header class="ap-cabeca" data-surge>
+            <div>
+              <p class="label ap-etiqueta">{t('home.artigosLabel')}</p>
+              <h2 id="ap-artigos-titulo" class="ap-titulo">
+                {t('home.artigosTitulo')}<span class="ap-ponto" aria-hidden="true"></span>
+              </h2>
+              <p class="ap-sub">{t('home.artigosSub')}</p>
+            </div>
+          </header>
+
+          <div class="ap-notas" data-lente-grupo="y" data-lente-folga="2">
+            <span class="ap-notas__fundo" data-lente aria-hidden="true"></span>
+            <ol role="list" class="ap-notas__lista">
+              {
+                artigos.map((a) => (
+                  <li class="ap-nota" data-lente-item data-surge>
+                    <time class="label t-muted ap-nota__data" datetime={dataISO(a.data.data)}>
+                      {formatarData(a.data.data, 'pt')}
+                    </time>
+                    <div class="ap-nota__texto">
+                      <h3 class="ap-nota__titulo">
+                        <a href={path('pt', 'artigos', slugOf(a))}>{a.data.titulo}</a>
+                      </h3>
+                      <p class="ap-nota__desc">{a.data.descricao}</p>
+                    </div>
+                    <div class="ap-nota__meta">
+                      {a.data.tags[0] && <Tag tag={a.data.tags[0]} />}
+                      <span class="t-small t-muted">{t('artigos.leitura', { min: getMinutosLeitura(a) })}</span>
+                    </div>
+                    <span class="ap-nota__seta" aria-hidden="true">
+                      <Icon name="arrow-right" size={22} />
+                    </span>
+                  </li>
+                ))
+              }
+            </ol>
+            <span class="ap-notas__moldura" data-lente aria-hidden="true"></span>
+          </div>
+          <p class="ap-mais" data-surge>
+            <a href={path('pt', 'artigos')} class="link-arrow">{t('home.verTodosArtigos')}</a>
+          </p>
+        </div>
+      </section>
+
+      <!-- ============ SOBRE ============ -->
+      <section class="ap-secao" aria-labelledby="ap-sobre-titulo">
+        <div class="container">
+          <div class="ap-sobre" data-surge>
+            <div class="ap-sobre__foto"><Photo size={240} /></div>
+            <div class="ap-sobre__texto">
+              <p class="label ap-etiqueta">{t('home.sobreLabel')}</p>
+              <h2 id="ap-sobre-titulo" class="ap-titulo ap-titulo--m">{t('sobre.oi', { nome: site.apelido })}</h2>
+              <p class="ap-sobre__bio">{textos.bioCurta}</p>
+              <ul class="chip-list" aria-label={t('sobre.tecnologias')}>
+                {site.tecnologias.map((tec) => <li class="chip">{tec}</li>)}
+              </ul>
+              <div class="ap-sobre__acoes">
+                <a href={textos.curriculo} class="btn btn--outline" download>
+                  {t('sobre.cv')}
+                  <Icon name="download" size={18} />
+                </a>
+                <a href={path('pt', 'sobre')} class="link-arrow">Mais sobre mim →</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ CONTATO ============ -->
+      <section id={t('contato.id')} class="ap-secao ap-contato" aria-labelledby="ap-contato-titulo">
+        <div class="container ap-contato__interno" data-surge>
+          <h2 id="ap-contato-titulo" class="ap-titulo ap-titulo--g">{t('contato.titulo')}</h2>
+          <p class="ap-lead ap-contato__sub">{t('contato.sub')}</p>
+          <div class="ap-email">
+            <a href={`mailto:${site.email}`} class="btn btn--primary btn--lg ap-email__link">
+              <Icon name="mail" size={22} />
+              <span class="ap-email__texto">{site.email}</span>
+            </a>
+            <button
+              type="button"
+              class="ap-copiar"
+              data-copiar={site.email}
+              data-rotulo-copiado={t('code.copiado')}
+              data-rotulo-erro={t('code.erro')}
+            >
+              <span class="ap-copiar__icones" aria-hidden="true">
+                <svg class="ap-copiar__i ap-copiar__i--padrao" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                  ><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"></path></svg
+                >
+                <svg class="ap-copiar__i ap-copiar__i--ok" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                  ><path d="m4.5 12.5 5 5 10-11"></path></svg
+                >
+                <svg class="ap-copiar__i ap-copiar__i--erro" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+                  ><path d="M18 6 6 18M6 6l12 12"></path></svg
+                >
+              </span>
+              <span class="ap-copiar__rotulos">
+                <span class="ap-copiar__r ap-copiar__r--padrao">{t('code.copiar')}<span class="visually-hidden"> e-mail</span></span>
+                <span class="ap-copiar__r ap-copiar__r--ok" aria-hidden="true">{t('code.copiado')}</span>
+                <span class="ap-copiar__r ap-copiar__r--erro" aria-hidden="true">{t('code.erro')}</span>
+              </span>
+            </button>
+            <p class="visually-hidden" aria-live="polite" data-copiar-aviso></p>
+          </div>
+          <ul role="list" class="ap-redes">
+            {
+              redesVisiveis.map((r) => (
+                <li>
+                  <a href={r.href} class="link-arrow" target="_blank" rel="noopener noreferrer me">
+                    <Icon name={r.icon} size={18} />
+                    {r.label}
+                    <span class="visually-hidden">{t('newTab')}</span>
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="ap-rodape">
+      <div class="container">
+        <div class="ap-rodape__interno">
+          <p>© {ano} {site.nome}</p>
+          <p>{t('footer.madeWith')}</p>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Celular: barra de abas flutuante embaixo, na zona do polegar. -->
+    <div class="ap-borda ap-borda--base" aria-hidden="true"></div>
+    <nav class="ap-abas" aria-label={t('nav.ariaMobile')} data-lente-grupo="x">
+      <span class="ap-abas__lente" data-lente aria-hidden="true"></span>
+      <ul role="list" class="ap-abas__lista">
+        {
+          links.map((l) => (
+            <li>
+              <a href={l.href} class="ap-aba" data-lente-item>
+                {l.label}
+              </a>
+            </li>
+          ))
+        }
+        <li><a href={contato} class="ap-aba ap-aba--cta">{t('nav.contato')}</a></li>
+      </ul>
+    </nav>
+
+    <script>
+      import { iniciarFrasco } from './frasco';
+      import { iniciarLente } from './lente';
+      import {
+        iniciarAncoras,
+        iniciarBordaDeRolagem,
+        iniciarCopiar,
+        iniciarFita,
+        iniciarIdioma,
+        iniciarSurgimento,
+        iniciarTema,
+      } from './pagina';
+      import { iniciarPrateleira } from './prateleira';
+
+      const tentar = (fn: () => void) => {
+        try {
+          fn();
+        } catch (erro) {
+          console.error(erro);
+        }
+      };
+
+      tentar(iniciarSurgimento);
+      tentar(iniciarTema);
+      tentar(iniciarIdioma);
+      tentar(iniciarAncoras);
+      tentar(iniciarCopiar);
+      tentar(iniciarBordaDeRolagem);
+      tentar(iniciarFita);
+      document.querySelectorAll<HTMLElement>('[data-lente-grupo]').forEach((g) => {
+        tentar(() => iniciarLente(g, g.dataset['lenteGrupo'] === 'y' ? 'y' : 'x'));
+      });
+      const palco = document.querySelector<HTMLElement>('[data-palco]');
+      if (palco) tentar(() => iniciarFrasco(palco));
+      const prateleira = document.querySelector<HTMLElement>('[data-prateleira]');
+      if (prateleira) tentar(() => iniciarPrateleira(prateleira));
+      (window as Window & { __aplPronto?: boolean }).__aplPronto = true;
+    </script>
+  </body>
+</html>
+
+<style>
+  /* ================================================================
+     Base: escala tipográfica com tracking e entrelinha por tamanho
+     ================================================================ */
+  :global(html.apl) {
+    --ap-display: clamp(2.75rem, 1.2rem + 4.6vw, 5rem); /* 44 → 80 */
+    --ap-titulo: clamp(2.5rem, 1.5rem + 3vw, 4rem); /* 40 → 64 */
+    --ap-lead: clamp(1.125rem, 1.03rem + 0.35vw, 1.3125rem); /* 18 → 21 */
+    /* Barra de vidro: cantos internos concêntricos (raio externo − borda − folga). */
+    --ap-folga: 6px;
+    --ap-raio-int: calc(var(--radius-blob) - 3px - var(--ap-folga));
+    --ap-vidro: color-mix(in srgb, var(--surface-raised) 70%, transparent);
+    scroll-padding-top: 112px;
+  }
+
+  @media (max-width: 899px) {
+    :global(html.apl) {
+      scroll-padding-top: 24px;
+    }
+  }
+
+  /* Entrada do conteúdo (só com JS e sem movimento reduzido; o JS anima com molas). */
+  :global(html.apl-anima) [data-surge]:not(.is-dentro) {
+    opacity: 0;
+  }
+
+  :global(html.apl-anima) [data-surge]:not(.is-dentro):not([data-surge='fade']) {
+    transform: translate3d(0, 28px, 0);
+  }
+
+  /* ================================================================
+     Navegação (desktop): material translúcido flutuante
+     ================================================================ */
+  .ap-topo {
+    position: fixed;
+    top: 16px;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    pointer-events: none;
+  }
+
+  .ap-barra {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+    width: min(calc(100% - 2 * var(--gutter)), var(--container));
+    height: 68px;
+    margin-inline: auto;
+    padding: 0 var(--ap-folga) 0 22px;
+    background: var(--ap-vidro);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    border: var(--border);
+    border-radius: var(--radius-blob);
+    box-shadow: var(--shadow);
+  }
+
+  .ap-logo {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 3px;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 22px;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .ap-logo__ponto {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--gosma);
+  }
+
+  .ap-nav {
+    position: relative;
+    margin-inline: auto;
+  }
+
+  .ap-nav__lista {
+    display: flex;
+    gap: 2px;
+  }
+
+  .ap-nav__link {
+    position: relative;
+    z-index: 1;
+    display: block;
+    padding: 12px 16px;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: none;
+    border-radius: var(--ap-raio-int);
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+
+  .ap-nav__link:hover,
+  .ap-nav__link:focus-visible {
+    color: var(--gosma-ink);
+  }
+
+  .ap-nav__lente {
+    position: absolute;
+    top: calc(50% - 20px);
+    left: 0;
+    width: 0;
+    height: 40px;
+    background: var(--gosma-soft);
+    border-radius: var(--ap-raio-int);
+    opacity: 0;
+    pointer-events: none;
+    transform-origin: center;
+  }
+
+  .ap-ferramentas {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .ap-cta,
+  .ap-idioma,
+  .ap-tema {
+    height: 50px;
+    border: var(--border);
+    border-radius: var(--ap-raio-int);
+  }
+
+  .ap-cta {
+    display: inline-grid;
+    place-items: center;
+    padding-inline: 20px;
+    background: var(--gosma);
+    color: var(--on-accent);
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .ap-idioma {
+    display: inline-flex;
+    overflow: hidden;
+  }
+
+  .ap-idioma__op {
+    display: inline-grid;
+    place-items: center;
+    min-width: 46px;
+    padding-inline: 10px;
+    color: var(--ink);
+    text-decoration: none;
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+
+  .ap-idioma__op + .ap-idioma__op {
+    border-left: var(--border);
+  }
+
+  .ap-idioma__op:hover {
+    background: var(--gosma-soft);
+  }
+
+  .ap-idioma__op[aria-current='true'] {
+    background: var(--gosma);
+    color: var(--on-accent);
+  }
+
+  .ap-idioma__op:focus-visible {
+    outline-offset: -5px;
+  }
+
+  .ap-tema {
+    display: inline-grid;
+    place-items: center;
+    width: 50px;
+    color: var(--ink);
+  }
+
+  .ap-tema :global(svg) {
+    grid-area: 1 / 1;
+  }
+
+  .ap-tema :global(.ap-tema__sol),
+  :global(:root[data-theme='light']) .ap-tema :global(.ap-tema__lua) {
+    display: none;
+  }
+
+  :global(:root[data-theme='light']) .ap-tema :global(.ap-tema__sol) {
+    display: block;
+  }
+
+  /* Resposta no aperto: instantânea, no pointer-down. */
+  .ap-cta,
+  .ap-tema,
+  .ap-idioma__op,
+  .ap-aba {
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 100ms ease-out;
+  }
+
+  .ap-cta:active,
+  .ap-tema:active,
+  .ap-aba:active {
+    transform: scale(0.96);
+  }
+
+  /* Borda de rolagem: desfoque + degradê só onde o vidro cobre conteúdo. */
+  .ap-borda {
+    position: fixed;
+    left: 0;
+    right: 0;
+    z-index: 40;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 200ms ease;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+
+  .ap-borda--topo {
+    top: 0;
+    height: 108px;
+    background: linear-gradient(color-mix(in srgb, var(--surface) 85%, transparent), transparent);
+    -webkit-mask-image: linear-gradient(#000 45%, transparent);
+    mask-image: linear-gradient(#000 45%, transparent);
+  }
+
+  :global(html.apl-rolou) .ap-borda--topo {
+    opacity: 1;
+  }
+
+  .ap-borda--base {
+    display: none;
+    bottom: 0;
+    height: 112px;
+    background: linear-gradient(transparent, color-mix(in srgb, var(--surface) 85%, transparent));
+    -webkit-mask-image: linear-gradient(transparent, #000 55%);
+    mask-image: linear-gradient(transparent, #000 55%);
+    opacity: 1;
+  }
+
+  :global(html.apl-fim) .ap-borda--base {
+    opacity: 0;
+  }
+
+  /* ================================================================
+     Celular: barra do topo some com a rolagem; abas de vidro embaixo
+     ================================================================ */
+  .ap-abas {
+    display: none;
+  }
+
+  @media (max-width: 899px) {
+    .ap-topo {
+      position: absolute;
+      top: 0;
+    }
+
+    .ap-barra {
+      height: 76px;
+      padding: 0;
+      background: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      justify-content: space-between;
+    }
+
+    .ap-nav,
+    .ap-cta {
+      display: none;
+    }
+
+    .ap-ferramentas {
+      gap: var(--space-4);
+    }
+
+    .ap-idioma,
+    .ap-tema {
+      height: 44px;
+      border-radius: var(--radius-md);
+      background: var(--surface-raised);
+      box-shadow: var(--shadow);
+    }
+
+    .ap-tema {
+      width: 44px;
+    }
+
+    .ap-borda--topo {
+      display: none;
+    }
+
+    .ap-borda--base {
+      display: block;
+    }
+
+    .ap-abas {
+      display: block;
+      position: fixed;
+      z-index: 50;
+      left: 12px;
+      right: 12px;
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      max-width: 520px;
+      margin-inline: auto;
+      padding: var(--ap-folga);
+      background: var(--ap-vidro);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      backdrop-filter: blur(20px) saturate(180%);
+      border: var(--border);
+      border-radius: var(--radius-blob);
+      box-shadow: var(--shadow);
+    }
+
+    .ap-abas__lista {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .ap-aba {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      height: 50px;
+      border-radius: var(--ap-raio-int);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      text-decoration: none;
+      color: var(--ink);
+    }
+
+    .ap-aba--cta {
+      background: var(--gosma);
+      color: var(--on-accent);
+      box-shadow: inset 0 0 0 2px var(--ink);
+    }
+
+    .ap-aba:focus-visible {
+      outline-offset: -4px;
+    }
+
+    .ap-abas__lente {
+      position: absolute;
+      top: var(--ap-folga);
+      left: 0;
+      width: 0;
+      height: 50px;
+      background: var(--gosma-soft);
+      border-radius: var(--ap-raio-int);
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+
+  @media (min-width: 900px) and (prefers-reduced-transparency: reduce), (min-width: 900px) and (prefers-contrast: more) {
+    .ap-barra {
+      background: var(--surface-raised);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .ap-abas {
+      background: var(--surface-raised);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
+    .ap-borda {
+      display: none !important;
+    }
+  }
+
+  /* ================================================================
+     Hero
+     ================================================================ */
+  .ap-hero {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: calc(100svh - 40px);
+    padding-block: 120px 64px;
+  }
+
+  .ap-hero__grade {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-8) 48px;
+  }
+
+  .ap-selo {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 6px 12px;
+    background: var(--gosma-soft);
+    color: var(--gosma-ink);
+    border-radius: var(--radius-sm);
+  }
+
+  .ap-selo__ponto {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--gosma);
+    box-shadow: 0 0 0 2px var(--ink);
+  }
+
+  .ap-display {
+    margin-top: var(--space-6);
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--ap-display);
+    line-height: 1;
+    letter-spacing: -0.035em; /* grande = tracking negativo */
+    font-optical-sizing: auto;
+    text-wrap: balance;
+  }
+
+  .ap-marca {
+    display: inline-block;
+    padding: 0 0.12em;
+    background: var(--gosma);
+    color: var(--on-accent);
+    border-radius: var(--radius-sm);
+    letter-spacing: -0.02em;
+    rotate: -1.5deg;
+  }
+
+  .ap-lead {
+    margin-top: var(--space-6);
+    max-width: 34em;
+    font-size: var(--ap-lead);
+    line-height: 1.55;
+    letter-spacing: -0.003em;
+    color: var(--ink-muted);
+  }
+
+  .ap-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    margin-top: 36px;
+  }
+
+  /* Palco do frasco */
+  .ap-palco {
+    --ap-frasco-w: clamp(190px, 23vw, 330px);
+    position: relative;
+    display: grid;
+    justify-items: center;
+    align-items: end;
+    height: clamp(330px, 38vw, 540px);
+    padding-bottom: 24px;
+  }
+
+  .ap-bancada {
+    position: absolute;
+    left: 2%;
+    right: 2%;
+    bottom: 10px;
+    height: 28px;
+    background: var(--surface-raised);
+    border: var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow);
+  }
+
+  .ap-sombra {
+    position: absolute;
+    z-index: 1;
+    bottom: 17px;
+    left: calc(50% - var(--ap-frasco-w) * 0.34);
+    width: calc(var(--ap-frasco-w) * 0.68);
+    height: 14px;
+    border-radius: 50%;
+    background: var(--line);
+    pointer-events: none;
+  }
+
+  .ap-frasco {
+    position: relative;
+    z-index: 2;
+    width: var(--ap-frasco-w);
+    aspect-ratio: 240 / 264;
+    border-radius: 36px;
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transform-origin: 50% 73.5%;
+  }
+
+  .ap-frasco:active {
+    cursor: grabbing;
+  }
+
+  .ap-frasco:focus-visible {
+    outline-offset: 8px;
+    border-radius: 36px;
+  }
+
+  .ap-frasco__svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .ap-gosma {
+    fill: var(--gosma);
+  }
+
+  .ap-onda,
+  .ap-vidro {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 6;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  .ap-brilho {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 4;
+    stroke-linecap: round;
+    opacity: 0.35;
+  }
+
+  /* Bolhas paradas: só no movimento reduzido (o JS faz as que sobem). */
+  .ap-frasco__parada {
+    display: none;
+    position: absolute;
+    width: var(--s);
+    height: var(--s);
+    border: 3px solid var(--ink);
+    border-radius: 50%;
+    background: var(--gosma);
+  }
+
+  .ap-frasco__parada--1 {
+    --s: 16px;
+    left: 50%;
+    top: -18%;
+  }
+
+  .ap-frasco__parada--2 {
+    --s: 11px;
+    left: 58%;
+    top: -32%;
+  }
+
+  .ap-frasco__parada--3 {
+    --s: 13px;
+    left: 46%;
+    top: -44%;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ap-frasco__parada {
+      display: block;
+    }
+
+    .ap-frasco {
+      touch-action: auto;
+    }
+  }
+
+  .ap-bolhas {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  .ap-bolhas :global(.ap-bolha) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--tam, 12px);
+    height: var(--tam, 12px);
+    border: 3px solid var(--ink);
+    border-radius: 50%;
+    background: var(--gosma);
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+
+  .ap-dica {
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    bottom: -30px;
+    translate: -50% 0;
+    white-space: nowrap;
+    color: var(--ink-muted);
+    transition: opacity 300ms ease;
+  }
+
+  .ap-dica.is-feito {
+    opacity: 0;
+  }
+
+  /* Fita zebrada: anda com a rolagem */
+  .ap-fita {
+    position: relative;
+    height: 40px;
+    overflow: hidden;
+    border-block: var(--border);
+    background: var(--surface);
+  }
+
+  .ap-fita__listras {
+    position: absolute;
+    inset: 0 -64px 0 0;
+    background: repeating-linear-gradient(-45deg, var(--alerta) 0 20px, var(--surface) 20px 40px);
+  }
+
+  /* ================================================================
+     Seções
+     ================================================================ */
+  .ap-secao {
+    padding-top: clamp(88px, 9vw, 136px);
+  }
+
+  .ap-cabeca {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-4) var(--space-8);
+    margin-bottom: 40px;
+  }
+
+  .ap-cabeca__link {
+    padding-block: var(--space-2);
+  }
+
+  .ap-etiqueta {
+    margin-bottom: 12px;
+    color: var(--plasma-ink);
+  }
+
+  .ap-titulo {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--ap-titulo);
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    font-optical-sizing: auto;
+  }
+
+  .ap-titulo--m {
+    font-size: clamp(2.25rem, 1.6rem + 2vw, 3.25rem);
+    letter-spacing: -0.025em;
+    line-height: 1.05;
+  }
+
+  .ap-titulo--g {
+    font-size: clamp(3rem, 1.5rem + 5vw, 6rem);
+    letter-spacing: -0.04em;
+    line-height: 0.98;
+  }
+
+  .ap-ponto {
+    display: inline-block;
+    width: 0.17em;
+    height: 0.17em;
+    margin-left: 0.05em;
+    border-radius: 50%;
+    background: var(--gosma);
+    box-shadow: 0 0 0 2px var(--ink);
+  }
+
+  .ap-sub {
+    max-width: 46ch;
+    margin-top: var(--space-4);
+    font-size: var(--ap-lead);
+    line-height: 1.5;
+    color: var(--ink-muted);
+  }
+
+  /* ---------- Prateleira de projetos ---------- */
+  .ap-prateleira {
+    --ap-slide: min(80vw, 35rem);
+    --ap-vao: clamp(16px, 2vw, 28px);
+  }
+
+  .ap-janela {
+    overflow-x: clip;
+    overflow-y: visible;
+    touch-action: pan-y;
+    cursor: grab;
+  }
+
+  .ap-prateleira.is-arrastando .ap-janela {
+    cursor: grabbing;
+  }
+
+  .ap-trilho {
+    position: relative;
+    display: flex;
+    gap: var(--ap-vao);
+    width: max-content;
+    margin: 0;
+    padding: 6px max(var(--gutter), calc((100vw - var(--container)) / 2)) 14px;
+    list-style: none;
+    user-select: none;
+    -webkit-user-select: none;
+    will-change: transform;
+  }
+
+  .ap-slide {
+    display: flex;
+    flex: 0 0 var(--ap-slide);
+  }
+
+  .ap-slide--fim {
+    flex-basis: min(64vw, 19rem);
+  }
+
+  .ap-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    overflow: hidden;
+    background: var(--surface-raised);
+    border: var(--border);
+    border-radius: var(--radius-blob);
+    box-shadow: var(--shadow);
+    transition:
+      transform var(--dur) var(--ease-out),
+      box-shadow var(--dur) var(--ease-out);
+  }
+
+  .ap-card :global(a),
+  .ap-card :global(img) {
+    -webkit-user-drag: none;
+  }
+
+  @media (hover: hover) {
+    .ap-card:hover,
+    .ap-card:focus-within {
+      transform: translate(-2px, -2px) rotate(-0.4deg);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .ap-prateleira.is-arrastando .ap-card {
+      transform: none;
+      box-shadow: var(--shadow);
+    }
+  }
+
+  .ap-card__capa {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    border-bottom: var(--border);
+    overflow: hidden;
+  }
+
+  .ap-card__capa :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+
+  .ap-card__num {
+    position: absolute;
+    left: 24px;
+    bottom: 10px;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(3.5rem, 2.5rem + 3vw, 5.5rem);
+    line-height: 1;
+    letter-spacing: -0.045em;
+    color: var(--gosma-ink);
+  }
+
+  .ap-card__corpo {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 14px;
+    padding: var(--space-6) 28px 28px;
+  }
+
+  .ap-card__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .ap-card__titulo {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(1.375rem, 1.2rem + 0.6vw, 1.75rem);
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+  }
+
+  .ap-card__titulo a {
+    text-decoration: none;
+  }
+
+  .ap-card__titulo a:hover {
+    color: var(--gosma-ink);
+  }
+
+  .ap-card__desc {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    color: var(--ink-muted);
+  }
+
+  .ap-card__links {
+    display: flex;
+    gap: var(--space-6);
+    margin-top: auto;
+    padding-top: var(--space-2);
+  }
+
+  .ap-card__links a {
+    padding-block: 6px;
+  }
+
+  .ap-todos {
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: 28px;
+    background: var(--gosma);
+    color: var(--on-accent);
+    text-decoration: none;
+  }
+
+  .ap-todos__titulo {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(1.75rem, 1.4rem + 1vw, 2.25rem);
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  .ap-todos__desc {
+    flex: 1;
+    font-size: var(--text-small);
+    line-height: var(--leading-small);
+  }
+
+  .ap-todos__seta {
+    display: grid;
+    place-items: center;
+    align-self: flex-end;
+    width: 64px;
+    height: 64px;
+    border: 3px solid var(--on-accent);
+    border-radius: 50%;
+    transition: transform var(--dur) var(--ease-out);
+  }
+
+  .ap-todos:hover .ap-todos__seta {
+    transform: translateX(4px);
+  }
+
+  .ap-controles {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-6);
+    margin-top: 22px;
+  }
+
+  .ap-tubo {
+    position: relative;
+    flex: 0 1 260px;
+    height: 18px;
+    overflow: hidden;
+    background: var(--surface-raised);
+    border: var(--border);
+    border-radius: 999px;
+  }
+
+  .ap-tubo__gosma {
+    position: absolute;
+    inset: 0;
+    background: var(--gosma);
+    transform: scaleX(0.06);
+    transform-origin: left center;
+  }
+
+  .ap-setas {
+    display: flex;
+    gap: 12px;
+  }
+
+  .ap-seta {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    background: var(--surface-raised);
+    color: var(--ink);
+    border: var(--border);
+    border-radius: 50%;
+    box-shadow: var(--shadow);
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      transform 100ms ease-out,
+      box-shadow 100ms ease-out,
+      opacity var(--dur) ease;
+  }
+
+  .ap-seta:active {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+
+  .ap-seta[aria-disabled='true'] {
+    opacity: 0.35;
+    cursor: default;
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+
+  .ap-seta:focus-visible {
+    border-radius: 50%;
+  }
+
+  /* ---------- Artigos ---------- */
+  .ap-notas {
+    position: relative;
+    isolation: isolate;
+    border-top: var(--border);
+  }
+
+  .ap-notas__lista {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ap-nota {
+    position: relative;
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0, 1fr) auto 24px;
+    align-items: center;
+    gap: var(--space-2) 28px;
+    padding: 26px 16px;
+    border-bottom: 2px solid var(--line);
+  }
+
+  .ap-nota__titulo {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+  }
+
+  .ap-nota__titulo a {
+    text-decoration: none;
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+
+  /* A linha inteira é clicável */
+  .ap-nota__titulo a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+  }
+
+  .ap-nota__titulo a:focus-visible {
+    outline: none;
+  }
+
+  .ap-nota:hover .ap-nota__titulo a,
+  .ap-nota:focus-within .ap-nota__titulo a {
+    color: var(--gosma-ink);
+  }
+
+  .ap-nota__desc {
+    margin-top: 4px;
+    overflow: hidden;
+    font-size: var(--text-small);
+    line-height: var(--leading-small);
+    color: var(--ink-muted);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .ap-nota__meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    white-space: nowrap;
+  }
+
+  .ap-nota__seta {
+    display: grid;
+    place-items: center;
+    color: var(--gosma-ink);
+    opacity: 0;
+    transform: translateX(-8px);
+    transition:
+      opacity var(--dur) var(--ease-out),
+      transform var(--dur) var(--ease-out);
+  }
+
+  .ap-nota:hover .ap-nota__seta,
+  .ap-nota:focus-within .ap-nota__seta {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Lente: fundo atrás do texto + moldura na frente (cobre os separadores). */
+  .ap-notas__fundo,
+  .ap-notas__moldura {
+    position: absolute;
+    top: 0;
+    left: -10px;
+    right: -10px;
+    height: 0;
+    border-radius: var(--radius-md);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .ap-notas__fundo {
+    z-index: -1;
+    background: var(--surface-raised);
+  }
+
+  .ap-notas__moldura {
+    z-index: 2;
+    border: var(--border);
+    box-shadow: 4px 4px 0 var(--gosma);
+  }
+
+  .ap-mais {
+    margin-top: var(--space-8);
+  }
+
+  .ap-mais a {
+    padding-block: var(--space-2);
+  }
+
+  /* ---------- Sobre ---------- */
+  .ap-sobre {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 40px 64px;
+    padding: clamp(24px, 4vw, 56px);
+    background: var(--surface-raised);
+    border: var(--border);
+    border-radius: var(--radius-blob);
+    box-shadow: 4px 4px 0 var(--plasma);
+  }
+
+  .ap-sobre__foto :global(.photo) {
+    transition: rotate 500ms var(--ease-out);
+  }
+
+  .ap-sobre:hover .ap-sobre__foto :global(.photo) {
+    rotate: 0deg;
+  }
+
+  .ap-sobre__texto {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+  }
+
+  .ap-sobre__texto .ap-etiqueta {
+    margin-bottom: 0;
+  }
+
+  .ap-sobre__bio {
+    max-width: 58ch;
+    font-size: var(--ap-lead);
+    line-height: 1.55;
+  }
+
+  .ap-sobre__acoes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4) var(--space-6);
+    margin-top: var(--space-2);
+  }
+
+  /* ---------- Contato ---------- */
+  .ap-contato {
+    padding-bottom: clamp(96px, 10vw, 152px);
+    scroll-margin-top: 24px;
+  }
+
+  .ap-contato__interno {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .ap-contato__sub {
+    max-width: 40ch;
+    margin-top: var(--space-6);
+  }
+
+  .ap-email {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px;
+    max-width: 100%;
+    margin-top: 40px;
+  }
+
+  .ap-email__link {
+    max-width: 100%;
+  }
+
+  .ap-email__texto {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ap-copiar {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 64px;
+    padding-inline: 22px;
+    background: var(--surface-raised);
+    color: var(--ink);
+    border: var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow);
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      transform 100ms ease-out,
+      box-shadow 100ms ease-out,
+      background-color var(--dur) ease,
+      color var(--dur) ease;
+  }
+
+  .ap-copiar:active {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+
+  .ap-copiar__icones,
+  .ap-copiar__rotulos {
+    display: grid;
+  }
+
+  .ap-copiar__i,
+  .ap-copiar__r {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+
+  .ap-copiar:not([data-estado='copiado'], [data-estado='erro']) .ap-copiar__i--padrao,
+  .ap-copiar:not([data-estado='copiado'], [data-estado='erro']) .ap-copiar__r--padrao,
+  .ap-copiar[data-estado='copiado'] .ap-copiar__i--ok,
+  .ap-copiar[data-estado='copiado'] .ap-copiar__r--ok,
+  .ap-copiar[data-estado='erro'] .ap-copiar__i--erro,
+  .ap-copiar[data-estado='erro'] .ap-copiar__r--erro {
+    visibility: visible;
+  }
+
+  .ap-copiar[data-estado='copiado'] {
+    background: var(--gosma-soft);
+    color: var(--gosma-ink);
+  }
+
+  .ap-copiar[data-estado='erro'] {
+    color: var(--plasma-ink);
+  }
+
+  /* Conclusão: o visto se desenha no mesmo quadro do clique. */
+  .ap-copiar[data-estado='copiado'] .ap-copiar__i--ok path {
+    stroke-dasharray: 24;
+    animation: ap-visto 320ms ease-out both;
+  }
+
+  @keyframes ap-visto {
+    from {
+      stroke-dashoffset: 24;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  .ap-redes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-4) var(--space-8);
+    margin-top: 36px;
+  }
+
+  .ap-redes a {
+    padding-block: var(--space-2);
+  }
+
+  /* Alvos de âncora recebem foco sem ganhar contorno (não são controles). */
+  [tabindex='-1']:focus,
+  :global(main:focus) {
+    outline: none;
+  }
+
+  /* ---------- Rodapé ---------- */
+  .ap-rodape__interno {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-6);
+    padding-block: var(--space-6);
+    border-top: 2px solid var(--line);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--ink-muted);
+  }
+
+  /* ================================================================
+     Responsivo
+     ================================================================ */
+  @media (max-width: 899px) {
+    .ap-rodape__interno {
+      padding-bottom: calc(var(--space-6) + 96px + env(safe-area-inset-bottom));
+    }
+  }
+
+  @media (max-width: 767px) {
+    .ap-hero {
+      min-height: 0;
+      padding-block: 104px 72px;
+    }
+
+    .ap-hero__grade {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ap-display {
+      line-height: 1.04;
+      letter-spacing: -0.028em; /* menor = menos aperto */
+    }
+
+    .ap-palco {
+      height: 300px;
+      margin-top: var(--space-4);
+    }
+
+    .ap-controles {
+      margin-top: 18px;
+    }
+
+    .ap-tubo {
+      flex-basis: 160px;
+    }
+
+    .ap-nota {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+      padding: 22px 4px;
+    }
+
+    .ap-nota__desc {
+      white-space: normal;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+
+    .ap-nota__seta {
+      display: none;
+    }
+
+    .ap-notas__fundo,
+    .ap-notas__moldura {
+      left: -8px;
+      right: -8px;
+    }
+
+    .ap-sobre {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ap-sobre__foto :global(.photo) {
+      width: 180px;
+    }
+
+    .ap-email__link {
+      width: 100%;
+      padding-inline: 16px;
+      font-size: 0.9375rem;
+    }
+  }
+</style>

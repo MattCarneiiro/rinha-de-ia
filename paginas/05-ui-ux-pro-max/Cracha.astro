@@ -1,0 +1,231 @@
+---
+/**
+ * Crachá do laboratório pendurado no trilho da seção "Sobre".
+ * Decorativo (repete o que o texto ao lado já diz), por isso aria-hidden.
+ */
+import { Image } from 'astro:assets';
+import Placeholder from '@/components/Placeholder.astro';
+import { site } from '@/config/site';
+
+const textos = site.textos.pt;
+
+// Código de barras determinístico a partir de um código fixo.
+const codigo = `${site.nome}-LAB-001`.toUpperCase();
+const barras: { x: number; w: number }[] = [];
+let cursor = 0;
+for (const letra of codigo) {
+  const c = letra.charCodeAt(0);
+  const larga = (c % 3) + 1;
+  const fina = ((c >> 3) % 2) + 1;
+  barras.push({ x: cursor, w: larga });
+  cursor += larga + ((c >> 2) % 2) + 1;
+  barras.push({ x: cursor, w: fina });
+  cursor += fina + 2;
+}
+const larguraCodigo = cursor;
+---
+
+<div class="cracha" aria-hidden="true">
+  <div class="cracha__balanco">
+    <div class="cracha__cordao"></div>
+    <div class="cracha__presilha"></div>
+    <div class="cracha__cartao">
+      <div class="cracha__topo">
+        <span>Laboratório</span>
+        <span>Nº 001</span>
+      </div>
+      <div class="cracha__corpo">
+        <div class="cracha__foto">
+          {
+            site.foto ? (
+              <Image src={site.foto} alt="" width={300} height={300} loading="lazy" decoding="async" />
+            ) : (
+              <Placeholder texto="MC" />
+            )
+          }
+        </div>
+        <p class="cracha__nome">{site.apelido}</p>
+        <p class="cracha__cargo">{textos.cargo}</p>
+        <dl class="cracha__dados">
+          <div>
+            <dt>Setor</dt>
+            <dd>Projetos com IA</dd>
+          </div>
+          <div>
+            <dt>Acesso</dt>
+            <dd>Bancada toda</dd>
+          </div>
+        </dl>
+        <svg class="cracha__barras" viewBox={`0 0 ${larguraCodigo} 24`} preserveAspectRatio="none" focusable="false">
+          {barras.map((b) => <rect x={b.x} y="0" width={b.w} height="24" />)}
+        </svg>
+        <p class="cracha__codigo">{codigo}</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .cracha {
+    display: flex;
+    justify-content: center;
+  }
+
+  .cracha__balanco {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: min(300px, 100%);
+    transform-origin: 50% 0;
+    animation: r5-balanco 5s ease-in-out infinite alternate;
+  }
+
+  .cracha__cordao {
+    width: 28px;
+    height: 132px;
+    background-color: var(--plasma);
+    background-image: linear-gradient(var(--on-accent) 50%, transparent 0);
+    background-size: 2px 12px;
+    background-position: center top;
+    background-repeat: repeat-y;
+    border-inline: 3px solid var(--ink);
+  }
+
+  .cracha__presilha {
+    position: relative;
+    z-index: 1;
+    width: 48px;
+    height: 30px;
+    margin-top: -4px;
+    background: var(--surface-raised);
+    border: var(--border);
+    border-radius: 8px;
+  }
+
+  .cracha__presilha::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 5px;
+    width: 18px;
+    height: 6px;
+    translate: -50% 0;
+    border-radius: 3px;
+    background: var(--ink);
+  }
+
+  .cracha__cartao {
+    width: 100%;
+    margin-top: -10px;
+    overflow: hidden;
+    background: var(--surface-raised);
+    border: var(--border);
+    border-radius: 22px;
+    box-shadow: 8px 8px 0 var(--alerta);
+  }
+
+  .cracha__topo {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: 18px 18px 10px;
+    background: var(--alerta);
+    border-bottom: var(--border);
+    color: var(--on-accent);
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .cracha__corpo {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-1);
+    padding: 20px 20px 16px;
+    text-align: center;
+  }
+
+  .cracha__foto {
+    width: 148px;
+    aspect-ratio: 1;
+    margin-bottom: var(--space-2);
+    overflow: hidden;
+    border: var(--border);
+    border-radius: 16px;
+  }
+
+  .cracha__foto :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .cracha__nome {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 2rem;
+    line-height: 2.25rem;
+    letter-spacing: -0.02em;
+  }
+
+  .cracha__cargo,
+  .cracha__codigo,
+  .cracha__dados dt {
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .cracha__dados {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-4);
+    width: 100%;
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: 2px dashed var(--line);
+  }
+
+  .cracha__dados dd {
+    margin-top: 2px;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    font-weight: 700;
+  }
+
+  .cracha__barras {
+    width: 100%;
+    height: 34px;
+    margin-top: var(--space-4);
+  }
+
+  .cracha__barras rect {
+    fill: var(--ink);
+  }
+
+  .cracha__codigo {
+    letter-spacing: 0.24em;
+  }
+
+  @keyframes r5-balanco {
+    from {
+      transform: rotate(-2deg);
+    }
+    to {
+      transform: rotate(2deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cracha__balanco {
+      animation: none;
+    }
+  }
+</style>

@@ -1,0 +1,466 @@
+---
+/**
+ * Vidraria de laboratório em SVG (traço cartoon do site: contorno ink grosso, gosma/alerta/plasma).
+ * O estado do vidro mostra o status do projeto:
+ *   no-ar        → tampado, líquido parado (pronto, estável)
+ *   em-andamento → aberto, borbulhando (reação acontecendo)
+ *   open-source  → cheio até a boca e transbordando para fora (é de todo mundo)
+ * O líquido inclina com a variável --tilt (setada pelo script da Home) e "chacoalha" no hover.
+ */
+export type Forma = 'erlenmeyer' | 'balao' | 'bequer';
+export type Status = 'no-ar' | 'em-andamento' | 'open-source';
+
+interface Props {
+  forma: Forma;
+  status: Status;
+  /** Posição na estante (atraso da animação de enchimento). */
+  i: number;
+  uid: string;
+}
+
+const { forma, status, i, uid } = Astro.props;
+
+type Circulo = [x: number, y: number, r: number];
+
+interface Geometria {
+  /** Contorno do vidro (pode ser aberto, no béquer). */
+  contorno: string;
+  /** Interior fechado: recorte do líquido. */
+  interior: string;
+  aro?: { x: number; y: number; w: number; h: number };
+  /** Apoio (anel de cortiça do balão). */
+  apoio?: string;
+  nivel: number;
+  nivelCheio: number;
+  brilho: string;
+  marcas?: string;
+  furos: Circulo[];
+  /** Tampa para "no ar". */
+  tampa: string[];
+  /** De onde saem as bolhas (boca). */
+  boca: { x: number; y: number };
+  /** Bolhas subindo dentro do líquido: x de partida. */
+  subindo: number[];
+  fundo: number;
+  /** Transbordo para "open source". */
+  derrame: { gosma: string; gota?: string; poca?: string };
+}
+
+const BASE = 324;
+
+const formas: Record<Forma, Geometria> = {
+  erlenmeyer: {
+    contorno: 'M100 46 V130 L34 290 C26 308 36 324 56 324 H184 C204 324 214 308 206 290 L140 130 V46 Z',
+    interior: 'M100 46 V130 L34 290 C26 308 36 324 56 324 H184 C204 324 214 308 206 290 L140 130 V46 Z',
+    aro: { x: 88, y: 30, w: 64, h: 18 },
+    nivel: 214,
+    nivelCheio: 60,
+    brilho: 'M117 66 V118',
+    furos: [
+      [78, 270, 11],
+      [150, 290, 7],
+      [118, 248, 6],
+      [172, 262, 9],
+      [104, 302, 5],
+    ],
+    tampa: ['M99 40 L94 8 Q93 2 100 2 H140 Q147 2 146 8 L141 40 Z'],
+    boca: { x: 120, y: 26 },
+    subindo: [90, 122, 152, 108, 138],
+    fundo: 304,
+    derrame: {
+      gosma:
+        'M84 46 C80 26 98 18 120 18 C142 18 160 26 156 44 C155 50 150 52 148 58 C146 72 150 84 150 98 C150 106 151 112 147 114 C143 116 142 110 142 104 L142 54 C130 56 110 56 98 52 C96 60 90 64 88 58 C86 54 85 50 84 46 Z',
+      gota: 'M162 132 C162 132 155 142 155 147 A7 7 0 0 0 169 147 C169 142 162 132 162 132 Z',
+      poca: 'M184 324 C186 314 220 310 246 316 C258 319 260 324 252 324 Z',
+    },
+  },
+  balao: {
+    contorno: 'M104 32 V151.6 A82 82 0 1 0 136 151.6 V32 Z',
+    interior: 'M104 32 V151.6 A82 82 0 1 0 136 151.6 V32 Z',
+    aro: { x: 94, y: 18, w: 52, h: 16 },
+    apoio: 'M68 324 L80 302 Q82 298 88 298 H152 Q158 298 160 302 L172 324 Z',
+    nivel: 200,
+    nivelCheio: 46,
+    brilho: 'M64 226 A58 58 0 0 1 88 180',
+    furos: [
+      [88, 252, 10],
+      [152, 262, 8],
+      [122, 236, 6],
+      [110, 282, 7],
+      [170, 230, 5],
+    ],
+    tampa: ['M102 28 L97 -6 Q96 -12 103 -12 H137 Q144 -12 143 -6 L138 28 Z'],
+    boca: { x: 120, y: 14 },
+    subindo: [92, 120, 148, 106, 134],
+    fundo: 290,
+    derrame: {
+      gosma:
+        'M90 32 C86 12 102 6 120 6 C138 6 154 12 150 32 C149 38 145 40 143 46 C142 60 146 76 146 90 C146 100 140 104 138 96 L138 42 C128 44 112 44 104 40 C102 48 96 52 94 46 C92 42 91 38 90 32 Z',
+      gota: 'M150 112 C150 112 143 122 143 127 A7 7 0 0 0 157 127 C157 122 150 112 150 112 Z',
+      poca: 'M178 324 C180 314 216 310 242 316 C254 319 256 324 248 324 Z',
+    },
+  },
+  bequer: {
+    contorno: 'M34 90 Q50 88 54 102 V300 Q54 324 78 324 H162 Q186 324 186 300 V100 Q186 92 198 90',
+    interior: 'M54 94 V300 Q54 324 78 324 H162 Q186 324 186 300 V94 Z',
+    nivel: 188,
+    nivelCheio: 104,
+    brilho: 'M73 126 V190',
+    marcas: 'M186 140 H166 M186 170 H176 M186 200 H166 M186 230 H176 M186 260 H166',
+    furos: [
+      [86, 258, 10],
+      [150, 280, 8],
+      [118, 234, 6],
+      [100, 298, 6],
+      [160, 222, 5],
+    ],
+    tampa: ['M38 76 H202 Q208 76 208 82 V84 Q208 90 202 90 H38 Q32 90 32 84 V82 Q32 76 38 76 Z', 'M106 76 V64 Q106 58 112 58 H128 Q134 58 134 64 V76'],
+    boca: { x: 120, y: 92 },
+    subindo: [82, 120, 158, 100, 140],
+    fundo: 306,
+    derrame: {
+      gosma:
+        'M68 101 C62 86 40 80 28 86 C18 92 20 106 28 112 C34 116 34 126 32 140 C30 160 34 176 33 196 C32 214 24 222 25 238 C26 256 34 262 34 280 C34 296 30 306 22 312 C10 318 -14 314 -18 320 C-20 324 -14 324 -10 324 L50 324 L50 112 C52 106 58 103 68 101 Z',
+      gota: 'M12 150 C12 150 5 160 5 165 A7 7 0 0 0 19 165 C19 160 12 150 12 150 Z',
+    },
+  },
+};
+
+const g = formas[forma];
+const cheio = status === 'open-source';
+const nivel = cheio ? g.nivelCheio : g.nivel;
+const A = 5; // amplitude da onda
+
+// Onda com comprimento 80: a animação desloca -80 e emenda sem costura.
+let onda = `M-160 ${nivel} Q-140 ${nivel - A} -120 ${nivel}`;
+for (let x = -80; x <= 400; x += 40) onda += ` T${x} ${nivel}`;
+const faixa = `${onda} V${nivel + A + 8} H-160 Z`;
+
+const encher = BASE - nivel + 16;
+// Furos (bolhas paradas no líquido); borbulhando, ficam só dois para as bolhas que sobem aparecerem.
+const furos = g.furos.filter(([, y, r]) => y - r > nivel + A + 4).slice(0, status === 'em-andamento' ? 2 : undefined);
+
+// Bolhas subindo dentro do líquido (em andamento)
+const bolhasDentro = g.subindo.map((x, n) => ({
+  x,
+  r: [7, 5, 9, 6, 4][n] ?? 5,
+  atraso: n * 0.55,
+  dur: 2.2 + (n % 3) * 0.45,
+  sobe: -(g.fundo - nivel - 4),
+}));
+
+// Bolhas saindo pela boca (motivo do frasco original)
+const bolhasFora = [
+  { dx: -6, r: 9, atraso: 0.2, dur: 2.6 },
+  { dx: 10, r: 6, atraso: 1.0, dur: 2.2 },
+  { dx: -2, r: 11, atraso: 1.7, dur: 3 },
+  { dx: 14, r: 6, atraso: 2.4, dur: 2.4 },
+];
+---
+
+<svg
+  class:list={['vidro', `vidro--${status}`, `vidro--${forma}`]}
+  viewBox="-24 -16 288 340"
+  preserveAspectRatio="xMidYMax meet"
+  xmlns="http://www.w3.org/2000/svg"
+  aria-hidden="true"
+  focusable="false"
+  style={`--i:${i};--encher:${encher}px`}
+>
+  <defs>
+    <clipPath id={`${uid}-dentro`}>
+      <path d={g.interior}></path>
+    </clipPath>
+  </defs>
+
+  {
+    status === 'em-andamento' && (
+      <g class="vidro__fora">
+        {bolhasFora.map((b) => (
+          <circle
+            class="vidro__bolha vidro__fino"
+            cx={g.boca.x + b.dx}
+            cy={g.boca.y - 4}
+            r={b.r}
+            style={`animation-delay:${b.atraso + 1.2}s;animation-duration:${b.dur}s`}
+          />
+        ))}
+      </g>
+    )
+  }
+
+  {/* Vidro: fundo */}
+  <path class="vidro__vidro" d={g.interior}></path>
+
+  {/* Líquido recortado pelo interior */}
+  <g clip-path={`url(#${uid}-dentro)`}>
+    <g class="vidro__liquido">
+      <g class="vidro__inclina" style={`transform-origin:120px ${nivel}px`}>
+        <rect class="vidro__cor" x="-160" y={nivel + A + 2} width="560" height="420"></rect>
+        <g class="vidro__onda">
+          <path class="vidro__cor" d={faixa}></path>
+          <path class="vidro__superficie" d={onda}></path>
+        </g>
+        {furos.map(([x, y, r]) => <circle class="vidro__furo" cx={x} cy={y} r={r} />)}
+      </g>
+    </g>
+    {
+      status === 'em-andamento' &&
+        bolhasDentro.map((b) => (
+          <circle
+            class="vidro__sobe vidro__fino"
+            cx={b.x}
+            cy={g.fundo}
+            r={b.r}
+            style={`--sobe:${b.sobe}px;animation-delay:${b.atraso + 1.1}s;animation-duration:${b.dur}s`}
+          />
+        ))
+    }
+  </g>
+
+  {g.marcas && <path class="vidro__marcas" d={g.marcas}></path>}
+  <path class="vidro__brilho" d={g.brilho}></path>
+
+  {/* Contorno */}
+  <path class="vidro__traco vidro__contorno" d={g.contorno}></path>
+  {g.aro && <rect class="vidro__traco vidro__aro" x={g.aro.x} y={g.aro.y} width={g.aro.w} height={g.aro.h} rx="6"></rect>}
+  {g.apoio && <path class="vidro__traco vidro__apoio" d={g.apoio}></path>}
+
+  {
+    status === 'no-ar' && (
+      <g class="vidro__tampa">
+        {g.tampa.map((d) => (
+          <path class="vidro__traco vidro__rolha" d={d} />
+        ))}
+      </g>
+    )
+  }
+
+  {
+    cheio && (
+      <g class="vidro__derrame">
+        {g.derrame.poca && <path class="vidro__gosma" d={g.derrame.poca} />}
+        <path class="vidro__gosma" d={g.derrame.gosma}></path>
+        {g.derrame.gota && <path class="vidro__gosma vidro__gota" d={g.derrame.gota} />}
+      </g>
+    )
+  }
+</svg>
+
+<style>
+  .vidro {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: 100%;
+    overflow: visible;
+    --liq: var(--liquido, var(--gosma));
+  }
+
+  .vidro__vidro {
+    fill: var(--surface-raised);
+  }
+
+  .vidro__traco {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 6;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  .vidro__aro,
+  .vidro__apoio,
+  .vidro__rolha {
+    fill: var(--surface-raised);
+  }
+
+  .vidro__fino {
+    stroke: var(--ink);
+    stroke-width: 4;
+  }
+
+  .vidro__cor {
+    fill: var(--liq);
+  }
+
+  .vidro__superficie {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 6;
+  }
+
+  .vidro__furo {
+    fill: var(--surface-raised);
+  }
+
+  .vidro__brilho {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 5;
+    stroke-linecap: round;
+    opacity: 0.3;
+  }
+
+  .vidro__marcas {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 4;
+    stroke-linecap: round;
+    opacity: 0.55;
+  }
+
+  .vidro__gosma {
+    fill: var(--liq);
+    stroke: var(--ink);
+    stroke-width: 5;
+    stroke-linejoin: round;
+  }
+
+  .vidro__bolha {
+    fill: var(--liq);
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: vidro-bolha 2.6s ease-in infinite;
+  }
+
+  .vidro__sobe {
+    fill: var(--surface-raised);
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: vidro-sobe 2.4s ease-in infinite;
+  }
+
+  /* Inclinação pelo cursor (--tilt vem da estante) e balanço da onda */
+  .vidro__inclina {
+    transform-box: view-box;
+    transform: rotate(calc(var(--tilt, 0) * var(--k, 1) * 1deg));
+  }
+
+  .vidro__onda {
+    animation: vidro-onda 1.6s linear infinite;
+    animation-play-state: paused;
+  }
+
+  .vidro--em-andamento .vidro__onda {
+    animation-duration: 3.2s;
+    animation-play-state: running;
+  }
+
+  @keyframes vidro-onda {
+    to {
+      transform: translateX(-80px);
+    }
+  }
+
+  @keyframes vidro-bolha {
+    0% {
+      opacity: 0;
+      transform: translateY(16px) scale(0.4);
+    }
+    15% {
+      opacity: 1;
+    }
+    80% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-100px) scale(1);
+    }
+  }
+
+  @keyframes vidro-sobe {
+    0% {
+      opacity: 0;
+      transform: translateY(0) scale(0.5);
+    }
+    15% {
+      opacity: 1;
+    }
+    85% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(var(--sobe)) scale(1);
+    }
+  }
+
+  /* O único momento orquestrado: os vidros enchem em sequência ao abrir a página. */
+  @media (prefers-reduced-motion: no-preference) {
+    .vidro__liquido {
+      animation: vidro-encher 1.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation-delay: calc(var(--i) * 180ms + 250ms);
+    }
+
+    .vidro__derrame {
+      animation: vidro-derrame 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation-delay: calc(var(--i) * 180ms + 1250ms);
+    }
+
+    .vidro__tampa {
+      animation: vidro-tampa 500ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+      animation-delay: calc(var(--i) * 180ms + 1300ms);
+    }
+  }
+
+  @keyframes vidro-encher {
+    from {
+      transform: translateY(var(--encher));
+    }
+  }
+
+  @keyframes vidro-derrame {
+    from {
+      opacity: 0;
+      clip-path: inset(0 0 100% 0);
+    }
+    to {
+      opacity: 1;
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
+  @keyframes vidro-tampa {
+    from {
+      opacity: 0;
+      transform: translateY(-40px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vidro__onda,
+    .vidro__bolha,
+    .vidro__sobe {
+      animation: none;
+    }
+
+    .vidro__inclina {
+      transform: none;
+    }
+
+    /* Bolhas paradas no lugar, para o "em andamento" continuar legível */
+    .vidro__bolha {
+      opacity: 1;
+    }
+
+    .vidro__bolha:nth-child(1) {
+      transform: translateY(-24px);
+    }
+
+    .vidro__bolha:nth-child(2) {
+      transform: translateY(-58px);
+    }
+
+    .vidro__bolha:nth-child(3) {
+      transform: translateY(-92px);
+    }
+
+    .vidro__bolha:nth-child(n + 4) {
+      display: none;
+    }
+  }
+</style>

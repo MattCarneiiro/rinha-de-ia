@@ -1,0 +1,261 @@
+---
+/**
+ * Reator: o frasco do hero, maior e vivo.
+ * - Gosma com onda correndo (CSS) e bolhas subindo por dentro.
+ * - Gotas "grudentas" saindo pelo gargalo: filtro goo com contorno em ink (cartoon).
+ * - lab.ts inclina o frasco com o ponteiro (o líquido fica nivelado) e anima o "Agitar".
+ * Na fase 2 ele é a transmissão ao vivo da CAM 02; o botão "Agitar" fica na moldura do monitor (Home).
+ */
+const frasco = 'M136 96 V190 L48 340 C38 358 50 380 72 380 H248 C270 380 282 358 272 340 L184 190 V96 Z';
+
+// Onda com período de 80px, de x=-160 até x=480 (a animação desloca 80px e repete).
+const onda = `M-160 250 q20 -12 40 0 ${Array.from({ length: 15 }, () => 't40 0').join(' ')}`;
+
+// Bolhas dentro do líquido (furos): posição, raio, atraso e duração (s).
+const bolhas = [
+  { x: 98, y: 352, r: 9, d: 0, t: 3.4 },
+  { x: 150, y: 362, r: 6, d: 1.1, t: 2.8 },
+  { x: 206, y: 350, r: 11, d: 2, t: 3.8 },
+  { x: 124, y: 340, r: 5, d: 2.7, t: 2.6 },
+  { x: 232, y: 356, r: 6, d: 0.6, t: 3 },
+];
+
+// Gotas que escapam pelo gargalo. sy = posição fixa com movimento reduzido.
+const gotas = [
+  { x: 156, r: 13, d: 0, t: 3.2, dx: -18, sy: -24 },
+  { x: 166, r: 9, d: 0.55, t: 2.8, dx: 16, sy: -58 },
+  { x: 152, r: 11, d: 1.1, t: 3.4, dx: -6, sy: -96 },
+  { x: 170, r: 7, d: 1.6, t: 2.6, dx: 24, sy: -128 },
+  { x: 160, r: 15, d: 2.1, t: 3.6, dx: 4, sy: 0 },
+  { x: 148, r: 8, d: 2.6, t: 2.9, dx: -26, sy: -150 },
+];
+
+// Jatos do "Agitar" (escondidos até o clique).
+const jatos = [12, 9, 14, 8, 11, 10, 13, 7];
+---
+
+<div class="reator" data-r5-pausavel>
+  <svg class="reator__svg" viewBox="0 -100 320 500" aria-hidden="true" focusable="false">
+    <defs>
+      <clipPath id="r5-frasco">
+        <path d={frasco}></path>
+      </clipPath>
+      <filter
+        id="r5-goo"
+        filterUnits="userSpaceOnUse"
+        x="-40"
+        y="-200"
+        width="400"
+        height="330"
+        color-interpolation-filters="sRGB"
+      >
+        <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="borrao"></feGaussianBlur>
+        <feColorMatrix in="borrao" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="goo"
+        ></feColorMatrix>
+        <feMorphology in="goo" operator="dilate" radius="3" result="gordo"></feMorphology>
+        <feFlood class="reator__tinta" result="tinta"></feFlood>
+        <feComposite in="tinta" in2="gordo" operator="in" result="contorno"></feComposite>
+        <feMerge>
+          <feMergeNode in="contorno"></feMergeNode>
+          <feMergeNode in="goo"></feMergeNode>
+        </feMerge>
+      </filter>
+    </defs>
+
+    <ellipse class="reator__sombra" cx="160" cy="392" rx="112" ry="7"></ellipse>
+
+    <g class="reator__tilt">
+      <g class="reator__corpo">
+        <g clip-path="url(#r5-frasco)">
+          <g class="reator__nivel">
+            <g class="reator__sobe">
+              <g class="reator__onda">
+                <path class="reator__liquido" d={`${onda} V560 H-160 Z`}></path>
+                <path class="reator__superficie" d={onda}></path>
+              </g>
+              {
+                bolhas.map((b) => (
+                  <circle
+                    class="reator__bolha"
+                    cx={b.x}
+                    cy={b.y}
+                    r={b.r}
+                    style={`animation-delay:${b.d}s;animation-duration:${b.t}s`}
+                  />
+                ))
+              }
+            </g>
+          </g>
+        </g>
+
+        <g class="reator__gotas" filter="url(#r5-goo)">
+          {
+            gotas.map((g) => (
+              <circle
+                class="reator__gota"
+                cx={g.x}
+                cy="74"
+                r={g.r}
+                style={`--dx:${g.dx}px;--sy:${g.sy}px;animation-delay:${g.d}s;animation-duration:${g.t}s`}
+              />
+            ))
+          }
+          {jatos.map((r) => <circle class="reator__jato" cx="160" cy="76" r={r} />)}
+        </g>
+
+        <path class="reator__vidro" d={frasco}></path>
+        <path class="reator__brilho" d="M154 112 V176"></path>
+        <path class="reator__brilho" d="M84 330 L106 292"></path>
+        <path class="reator__grad" d="M86 300 H102 M100 270 H112 M68 330 H88"></path>
+        <rect class="reator__vidro reator__boca" x="122" y="80" width="76" height="22" rx="7"></rect>
+      </g>
+    </g>
+  </svg>
+
+</div>
+
+<style>
+  .reator {
+    width: 100%;
+    height: 100%;
+  }
+
+  .reator__svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .reator__tinta {
+    flood-color: var(--ink);
+  }
+
+  .reator__sombra {
+    fill: var(--ink);
+    opacity: 0.14;
+  }
+
+  .reator__liquido {
+    fill: var(--gosma);
+  }
+
+  .reator__superficie {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 5;
+    stroke-linejoin: round;
+  }
+
+  .reator__vidro {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 6;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  .reator__boca {
+    fill: var(--surface-raised);
+  }
+
+  .reator__brilho,
+  .reator__grad {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 4;
+    stroke-linecap: round;
+    opacity: 0.35;
+  }
+
+  .reator__grad {
+    opacity: 0.5;
+  }
+
+  .reator__onda {
+    animation: r5-onda 2.6s linear infinite;
+  }
+
+  .reator__bolha {
+    fill: var(--surface);
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: r5-bolha 3s ease-in infinite;
+  }
+
+  .reator__gota {
+    fill: var(--gosma);
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: r5-gota 3.4s ease-out infinite;
+  }
+
+  .reator__jato {
+    fill: var(--gosma);
+    opacity: 0;
+  }
+
+  .reator.r5-pausado * {
+    animation-play-state: paused;
+  }
+
+  @keyframes r5-onda {
+    to {
+      transform: translateX(-80px);
+    }
+  }
+
+  @keyframes r5-bolha {
+    0% {
+      opacity: 0;
+      transform: translateY(0) scale(0.5);
+    }
+    15%,
+    75% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-80px) scale(1);
+    }
+  }
+
+  @keyframes r5-gota {
+    0% {
+      opacity: 0;
+      transform: translate(0, 10px) scale(0.3);
+    }
+    12% {
+      opacity: 1;
+    }
+    70% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(var(--dx), -170px) scale(1.1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reator__onda,
+    .reator__bolha,
+    .reator__gota {
+      animation: none;
+    }
+
+    .reator__bolha {
+      opacity: 1;
+    }
+
+    .reator__bolha:nth-child(n + 4) {
+      display: none;
+    }
+
+    .reator__gota {
+      opacity: 1;
+      transform: translate(0, var(--sy));
+    }
+  }
+</style>

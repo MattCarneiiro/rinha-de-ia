@@ -1,0 +1,232 @@
+---
+/**
+ * Conteúdo do béquer da abertura. Renderizado duas vezes com o mesmo layout:
+ * seco (o real, com h1 e ações) e molhado (cópia decorativa, cortada pela superfície da gosma).
+ * Mesmo componente = mesma quebra de linha = as duas cópias coincidem pixel a pixel.
+ */
+import Icon from '@/components/Icon.astro';
+import { site } from '@/config/site';
+import { path } from '@/i18n/routes';
+import { useT } from '@/i18n/ui';
+
+interface Props {
+  molhado?: boolean;
+}
+
+const { molhado = false } = Astro.props;
+const lang = 'pt' as const;
+const t = useT(lang);
+
+const palavras = t('hero.title')
+  .split(' ')
+  .map((p) => (/^\*.+\*$/.test(p) ? { texto: p.slice(1, -1), marca: true } : { texto: p, marca: false }));
+const escala = [600, 500, 400, 300, 200, 100];
+const Titulo = molhado ? 'p' : 'h1';
+---
+
+<div class:list={['bequer__seco', { 'bequer__seco--molhado': molhado }]}>
+  <ul class="bequer__escala" aria-hidden="true">
+    {escala.map((ml) => <li>{ml} ml</li>)}
+  </ul>
+  <Titulo id={molhado ? undefined : 'abertura-titulo'} class="bequer__titulo">
+    {
+      palavras.map((p, i) => (
+        <>
+          {p.marca ? <span class="bequer__marca">{p.texto}</span> : p.texto}
+          {i < palavras.length - 1 && ' '}
+        </>
+      ))
+    }
+  </Titulo>
+  <div class="bequer__pe">
+    <p class="bequer__sub">{t('hero.sub', { area: site.textos[lang].area })}</p>
+    <div class:list={['bequer__acoes', { 'bequer__acoes--fantasma': molhado }]}>
+      <a href={path(lang, 'projetos')} class="btn btn--submerso" data-bubbles tabindex={molhado ? -1 : undefined}>
+        {t('hero.ctaProjetos')}
+        <Icon name="arrow-right" size={18} />
+      </a>
+      <a href={path(lang, 'artigos')} class="btn btn--submerso-contorno" tabindex={molhado ? -1 : undefined}>
+        {t('hero.ctaArtigos')}
+      </a>
+    </div>
+  </div>
+</div>
+
+<style>
+  .bequer__seco {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    min-height: 100%;
+    padding: clamp(28px, 4.2vw, 60px) clamp(36px, 9vw, 132px) clamp(24px, 3.4vw, 44px) clamp(20px, 4vw, 56px);
+  }
+
+  .bequer__seco--molhado {
+    position: absolute;
+    inset: 0;
+    color: var(--on-accent);
+  }
+
+  /* Escala graduada colada no vidro, à direita */
+  .bequer__escala {
+    position: absolute;
+    top: 9%;
+    right: 0;
+    bottom: 14%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-muted);
+  }
+
+  .bequer__escala li {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  .bequer__escala li::after {
+    content: '';
+    width: 30px;
+    height: 4px;
+    background: currentColor;
+    border-radius: 2px 0 0 2px;
+  }
+
+  .bequer__seco--molhado .bequer__escala {
+    color: var(--on-accent);
+  }
+
+  .bequer__titulo {
+    max-width: 15ch;
+    font-family: var(--font-display);
+    font-size: clamp(2.5rem, 0.9rem + 5.6vw, 6rem);
+    line-height: 0.98;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  .bequer__marca {
+    display: inline-block;
+    padding: 0.02em 0.14em 0.04em;
+    background: var(--plasma);
+    color: var(--on-accent);
+    border: var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    line-height: 0.9;
+    rotate: -3deg;
+  }
+
+  .bequer__seco--molhado .bequer__marca {
+    background: var(--on-accent);
+    color: var(--gosma);
+    border-color: var(--on-accent);
+    box-shadow: 4px 4px 0 color-mix(in srgb, var(--on-accent) 45%, var(--gosma));
+  }
+
+  .bequer__pe {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-6) var(--space-8);
+    margin-top: auto;
+  }
+
+  .bequer__sub {
+    max-width: 46ch;
+    font-size: 1.125rem;
+    line-height: 1.7;
+    color: var(--ink-muted);
+  }
+
+  .bequer__seco--molhado .bequer__sub {
+    color: var(--on-accent);
+  }
+
+  .bequer__acoes {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+  }
+
+  .bequer__acoes--fantasma {
+    visibility: hidden;
+  }
+
+  /* Botões afundados: a gosma é o fundo deles */
+  .btn--submerso,
+  .btn--submerso-contorno {
+    border-color: var(--on-accent);
+    box-shadow: 4px 4px 0 color-mix(in srgb, var(--on-accent) 40%, var(--gosma));
+  }
+
+  .btn--submerso {
+    --btn-bg: var(--on-accent);
+    --btn-fg: var(--gosma);
+  }
+
+  .btn--submerso-contorno {
+    --btn-bg: var(--gosma);
+    --btn-fg: var(--on-accent);
+  }
+
+  .btn--submerso:hover,
+  .btn--submerso-contorno:hover {
+    box-shadow: 6px 6px 0 color-mix(in srgb, var(--on-accent) 40%, var(--gosma));
+  }
+
+  .btn--submerso:active,
+  .btn--submerso-contorno:active {
+    box-shadow: 2px 2px 0 color-mix(in srgb, var(--on-accent) 40%, var(--gosma));
+  }
+
+  .bequer__acoes :focus-visible {
+    outline-color: var(--on-accent);
+    outline-width: 3px;
+  }
+
+  @media (max-width: 767px) {
+    .bequer__seco {
+      gap: var(--space-6);
+      padding-right: 40px;
+    }
+
+    .bequer__escala {
+      font-size: 0;
+      gap: 0;
+    }
+
+    .bequer__escala li::after {
+      width: 16px;
+    }
+
+    .bequer__sub {
+      font-size: 1rem;
+      line-height: 1.6;
+    }
+
+    .bequer__acoes {
+      width: 100%;
+    }
+
+    .bequer__acoes .btn {
+      flex: 1 1 auto;
+    }
+  }
+</style>

@@ -1,0 +1,2177 @@
+---
+/**
+ * Rinha de IA · fase 2 · 04 · gemini-frontend-design (Google)
+ *
+ * Conceito: "Funcionou / Não funcionou / Por quê". A descrição do site vira a estrutura da home:
+ * o reator do hero (gosma em WebGL) sobe com o scroll e inunda a tela; dali saem três capítulos
+ * em bloco de cor, um por desfecho de experimento (verde gosma, âmbar alerta, rosa plasma),
+ * e depois o cientista, a revisão por pares e a poça do contato.
+ *
+ * Página montada do zero (sem BaseLayout), com o script de tema do BaseLayout.
+ * Todo CSS global daqui fica preso à classe `f2g` do <html>.
+ */
+import '@fontsource/bricolage-grotesque/latin-700.css';
+import '@fontsource/bricolage-grotesque/latin-800.css';
+import '@fontsource/ibm-plex-sans/latin-400.css';
+import '@fontsource/ibm-plex-sans/latin-600.css';
+import '@/styles/global.css';
+
+import { Image } from 'astro:assets';
+import Icon, { type IconName } from '@/components/Icon.astro';
+import { site } from '@/config/site';
+import { path } from '@/i18n/routes';
+import { formatarData, useT } from '@/i18n/ui';
+import { dataISO, getArtigos, getMinutosLeitura, getProjetos, slugOf } from '@/lib/content';
+import Ph from './Ph.astro';
+import Pote from './Pote.astro';
+
+const lang = 'pt' as const;
+const t = useT(lang);
+const textos = site.textos[lang];
+
+const projetos = await getProjetos(lang);
+const marcados = projetos.filter((p) => p.data.destaque);
+const destaques = (marcados.length ? marcados : projetos).slice(0, 3);
+const artigos = (await getArtigos(lang)).slice(0, 3);
+
+/* ---------- Hero ---------- */
+// Título por palavra (entrada escalonada). *palavra* = gota de gosma.
+const palavras = t('hero.title')
+  .split(' ')
+  .map((p) => (/^\*.+\*$/.test(p) ? { texto: p.slice(1, -1), gota: true } : { texto: p, gota: false }));
+
+// As três frases da descrição viram atalhos para os três capítulos.
+const atalhos: Record<string, { href: string; cor: string }> = {
+  'o que funcionou': { href: '#funcionou', cor: 'gosma' },
+  'o que não funcionou': { href: '#nao-funcionou', cor: 'alerta' },
+  'por quê': { href: '#por-que', cor: 'plasma' },
+};
+const partesSub = textos.descricao.split(/(o que não funcionou|o que funcionou|por quê)/);
+
+/* ---------- Funcionou: cor do líquido de cada status ---------- */
+const corStatus = {
+  'no-ar': 'var(--gosma)',
+  'em-andamento': 'var(--alerta)',
+  'open-source': 'var(--plasma)',
+} as const;
+
+/* ---------- Bordas entre capítulos ---------- */
+// Gotas de gosma escorrendo do capítulo verde para o âmbar.
+const gotas = [
+  { x: 70, w: 54, l: 36 },
+  { x: 210, w: 40, l: 70 },
+  { x: 380, w: 70, l: 44 },
+  { x: 560, w: 46, l: 92 },
+  { x: 700, w: 60, l: 30 },
+  { x: 880, w: 52, l: 64 },
+  { x: 1050, w: 74, l: 40 },
+  { x: 1210, w: 44, l: 84 },
+  { x: 1360, w: 58, l: 38 },
+];
+let caminhoGotas = 'M0 16';
+for (const g of gotas) {
+  const a = g.x - g.w / 2;
+  const b = g.x + g.w / 2;
+  const fundo = 16 + g.l;
+  caminhoGotas += ` L${a} 16 C${a + 6} 22 ${a + 4} ${fundo - g.w * 0.3} ${a + 2} ${fundo - g.w * 0.45}`;
+  caminhoGotas += ` A${g.w / 2 - 2} ${g.w / 2 - 2} 0 0 0 ${b - 2} ${fundo - g.w * 0.45}`;
+  caminhoGotas += ` C${b - 4} ${fundo - g.w * 0.3} ${b - 6} 22 ${b} 16`;
+}
+caminhoGotas += ' L1440 16';
+const fundoGotas = `M0 -10 L${caminhoGotas.slice(1)} L1440 -10 Z`;
+
+// Papel rasgado do caderno (rosa) para a seção do cientista.
+let caminhoRasgo = 'M0 14';
+for (let x = 0, i = 0; x < 1440; i++) {
+  const passo = 18 + ((i * 37) % 23);
+  x = Math.min(1440, x + passo);
+  caminhoRasgo += ` L${x} ${i % 2 ? 6 + ((i * 13) % 12) : 22 + ((i * 7) % 14)}`;
+}
+const fundoRasgo = `M0 -10 L${caminhoRasgo.slice(1)} L1440 -10 Z`;
+
+/* ---------- Não funcionou: o frasco-bomba em cacos ---------- */
+const centro = { x: 152, y: 214 };
+const anel: [number, number][] = [
+  [0, -60], [96, -60], [190, -60], [300, -60], [300, 110], [300, 236],
+  [300, 340], [204, 340], [104, 340], [0, 340], [0, 250], [0, 120],
+];
+let semente = 11;
+const sorteio = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
+const cacos = anel.map((a, i) => {
+  const b = anel[(i + 1) % anel.length]!;
+  const cx = (centro.x + a[0] + b[0]) / 3;
+  const cy = (centro.y + a[1] + b[1]) / 3;
+  const dx = cx - centro.x;
+  const dy = cy - centro.y;
+  const d = Math.hypot(dx, dy) || 1;
+  const dist = 150 + sorteio() * 170;
+  return {
+    pontos: `${centro.x},${centro.y} ${a[0]},${a[1]} ${b[0]},${b[1]}`,
+    dx: Math.round((dx / d) * dist),
+    dy: Math.round((dy / d) * dist + 70),
+    r: Math.round((sorteio() - 0.5) * 240),
+  };
+});
+const estrela = Array.from({ length: 24 }, (_, i) => {
+  const ang = (i / 24) * Math.PI * 2;
+  const r = i % 2 ? 78 : 128 + (i % 4 === 0 ? 18 : 0);
+  return `${Math.round(centro.x + Math.cos(ang) * r)},${Math.round(centro.y - 20 + Math.sin(ang) * r * 0.8)}`;
+}).join(' ');
+const incidentes = [1, 2, 3];
+
+/* ---------- Sobre: tabela periódica das tecnologias ---------- */
+const usados = new Set<string>();
+const elementos = site.tecnologias.map((nome, i) => {
+  const letras = nome.replace(/[^\p{L}\p{N}]/gu, '');
+  const candidatos = [letras.slice(0, 2), `${letras[0] ?? ''}${letras.slice(-1)}`, `${letras[0] ?? ''}${letras[2] ?? ''}`];
+  let simbolo = candidatos.find((c) => c.length === 2 && !usados.has(c.toLowerCase())) ?? `${letras[0] ?? 'X'}${i + 1}`;
+  simbolo = simbolo.charAt(0).toUpperCase() + simbolo.slice(1).toLowerCase();
+  usados.add(simbolo.toLowerCase());
+  return { nome, simbolo, n: i + 1, cor: ['gosma', 'alerta', 'plasma', 'neutro'][i % 4] };
+});
+const ondaAudio = Array.from({ length: 48 }, (_, i) => 6 + Math.round(Math.abs(Math.sin(i * 0.7) * Math.cos(i * 0.23)) * 30));
+
+/* ---------- Revisão por pares ---------- */
+const revisores = [1, 2, 3];
+
+/* ---------- Cabeçalho, contato, rodapé ---------- */
+const links = [
+  { href: '#funcionou', label: t('nav.projetos') },
+  { href: '#por-que', label: t('nav.artigos') },
+  { href: '#sobre', label: t('nav.sobre') },
+  { href: `#${t('contato.id')}`, label: t('nav.contato') },
+];
+
+const redes: { href: string | undefined; label: string; icon: IconName }[] = [
+  { href: site.redes.github, label: 'GitHub', icon: 'github' },
+  { href: site.redes.linkedin, label: 'LinkedIn', icon: 'linkedin' },
+  { href: site.redes.x, label: 'X', icon: 'x' },
+  { href: site.redes.bluesky, label: 'Bluesky', icon: 'bluesky' },
+];
+const redesVisiveis = redes.filter((r): r is typeof r & { href: string } => Boolean(r.href));
+
+const ano = new Date().getFullYear();
+const titulo = `${site.nome} · ${t('siteTitle')}`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="pt-BR" data-theme="dark" class="f2g">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{titulo}</title>
+    <meta name="description" content={textos.descricao} />
+    <link rel="canonical" href={canonical} />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="generator" content={Astro.generator} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title={`${site.nome} · ${t('artigos.titulo')}`} href={path(lang, 'rss')} />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:site_name" content={site.nome} />
+    <meta property="og:title" content={titulo} />
+    <meta property="og:description" content={textos.descricao} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="theme-color" content="#0F1218" />
+
+    <!-- Tema sem flash: o mesmo script do BaseLayout. -->
+    <script is:inline>
+      (() => {
+        const apply = () => {
+          let theme = null;
+          try {
+            theme = localStorage.getItem('theme');
+          } catch {}
+          const root = document.documentElement;
+          root.dataset.theme = theme === 'light' ? 'light' : 'dark';
+          root.classList.add('js');
+        };
+        apply();
+        if (!window.__labTheme) {
+          window.__labTheme = true;
+          document.addEventListener('astro:after-swap', apply);
+        }
+      })();
+    </script>
+  </head>
+
+  <body>
+    <a href="#conteudo" class="pular">{t('skip')}</a>
+
+    <!-- ============ Barra ============ -->
+    <header class="barra" data-barra>
+      <div class="barra__linha">
+        <a href={path(lang, 'home')} class="marca" aria-label={`${site.nome}, ${t('logoAria')}`}>
+          {site.nome}<span class="marca__ponto" aria-hidden="true"></span>
+        </a>
+
+        <nav class="nav" aria-label={t('nav.aria')}>
+          <ul role="list" class="nav__lista">
+            {
+              links.map((l) => (
+                <li>
+                  <a href={l.href} class="nav__link">
+                    {l.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+
+        <div class="ferramentas">
+          <div class="idioma" role="group" aria-label={t('lang.aria')}>
+            <a href={Astro.url.pathname} class="idioma__opcao" lang="pt-BR" aria-current="true" data-idioma="pt">
+              <span aria-hidden="true">PT</span><span class="visually-hidden">Português</span>
+            </a>
+            <a href={path('en', 'home')} class="idioma__opcao" lang="en" hreflang="en" data-idioma="en">
+              <span aria-hidden="true">EN</span><span class="visually-hidden">English</span>
+            </a>
+          </div>
+          <button
+            type="button"
+            class="quadrado"
+            data-tema
+            aria-label={t('theme.toLight')}
+            data-label-light={t('theme.toLight')}
+            data-label-dark={t('theme.toDark')}
+          >
+            <Icon name="moon" size={20} class="tema__lua" />
+            <Icon name="sun" size={20} class="tema__sol" />
+          </button>
+          <button
+            type="button"
+            class="quadrado menu-botao"
+            aria-expanded="false"
+            aria-controls="f2g-menu"
+            aria-label={t('menu.open')}
+            data-label-open={t('menu.open')}
+            data-label-close={t('menu.close')}
+            data-menu-botao
+          >
+            <Icon name="menu" size={22} class="menu-botao__abrir" />
+            <Icon name="close" size={22} class="menu-botao__fechar" />
+          </button>
+        </div>
+      </div>
+
+      <div id="f2g-menu" class="menu grid-bg" hidden data-menu>
+        <nav class="container menu__dentro" aria-label={t('nav.ariaMobile')}>
+          <ul role="list" class="menu__lista">
+            {
+              links.map((l) => (
+                <li>
+                  <a href={l.href} class="menu__link">
+                    {l.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+          <a href={path('en', 'home')} class="link" lang="en" hreflang="en" data-idioma="en">English version</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="conteudo" tabindex="-1">
+      <!-- ============ Reator: a gosma sobe com o scroll e inunda a tela ============ -->
+      <section class="hero" aria-labelledby="hero-titulo" data-reator>
+        <div class="hero__sentinela" data-sentinela aria-hidden="true"></div>
+        <div class="hero__palco grid-bg" data-reator-palco>
+
+          <div class="hero__texto" data-reator-texto>
+            <div class="hero__mover">
+              <h1 id="hero-titulo" class="hero__titulo">
+                {
+                  palavras.map((p, i) => (
+                    <>
+                      {p.gota ? (
+                        <span class="hero__palavra hero__gota" style={`--i:${i}`}>
+                          {p.texto}
+                        </span>
+                      ) : (
+                        <span class="hero__palavra" style={`--i:${i}`}>
+                          {p.texto}
+                        </span>
+                      )}
+                      {i < palavras.length - 1 && ' '}
+                    </>
+                  ))
+                }
+              </h1>
+              <div class="hero__rodape">
+                <p class="hero__sub">
+                  {
+                    partesSub.map((parte) => {
+                      const a = atalhos[parte];
+                      return a ? (
+                        <a href={a.href} class={`atalho atalho--${a.cor}`}>
+                          {parte}
+                        </a>
+                      ) : (
+                        parte
+                      );
+                    })
+                  }
+                </p>
+                <a href="#funcionou" class="botao botao--gosma" data-bubbles>
+                  {t('hero.ctaProjetos')}
+                  <Icon name="arrow-right" size={20} />
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <canvas class="hero__gosma" data-reator-gosma aria-hidden="true"></canvas>
+          <!-- Sem WebGL (ou sem JS): superfície estática. -->
+          <svg class="estatico" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <path class="estatico__cor" d="M0 40 Q62 22 125 40 T250 40 T375 40 T500 40 T625 40 T750 40 T875 40 T1000 40 V100 H0 Z"></path>
+            <path class="estatico__traco" d="M0 40 Q62 22 125 40 T250 40 T375 40 T500 40 T625 40 T750 40 T875 40 T1000 40"></path>
+          </svg>
+        </div>
+      </section>
+
+      <!-- ============ Funcionou: projetos conservados em gosma ============ -->
+      <section class="cap cap--funcionou" id="funcionou" aria-labelledby="funcionou-titulo">
+        <div class="container">
+          <div class="cap__topo">
+            <h2 id="funcionou-titulo" class="titulo">
+              Funcionou.<span class="visually-hidden"> {t('home.projetosTitulo')}</span>
+            </h2>
+            <div class="cap__intro">
+              <p>{t('projetos.descricao')}</p>
+              <a href={path(lang, 'projetos')} class="link">{t('home.verTodos')}</a>
+            </div>
+          </div>
+
+          <ul role="list" class="prateleira">
+            {
+              destaques.map((p, i) => {
+                const href = path(lang, 'projetos', slugOf(p));
+                return (
+                  <li class="projeto" data-revela style={`--liquido:${corStatus[p.data.status]}`}>
+                    <a href={href} class="projeto__vidro" tabindex="-1" aria-hidden="true">
+                      <Pote uid={`f2g-pote-${i}`}>
+                        {p.data.capa ? (
+                          <Image src={p.data.capa} alt="" widths={[400, 640]} sizes="(min-width: 900px) 260px, 60vw" />
+                        ) : (
+                          <Ph tipo="vídeo" descricao="Demo em loop, 16:9, sem som" />
+                        )}
+                      </Pote>
+                    </a>
+                    <h3 class="projeto__titulo">
+                      <a href={href}>{p.data.titulo}</a>
+                    </h3>
+                    <p>{p.data.descricao}</p>
+                    <dl class="ficha">
+                      <div>
+                        <dt>Status</dt>
+                        <dd class="ficha__status">{t(`status.${p.data.status}`)}</dd>
+                      </div>
+                      <div>
+                        <dt>Categoria</dt>
+                        <dd>{p.data.categoria}</dd>
+                      </div>
+                      {p.data.stack.length > 0 && (
+                        <div>
+                          <dt>{t('projetos.stack')}</dt>
+                          <dd>{p.data.stack.join(', ')}</dd>
+                        </div>
+                      )}
+                    </dl>
+                    {(p.data.demo || p.data.codigo) && (
+                      <p class="projeto__links">
+                        {p.data.demo && (
+                          <a href={p.data.demo} class="link" target="_blank" rel="noopener noreferrer">
+                            {t('projetos.demo')} <Icon name="arrow-up-right" size={18} />
+                            <span class="visually-hidden">{t('newTab')}</span>
+                          </a>
+                        )}
+                        {p.data.codigo && (
+                          <a href={p.data.codigo} class="link" target="_blank" rel="noopener noreferrer">
+                            {t('projetos.codigo')} <Icon name="github" size={18} />
+                            <span class="visually-hidden">{t('newTab')}</span>
+                          </a>
+                        )}
+                      </p>
+                    )}
+                  </li>
+                );
+              })
+            }
+          </ul>
+        </div>
+      </section>
+
+      <!-- ============ Não funcionou: o frasco-bomba e os relatórios de incidente ============ -->
+      <section class="cap cap--nao" id="nao-funcionou" aria-labelledby="nao-titulo">
+        <svg class="gotas" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path class="borda__cor" d={fundoGotas}></path>
+          <path class="borda__traco" d={caminhoGotas} vector-effect="non-scaling-stroke"></path>
+        </svg>
+
+        <div class="container">
+          <div class="cap__topo">
+            <h2 id="nao-titulo" class="titulo">
+              Não funcionou.<span class="visually-hidden"> Experimentos que deram errado</span>
+            </h2>
+            <div class="cap__intro">
+              <p>
+                Experimento que dá errado também entra no caderno. Até aqui foram
+                <span class="ph-txt" data-placeholder="Número: total de experimentos que falharam">[N]</span>
+                tentativas que explodiram e viraram aprendizado.
+              </p>
+            </div>
+          </div>
+
+          <div class="nao__grade">
+            <div class="bomba" data-bomba>
+              <svg class="bomba__svg" viewBox="0 -60 300 400" aria-hidden="true" focusable="false">
+                <defs>
+                  <clipPath id="f2g-balao-dentro">
+                    <path d="M128 22 V122 A96 96 0 1 0 176 122 V22 Z"></path>
+                  </clipPath>
+                  <g id="f2g-balao">
+                    <path class="bomba__pavio" d="M152 -4 C150 -30 176 -30 182 -52"></path>
+                    <path class="bomba__corpo" d="M128 22 V122 A96 96 0 1 0 176 122 V22 Z"></path>
+                    <g clip-path="url(#f2g-balao-dentro)">
+                      <path
+                        class="bomba__liquido"
+                        d="M20 206 Q46 192 72 206 T124 206 T176 206 T228 206 T280 206 V340 H20 Z"></path>
+                      <path class="bomba__traco" d="M20 206 Q46 192 72 206 T124 206 T176 206 T228 206 T280 206"></path>
+                      <circle class="bomba__furo" cx="112" cy="262" r="12"></circle>
+                      <circle class="bomba__furo" cx="190" cy="244" r="8"></circle>
+                      <circle class="bomba__furo" cx="160" cy="288" r="6"></circle>
+                    </g>
+                    <path class="bomba__vidro" d="M128 22 V122 A96 96 0 1 0 176 122 V22 Z"></path>
+                    <path class="bomba__brilho" d="M86 226 A66 66 0 0 1 116 168"></path>
+                    <rect class="bomba__rolha" x="120" y="-6" width="64" height="32" rx="7"></rect>
+                  </g>
+                  {cacos.map((c, i) => (
+                    <clipPath id={`f2g-caco-${i}`}>
+                      <polygon points={c.pontos}></polygon>
+                    </clipPath>
+                  ))}
+                </defs>
+
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <circle
+                    class="bomba__fumaca"
+                    cx={centro.x + [-70, 60, -20, 90, -100][i]!}
+                    cy={centro.y + [-40, -60, 40, 30, 20][i]!}
+                    r={[34, 28, 40, 22, 26][i]!}
+                    style={`--i:${i}`}
+                  />
+                ))}
+                <polygon class="bomba__estrela" points={estrela}></polygon>
+                <text class="bomba__bum" x={centro.x} y={centro.y - 4} text-anchor="middle">BUM!</text>
+                <use href="#f2g-balao" class="bomba__inteiro"></use>
+                <g class="bomba__cacos">
+                  {cacos.map((c, i) => (
+                    <g class="caco" style={`--dx:${c.dx}px;--dy:${c.dy}px;--r:${c.r}deg`}>
+                      <use href="#f2g-balao" clip-path={`url(#f2g-caco-${i})`}></use>
+                    </g>
+                  ))}
+                </g>
+                <path class="bomba__faisca" d="M182 -52 l6 -14 l4 12 l12 -6 l-8 12 l12 6 l-14 2 l2 14 l-8 -10 l-8 10 l2 -14 l-14 -2 l12 -6 Z"></path>
+              </svg>
+
+              <button type="button" class="botao botao--escuro" data-bum data-bubbles>
+                <Icon name="alert" size={20} />
+                Misturar mesmo assim
+              </button>
+              <p class="bomba__placar" data-placar aria-live="polite">Você ainda não explodiu nada por aqui.</p>
+            </div>
+
+            <ul role="list" class="incidentes">
+              {
+                incidentes.map((n) => (
+                  <li class="incidente" data-revela data-placeholder={`Relatório de experimento que falhou ${n}: título, tentativa, causa e lição`}>
+                    <p class="incidente__rotulo">
+                      <Icon name="alert" size={20} />
+                      Placeholder · relatório de falha {n}
+                    </p>
+                    <h3 class="incidente__titulo">[Nome do experimento que deu errado]</h3>
+                    <dl class="incidente__ficha">
+                      <div>
+                        <dt>O que tentei</dt>
+                        <dd>[1 frase: a ideia e a ferramenta de IA usada]</dd>
+                      </div>
+                      <div>
+                        <dt>Por que explodiu</dt>
+                        <dd>[1 a 2 frases: o que deu errado de verdade]</dd>
+                      </div>
+                      <div>
+                        <dt>O que aprendi</dt>
+                        <dd>[1 frase: o que faria diferente]</dd>
+                      </div>
+                    </dl>
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+        </div>
+        <div class="fita" aria-hidden="true"></div>
+      </section>
+
+      <!-- ============ Por quê: artigos como equações ============ -->
+      <section class="cap cap--porque" id="por-que" aria-labelledby="porque-titulo">
+        <div class="container">
+          <div class="cap__topo">
+            <h2 id="porque-titulo" class="titulo">
+              Por quê.<span class="visually-hidden"> {t('home.artigosTitulo')}</span>
+            </h2>
+            <div class="cap__intro">
+              <p>{t('home.artigosSub')}</p>
+              <a href={path(lang, 'artigos')} class="link">{t('home.verTodosArtigos')}</a>
+            </div>
+          </div>
+
+          <ul role="list" class="equacoes">
+            {
+              artigos.map((a) => (
+                <li class="eq" data-revela>
+                  <h3 class="eq__produto">
+                    <a href={path(lang, 'artigos', slugOf(a))}>{a.data.titulo}</a>
+                  </h3>
+                  <p class="eq__desc">{a.data.descricao}</p>
+                  <p class="eq__seta">
+                    <span class="eq__cond">{t('artigos.leitura', { min: getMinutosLeitura(a) })}</span>
+                    <svg class="eq__svg" viewBox="0 0 150 24" aria-hidden="true" focusable="false">
+                      <path class="eq__linha" d="M3 12 H143 M131 3 L145 12 L131 21"></path>
+                      <circle class="eq__gota" cx="12" cy="12" r="5"></circle>
+                      <circle class="eq__gota" cx="12" cy="12" r="4" style="--i:1"></circle>
+                    </svg>
+                    <time class="eq__cond" datetime={dataISO(a.data.data)}>
+                      {formatarData(a.data.data, lang)}
+                    </time>
+                  </p>
+                  <p class="eq__reagentes">
+                    {a.data.tags.map((tag) => (
+                      <>
+                        <span>{tag}</span>
+                        <span class="eq__mais" aria-hidden="true">+</span>
+                      </>
+                    ))}
+                    <span>IA</span>
+                  </p>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+        <svg class="rasgo" viewBox="0 0 1440 40" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path class="borda__cor" d={fundoRasgo}></path>
+          <path class="borda__traco" d={caminhoRasgo} vector-effect="non-scaling-stroke"></path>
+        </svg>
+      </section>
+
+      <!-- ============ Sobre: o cientista sob a redoma ============ -->
+      <section class="sobre" id="sobre" aria-labelledby="sobre-titulo">
+        <div class="container">
+          <div class="sobre__grade">
+            <div class="redoma" data-revela>
+              <span class="redoma__pegador" aria-hidden="true"></span>
+              <div class="redoma__vidro">
+                {
+                  site.foto ? (
+                    <Image src={site.foto} alt={textos.fotoAlt} width={640} height={800} loading="lazy" decoding="async" />
+                  ) : (
+                    <Ph tipo="foto" descricao="Retrato seu, vertical 4:5, fundo liso, mínimo 1200 × 1500 px" />
+                  )
+                }
+              </div>
+              <span class="redoma__base" aria-hidden="true"></span>
+            </div>
+
+            <div class="sobre__texto">
+              <h2 id="sobre-titulo" class="titulo">{t('sobre.oi', { nome: site.apelido })}</h2>
+              <p>Sou dev {textos.area}. {textos.bioCurta}</p>
+              <p>
+                <strong>Agora no reator:</strong>{' '}
+                <span class="ph-txt" data-placeholder="Texto: o que você está testando agora, 1 frase">
+                  [o que você está testando esta semana, em 1 frase]
+                </span>
+              </p>
+              <figure class="audio" data-placeholder="Áudio: apresentação em voz, 20 a 30 s, MP3">
+                <span class="audio__play" aria-hidden="true"></span>
+                <svg class="audio__onda" viewBox="0 0 240 44" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                  {ondaAudio.map((h, i) => <rect x={i * 5} y={22 - h / 2} width="3" height={h} rx="1.5" />)}
+                </svg>
+                <figcaption>
+                  <strong>Placeholder · áudio</strong>
+                  <span>Você se apresentando em voz, 20 a 30 s, MP3.</span>
+                </figcaption>
+              </figure>
+              <a href={textos.curriculo} class="botao" download>
+                {t('sobre.cv')}
+                <Icon name="download" size={20} />
+              </a>
+            </div>
+          </div>
+
+          <div class="tabela-bloco">
+            <h3 class="sub">Tabela periódica do que eu uso</h3>
+            <ol role="list" class="tabela" aria-label={t('sobre.tecnologias')}>
+              {
+                elementos.map((el) => (
+                  <li class={`elemento elemento--${el.cor}`}>
+                    <span class="elemento__n">{el.n}</span>
+                    <span class="elemento__simbolo" aria-hidden="true">
+                      {el.simbolo}
+                    </span>
+                    <span class="elemento__nome">{el.nome}</span>
+                  </li>
+                ))
+              }
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ Revisão por pares: depoimentos (placeholders) ============ -->
+      <section class="revisao" id="revisao" aria-labelledby="revisao-titulo">
+        <div class="container">
+          <div class="cap__topo">
+            <h2 id="revisao-titulo" class="titulo">Revisão por pares.</h2>
+            <div class="cap__intro">
+              <p>O que diz quem já trabalhou comigo, sem edição.</p>
+            </div>
+          </div>
+          <ul role="list" class="pareceres">
+            {
+              revisores.map((n) => (
+                <li class="parecer" data-revela data-placeholder={`Depoimento ${n}: texto, nome, cargo e foto de quem trabalhou com você`}>
+                  <div class="parecer__topo">
+                    <Ph tipo="foto" descricao="Rosto, 1:1" proporcao="1 / 1" class="parecer__foto" />
+                    <p class="parecer__rotulo">Placeholder · depoimento</p>
+                  </div>
+                  <h3 class="sub">Parecer do revisor {n}</h3>
+                  <blockquote>
+                    <p>[Depoimento real de 2 a 3 frases sobre como foi trabalhar com você e o resultado.]</p>
+                  </blockquote>
+                  <p class="parecer__quem">[Nome] · [cargo e empresa]</p>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </section>
+
+      <!-- ============ Contato: a poça ============ -->
+      <section class="contato grid-bg" id={t('contato.id')} aria-labelledby="contato-titulo" data-poca>
+        <canvas class="contato__gosma" data-poca-gosma aria-hidden="true"></canvas>
+        <svg class="estatico" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path class="estatico__cor" d="M0 40 Q62 22 125 40 T250 40 T375 40 T500 40 T625 40 T750 40 T875 40 T1000 40 V100 H0 Z"></path>
+          <path class="estatico__traco" d="M0 40 Q62 22 125 40 T250 40 T375 40 T500 40 T625 40 T750 40 T875 40 T1000 40"></path>
+        </svg>
+
+        <div class="container contato__dentro" data-poca-texto>
+          <h2 id="contato-titulo" class="titulo">{t('contato.titulo')}</h2>
+          <p>{t('contato.sub')}</p>
+          <a href={`mailto:${site.email}`} class="botao botao--gosma contato__email" data-bubbles>
+            <Icon name="mail" size={22} />
+            <span>{site.email}</span>
+          </a>
+          <ul role="list" class="contato__redes">
+            {
+              redesVisiveis.map((r) => (
+                <li>
+                  <a href={r.href} class="link" target="_blank" rel="noopener noreferrer me">
+                    <Icon name={r.icon} size={20} />
+                    {r.label}
+                    <span class="visually-hidden">{t('newTab')}</span>
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="rodape">
+      <div class="container rodape__dentro">
+        <p>© {ano} {site.nome}</p>
+        <p>{t('footer.madeWith')}</p>
+      </div>
+    </footer>
+
+    <script>
+      import { iniciar } from './lab';
+      iniciar();
+    </script>
+  </body>
+</html>
+
+<style>
+  /* ================= Escopo da página (o <html> desta página tem a classe f2g) ================= */
+  :global(html.f2g) {
+    --barra: 76px;
+    /* Só 3 tamanhos abaixo do hero (o h1 e a marca ficam de fora, como manda a skill). */
+    --f2-titulo: clamp(3rem, 1.1rem + 7vw, 8rem);
+    --f2-sub: clamp(1.25rem, 1.05rem + 0.6vw, 1.625rem);
+    --f2-corpo: 1.0625rem;
+    /* Tinta do tema, guardada antes dos capítulos coloridos trocarem --ink. */
+    --tema-ink: var(--ink);
+    --escuro: #0f1218;
+    --claro: #edefe6;
+    scroll-padding-top: calc(var(--barra) + 16px);
+  }
+
+  :global(html.f2g.f2g-menu-aberto) {
+    overflow: hidden;
+  }
+
+  :global(.f2g :focus-visible) {
+    outline: 3px solid var(--foco, var(--gosma-ink));
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  :global(.f2g body) {
+    font-size: var(--f2-corpo);
+  }
+
+  .pular {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 100;
+    padding: 10px 16px;
+    background: var(--gosma);
+    color: var(--escuro);
+    border: 3px solid var(--ink);
+    border-radius: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    transform: translateY(-200%);
+  }
+
+  .pular:focus {
+    transform: none;
+  }
+
+  main:focus {
+    outline: none;
+  }
+
+  /* ================= Peças comuns ================= */
+  .titulo {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--f2-titulo);
+    line-height: 0.92;
+    letter-spacing: -0.045em;
+  }
+
+  .sub {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--f2-sub);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  .link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--link, var(--gosma-ink));
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+    transition: text-decoration-color var(--dur-fast) var(--ease-out);
+  }
+
+  .link:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .botao {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 56px;
+    padding: 12px 24px;
+    background: var(--surface-raised);
+    color: var(--ink);
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    box-shadow: 4px 4px 0 var(--ink);
+    font-weight: 600;
+    text-decoration: none;
+    transition:
+      transform var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-out);
+  }
+
+  .botao:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 var(--ink);
+  }
+
+  .botao:active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--ink);
+  }
+
+  .botao--gosma {
+    background: var(--gosma);
+    color: var(--escuro);
+  }
+
+  .botao--escuro {
+    background: var(--escuro);
+    color: var(--claro);
+    border-color: var(--escuro);
+  }
+
+  /* Placeholder de texto corrido: hachura + sublinhado tracejado. */
+  .ph-txt {
+    padding: 0 4px;
+    border-bottom: 2px dashed currentColor;
+    background-image: repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, currentColor 16%, transparent) 0 2px,
+      transparent 2px 8px
+    );
+    font-weight: 600;
+  }
+
+  /* ================= Barra ================= */
+  .barra {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 50;
+    height: var(--barra);
+    color: var(--ink);
+    transition:
+      background-color var(--dur) var(--ease-out),
+      box-shadow var(--dur) var(--ease-out);
+  }
+
+  .barra.is-rolada {
+    background: var(--surface);
+    box-shadow: 0 3px 0 var(--ink);
+  }
+
+  .barra__linha {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    height: 100%;
+    padding-inline: clamp(16px, 3vw, 40px);
+  }
+
+  .marca {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 3px;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.625rem;
+    letter-spacing: -0.04em;
+    text-decoration: none;
+  }
+
+  .marca__ponto {
+    width: 0.34em;
+    height: 0.34em;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    background: var(--gosma);
+  }
+
+  .nav {
+    margin-left: auto;
+  }
+
+  .nav__lista {
+    display: flex;
+    gap: 28px;
+  }
+
+  .nav__link {
+    font-weight: 600;
+    text-decoration: none;
+    background: linear-gradient(var(--gosma), var(--gosma)) left 92% / 0 0.3em no-repeat;
+    transition: background-size var(--dur) var(--ease-out);
+  }
+
+  .nav__link:hover {
+    background-size: 100% 0.3em;
+  }
+
+  .ferramentas {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .idioma {
+    display: flex;
+    border: 3px solid var(--ink);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 3px 3px 0 var(--ink);
+    background: var(--surface-raised);
+  }
+
+  .idioma__opcao {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 40px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .idioma__opcao[aria-current='true'] {
+    background: var(--gosma);
+    color: var(--escuro);
+  }
+
+  .quadrado {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    background: var(--surface-raised);
+    border: 3px solid var(--ink);
+    border-radius: 12px;
+    box-shadow: 3px 3px 0 var(--ink);
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+
+  .quadrado:hover {
+    transform: translate(-1px, -1px) rotate(-4deg);
+  }
+
+  :global(html.f2g[data-theme='light'] .tema__lua),
+  :global(html.f2g:not([data-theme='light']) .tema__sol) {
+    display: none;
+  }
+
+  .menu-botao,
+  .menu-botao[aria-expanded='true'] :global(.menu-botao__abrir),
+  .menu-botao[aria-expanded='false'] :global(.menu-botao__fechar) {
+    display: none;
+  }
+
+  .menu {
+    position: fixed;
+    inset: var(--barra) 0 0;
+    z-index: 49;
+    overflow-y: auto;
+    border-top: 3px solid var(--ink);
+  }
+
+  .menu__dentro {
+    display: grid;
+    gap: 32px;
+    padding-block: 32px 48px;
+  }
+
+  .menu__lista {
+    display: grid;
+    gap: 4px;
+  }
+
+  .menu__link {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--f2-titulo);
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+    text-decoration: none;
+  }
+
+  .menu__link:hover {
+    color: var(--gosma-ink);
+  }
+
+  @media (max-width: 899px) {
+    .nav,
+    .idioma {
+      display: none;
+    }
+
+    .ferramentas {
+      margin-left: auto;
+    }
+
+    .menu-botao {
+      display: grid;
+    }
+
+    .menu-botao[aria-expanded='false'] :global(.menu-botao__abrir),
+    .menu-botao[aria-expanded='true'] :global(.menu-botao__fechar) {
+      display: block;
+    }
+  }
+
+  /* ================= Reator (hero) ================= */
+  .hero {
+    position: relative;
+    /* Atrás do palco fixo: só aparece em print de página inteira, como a enchente. */
+    background: linear-gradient(transparent 100svh, var(--gosma) 0);
+  }
+
+  .hero__palco {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .hero {
+      height: 215svh;
+    }
+
+    :global(.js) .hero__palco {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      min-height: 0;
+    }
+  }
+
+  .hero__sentinela {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 8px;
+  }
+
+  .hero__texto {
+    position: relative;
+    z-index: 1;
+    padding: calc(var(--barra) + clamp(16px, 4svh, 52px)) clamp(16px, 3vw, 40px) 0;
+  }
+
+  .hero__mover {
+    transform: translateY(calc(var(--p, 0) * 26svh));
+  }
+
+  .hero__titulo {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: min(clamp(3rem, 1.1rem + 6.6vw, 9rem), 13svh);
+    line-height: 0.9;
+    letter-spacing: -0.05em;
+    text-wrap: balance;
+  }
+
+  .hero__palavra {
+    display: inline-block;
+  }
+
+  .hero__gota {
+    position: relative;
+    margin-inline: 0.04em;
+    padding: 0 0.14em 0.04em;
+    background: var(--gosma);
+    color: var(--escuro);
+    border: 0.045em solid var(--ink);
+    border-radius: 0.3em 0.36em 0.32em 0.24em;
+    box-shadow: 0.05em 0.05em 0 var(--ink);
+  }
+
+  /* Pingo escorrendo da gota do "IA". */
+  .hero__gota::after {
+    content: '';
+    position: absolute;
+    left: 28%;
+    top: 92%;
+    width: 0.16em;
+    height: 0.26em;
+    background: var(--gosma);
+    border: 0.045em solid var(--ink);
+    border-top: 0;
+    border-radius: 0 0 0.1em 0.1em;
+  }
+
+  .hero__rodape {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px 40px;
+    margin-top: clamp(20px, 3.5svh, 40px);
+  }
+
+  .hero__sub {
+    max-width: 52ch;
+    font-size: var(--f2-sub);
+    line-height: 1.35;
+    color: var(--ink-muted);
+  }
+
+  .atalho {
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: none;
+    background: linear-gradient(transparent 60%, var(--marca-cor) 60%) no-repeat;
+    transition: background-size var(--dur) var(--ease-out);
+  }
+
+  .atalho:hover {
+    background-image: linear-gradient(var(--marca-cor), var(--marca-cor));
+    color: var(--escuro);
+  }
+
+  .atalho--gosma {
+    --marca-cor: color-mix(in srgb, var(--gosma) 75%, transparent);
+  }
+
+  .atalho--alerta {
+    --marca-cor: color-mix(in srgb, var(--alerta) 75%, transparent);
+  }
+
+  .atalho--plasma {
+    --marca-cor: color-mix(in srgb, var(--plasma) 70%, transparent);
+  }
+
+  .hero__gosma {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .estatico {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 2;
+    width: 100%;
+    height: 28%;
+    pointer-events: none;
+  }
+
+  .estatico__cor {
+    fill: var(--gosma);
+  }
+
+  .estatico__traco {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 3;
+    vector-effect: non-scaling-stroke;
+  }
+
+  :global(.gosma-live) > .estatico {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hero__palavra {
+      animation: palavra-entra 600ms var(--ease-out) both;
+      animation-delay: calc(var(--i) * 55ms);
+    }
+
+    .hero__rodape {
+      animation: palavra-entra 600ms var(--ease-out) 520ms both;
+    }
+  }
+
+  @keyframes palavra-entra {
+    from {
+      opacity: 0;
+      transform: translateY(0.4em) rotate(2deg);
+    }
+  }
+
+  /* ================= Capítulos coloridos (iguais nos dois temas) ================= */
+  .cap {
+    --ink: var(--escuro);
+    --ink-muted: #2a2e37;
+    --foco: var(--escuro);
+    --link: var(--escuro);
+    position: relative;
+    padding-block: clamp(80px, 11vw, 150px);
+    color: var(--ink);
+  }
+
+  .cap__topo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 40ch);
+    align-items: end;
+    gap: 24px 56px;
+    margin-bottom: clamp(48px, 7vw, 96px);
+  }
+
+  .cap__intro {
+    display: grid;
+    justify-items: start;
+    gap: 14px;
+    max-width: 60ch;
+  }
+
+  @media (max-width: 899px) {
+    .cap__topo {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* ---------- Funcionou ---------- */
+  .cap--funcionou {
+    background: var(--gosma);
+    padding-top: clamp(24px, 4vw, 56px);
+  }
+
+  .prateleira {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 72px clamp(28px, 4vw, 56px);
+  }
+
+  @media (max-width: 899px) {
+    .prateleira {
+      grid-template-columns: minmax(0, 440px);
+      justify-content: center;
+    }
+  }
+
+  .projeto {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .projeto__vidro {
+    position: relative;
+    display: block;
+    padding: 0 6% 14px;
+    margin-bottom: 18px;
+  }
+
+  /* Prateleira: uma tábua por pote, longa o bastante para emendar com a do lado. */
+  .projeto__vidro::after {
+    content: '';
+    position: absolute;
+    left: -14%;
+    right: -14%;
+    bottom: 0;
+    height: 14px;
+    background: var(--escuro);
+    border-radius: 7px;
+  }
+
+  .projeto__titulo {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--f2-sub);
+    line-height: 1.15;
+  }
+
+  .projeto__titulo a {
+    text-decoration: none;
+    background: linear-gradient(var(--escuro), var(--escuro)) left 100% / 0 3px no-repeat;
+    transition: background-size var(--dur) var(--ease-out);
+  }
+
+  .projeto__titulo a:hover {
+    background-size: 100% 3px;
+  }
+
+  .ficha {
+    display: grid;
+    border-top: 2px solid color-mix(in srgb, var(--escuro) 30%, transparent);
+  }
+
+  .ficha > div {
+    display: grid;
+    grid-template-columns: 9ch minmax(0, 1fr);
+    gap: 12px;
+    padding-block: 8px;
+    border-bottom: 2px solid color-mix(in srgb, var(--escuro) 30%, transparent);
+  }
+
+  .ficha dt {
+    color: var(--ink-muted);
+  }
+
+  .ficha dd {
+    font-weight: 600;
+  }
+
+  .ficha__status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ficha__status::before {
+    content: '';
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--escuro);
+    border-radius: 50%;
+    background: var(--liquido);
+  }
+
+  .projeto__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+  }
+
+  /* ---------- Não funcionou ---------- */
+  .cap--nao {
+    background: var(--alerta);
+    padding-top: clamp(130px, 15vw, 210px);
+    padding-bottom: clamp(110px, 13vw, 190px);
+  }
+
+  .gotas {
+    position: absolute;
+    top: -1px;
+    left: 0;
+    width: 100%;
+    height: clamp(64px, 8vw, 120px);
+    overflow: visible;
+  }
+
+  .gotas .borda__cor {
+    fill: var(--gosma);
+  }
+
+  .borda__traco {
+    fill: none;
+    stroke: var(--escuro);
+    stroke-width: 3;
+    stroke-linejoin: round;
+  }
+
+  .nao__grade {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 56px clamp(32px, 6vw, 88px);
+    align-items: start;
+  }
+
+  @media (max-width: 899px) {
+    .nao__grade {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .bomba {
+    position: sticky;
+    top: calc(var(--barra) + 32px);
+    display: grid;
+    justify-items: center;
+    gap: 20px;
+    text-align: center;
+  }
+
+  .bomba__svg {
+    width: min(100%, 380px);
+    overflow: visible;
+  }
+
+  .bomba__corpo {
+    fill: var(--surface-raised);
+  }
+
+  .bomba__liquido {
+    fill: var(--gosma);
+  }
+
+  .bomba__furo {
+    fill: var(--surface-raised);
+    stroke: var(--escuro);
+    stroke-width: 4;
+  }
+
+  .bomba__vidro,
+  .bomba__traco,
+  .bomba__pavio {
+    fill: none;
+    stroke: var(--escuro);
+    stroke-width: 6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .bomba__brilho {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 7;
+    stroke-linecap: round;
+    opacity: 0.55;
+  }
+
+  .bomba__rolha {
+    fill: #c98a4b;
+    stroke: var(--escuro);
+    stroke-width: 6;
+  }
+
+  .bomba__faisca {
+    fill: var(--plasma);
+    stroke: var(--escuro);
+    stroke-width: 3;
+    stroke-linejoin: round;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .bomba__estrela {
+    fill: var(--plasma);
+    stroke: var(--escuro);
+    stroke-width: 5;
+    stroke-linejoin: round;
+  }
+
+  .bomba__bum {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 64px;
+    letter-spacing: -0.04em;
+    fill: var(--escuro);
+  }
+
+  .bomba__fumaca {
+    fill: #f6f4ec;
+    stroke: var(--escuro);
+    stroke-width: 4;
+  }
+
+  .bomba__estrela,
+  .bomba__bum,
+  .bomba__fumaca {
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .bomba__cacos {
+    visibility: hidden;
+  }
+
+  .caco {
+    transform-box: view-box;
+    transform-origin: 152px 214px;
+    transition: transform 650ms var(--ease-out);
+  }
+
+  .is-bum .bomba__inteiro,
+  .is-volta .bomba__inteiro,
+  .is-bum .bomba__faisca,
+  .is-volta .bomba__faisca {
+    visibility: hidden;
+  }
+
+  .is-bum .bomba__cacos,
+  .is-volta .bomba__cacos {
+    visibility: visible;
+  }
+
+  .is-bum .caco {
+    transform: translate(calc(var(--dx) * 0.05), calc(var(--dy) * 0.05));
+    transition: none;
+  }
+
+  .is-bum .bomba__estrela,
+  .is-bum .bomba__bum {
+    opacity: 1;
+  }
+
+  .bomba__placar {
+    max-width: 30ch;
+    font-weight: 600;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .bomba__faisca {
+      animation: faisca 700ms steps(2, jump-none) infinite;
+    }
+
+    .is-bum .caco {
+      transform: translate(var(--dx), var(--dy)) rotate(var(--r));
+      transition: transform 900ms cubic-bezier(0.12, 0.9, 0.3, 1);
+    }
+
+    .is-bum .bomba__estrela,
+    .is-bum .bomba__bum {
+      animation: bum 900ms var(--ease-out) both;
+    }
+
+    .is-bum .bomba__fumaca {
+      animation: fumaca 1300ms var(--ease-out) both;
+      animation-delay: calc(var(--i) * 60ms);
+    }
+
+    .is-tremendo {
+      animation: tremor 420ms linear;
+    }
+  }
+
+  @keyframes faisca {
+    50% {
+      transform: scale(0.7) rotate(20deg);
+    }
+  }
+
+  @keyframes bum {
+    0% {
+      opacity: 1;
+      transform: scale(0.2) rotate(-12deg);
+    }
+    35% {
+      opacity: 1;
+      transform: scale(1.12) rotate(4deg);
+    }
+    80% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.05);
+    }
+  }
+
+  @keyframes fumaca {
+    0% {
+      opacity: 0;
+      transform: scale(0.2);
+    }
+    30% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.6) translateY(-40px);
+    }
+  }
+
+  @keyframes tremor {
+    20% {
+      transform: translate(-6px, 2px);
+    }
+    40% {
+      transform: translate(5px, -3px);
+    }
+    60% {
+      transform: translate(-4px, 1px);
+    }
+    80% {
+      transform: translate(2px, 2px);
+    }
+  }
+
+  .incidentes {
+    display: grid;
+    gap: 28px;
+  }
+
+  /* Relatório de incidente = placeholder: borda tracejada e hachura. */
+  .incidente {
+    display: grid;
+    gap: 12px;
+    padding: clamp(20px, 3vw, 32px);
+    border: 3px dashed var(--escuro);
+    border-radius: 18px;
+    background-color: color-mix(in srgb, #fff 26%, var(--alerta));
+    background-image: repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--escuro) 9%, transparent) 0 2px,
+      transparent 2px 12px
+    );
+  }
+
+  .incidente:nth-child(2) {
+    rotate: 1deg;
+  }
+
+  .incidente:nth-child(3) {
+    rotate: -0.8deg;
+  }
+
+  .incidente__rotulo {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+  }
+
+  .incidente__titulo {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--f2-sub);
+    line-height: 1.15;
+  }
+
+  .incidente__ficha > div {
+    display: grid;
+    grid-template-columns: 17ch minmax(0, 1fr);
+    gap: 12px;
+    padding-block: 8px;
+    border-top: 2px solid color-mix(in srgb, var(--escuro) 25%, transparent);
+  }
+
+  .incidente__ficha dt {
+    font-weight: 600;
+  }
+
+  @media (max-width: 560px) {
+    .incidente__ficha > div {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+  }
+
+  /* Fita de perigo atravessada entre o âmbar e o rosa. */
+  .fita {
+    position: absolute;
+    left: -5%;
+    right: -5%;
+    bottom: -26px;
+    z-index: 3;
+    height: 52px;
+    rotate: -1.8deg;
+    border-block: 4px solid var(--escuro);
+    background: repeating-linear-gradient(-45deg, var(--escuro) 0 24px, var(--alerta) 24px 48px);
+  }
+
+  /* ---------- Por quê ---------- */
+  .cap--porque {
+    background-color: var(--plasma);
+    background-image:
+      linear-gradient(color-mix(in srgb, var(--escuro) 9%, transparent) 1.5px, transparent 1.5px),
+      linear-gradient(90deg, color-mix(in srgb, var(--escuro) 9%, transparent) 1.5px, transparent 1.5px);
+    background-size: 32px 32px;
+    padding-top: clamp(120px, 14vw, 200px);
+    padding-bottom: clamp(120px, 14vw, 190px);
+  }
+
+  .equacoes {
+    border-top: 3px solid var(--escuro);
+  }
+
+  .eq {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) 170px minmax(0, 1.6fr);
+    grid-template-areas:
+      'reagentes seta produto'
+      'reagentes seta desc';
+    align-items: center;
+    gap: 8px 32px;
+    padding-block: clamp(28px, 4vw, 44px);
+    border-bottom: 3px solid var(--escuro);
+  }
+
+  .eq__reagentes {
+    grid-area: reagentes;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0 0.4em;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: var(--f2-sub);
+    text-align: right;
+  }
+
+  .eq__seta {
+    grid-area: seta;
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    text-align: center;
+  }
+
+  .eq__cond {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .eq__svg {
+    width: 150px;
+    height: 24px;
+    overflow: visible;
+  }
+
+  .eq__linha {
+    fill: none;
+    stroke: var(--escuro);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .eq__gota {
+    fill: var(--gosma);
+    stroke: var(--escuro);
+    stroke-width: 2.5;
+    opacity: 0;
+  }
+
+  .eq__produto {
+    grid-area: produto;
+    align-self: end;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--f2-sub);
+    line-height: 1.15;
+  }
+
+  .eq__produto a {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 6px;
+    text-decoration-color: transparent;
+    transition: text-decoration-color var(--dur-fast) var(--ease-out);
+  }
+
+  .eq:hover .eq__produto a,
+  .eq__produto a:focus-visible {
+    text-decoration-color: var(--escuro);
+  }
+
+  .eq__desc {
+    grid-area: desc;
+    align-self: start;
+    max-width: 60ch;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .eq:hover .eq__gota,
+    .eq:focus-within .eq__gota {
+      animation: gota-corre 900ms linear infinite;
+      animation-delay: calc(var(--i, 0) * 450ms);
+    }
+  }
+
+  @keyframes gota-corre {
+    0% {
+      opacity: 0;
+      transform: translateX(0);
+    }
+    15% {
+      opacity: 1;
+    }
+    85% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translateX(118px);
+    }
+  }
+
+  @media (max-width: 759px) {
+    .eq {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'reagentes' 'seta' 'produto' 'desc';
+    }
+
+    .eq__reagentes {
+      justify-content: flex-start;
+      text-align: left;
+    }
+
+    .eq__seta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 12px;
+    }
+
+    .eq__svg {
+      width: 96px;
+    }
+  }
+
+  .rasgo {
+    position: absolute;
+    left: 0;
+    bottom: -39px;
+    z-index: 2;
+    width: 100%;
+    height: 40px;
+    overflow: visible;
+  }
+
+  .rasgo .borda__cor {
+    fill: var(--plasma);
+  }
+
+  /* ================= Sobre (segue o tema) ================= */
+  .sobre {
+    padding-block: clamp(130px, 15vw, 200px) clamp(80px, 10vw, 140px);
+  }
+
+  .sobre__grade {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: center;
+    gap: 56px clamp(40px, 7vw, 104px);
+  }
+
+  @media (max-width: 899px) {
+    .sobre__grade {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .redoma {
+      max-width: 400px;
+    }
+  }
+
+  .redoma {
+    position: relative;
+    padding-top: 22px;
+  }
+
+  .redoma__pegador {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    z-index: 1;
+    width: 44px;
+    height: 34px;
+    translate: -50% 0;
+    background: var(--surface-raised);
+    border: 3px solid var(--ink);
+    border-radius: 50% 50% 8px 8px;
+  }
+
+  .redoma__vidro {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    color: var(--ink);
+    background: var(--surface-raised);
+    border: 3px solid var(--ink);
+    border-radius: 50% 50% 12px 12px / 30% 30% 12px 12px;
+    box-shadow: 6px 6px 0 var(--ink);
+  }
+
+  /* Brilho do vidro da redoma. */
+  .redoma__vidro::after {
+    content: '';
+    position: absolute;
+    top: 9%;
+    left: 9%;
+    width: 30%;
+    height: 40%;
+    border-left: 7px solid color-mix(in srgb, #fff 60%, transparent);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  .redoma__vidro :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .redoma__vidro :global(.ph) {
+    height: 100%;
+    align-items: center;
+    padding: 0 18%;
+    border: 0;
+    border-radius: 0;
+    text-align: center;
+  }
+
+  .redoma__base {
+    display: block;
+    height: 22px;
+    margin: -4px -7% 0;
+    background: var(--gosma);
+    border: 3px solid var(--ink);
+    border-radius: 10px;
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+
+  .sobre__texto {
+    display: grid;
+    justify-items: start;
+    gap: 22px;
+    max-width: 62ch;
+  }
+
+  .audio {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 12px 16px;
+    width: 100%;
+    padding: 16px 18px;
+    border: 2px dashed color-mix(in srgb, var(--ink) 60%, transparent);
+    border-radius: 14px;
+    background-image: repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--ink) 10%, transparent) 0 2px,
+      transparent 2px 11px
+    );
+  }
+
+  .audio__play {
+    width: 52px;
+    height: 52px;
+    border: 3px dashed var(--ink);
+    border-radius: 50%;
+    position: relative;
+  }
+
+  .audio__play::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 0;
+    height: 0;
+    translate: 3px 0;
+    border-block: 9px solid transparent;
+    border-left: 14px solid var(--ink);
+    opacity: 0.6;
+  }
+
+  .audio__onda {
+    width: 100%;
+    height: 44px;
+    fill: color-mix(in srgb, var(--ink) 40%, transparent);
+  }
+
+  .audio figcaption {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 8px;
+  }
+
+  .tabela-bloco {
+    display: grid;
+    gap: 28px;
+    margin-top: clamp(72px, 10vw, 128px);
+  }
+
+  .tabela {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+    gap: 16px;
+  }
+
+  @media (max-width: 420px) {
+    .tabela {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .elemento {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    aspect-ratio: 1 / 1.08;
+    padding: 12px 14px;
+    color: var(--escuro);
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    box-shadow: 5px 5px 0 var(--ink);
+    transition:
+      transform var(--dur) var(--ease-out),
+      box-shadow var(--dur) var(--ease-out);
+  }
+
+  .elemento:hover {
+    transform: translate(-3px, -3px) rotate(-3deg);
+    box-shadow: 8px 8px 0 var(--ink);
+  }
+
+  .elemento--gosma {
+    background: var(--gosma);
+  }
+
+  .elemento--alerta {
+    background: var(--alerta);
+  }
+
+  .elemento--plasma {
+    background: var(--plasma);
+  }
+
+  .elemento--neutro {
+    background: var(--surface-raised);
+    color: var(--ink);
+  }
+
+  .elemento__n {
+    font-weight: 600;
+  }
+
+  .elemento__simbolo {
+    align-self: center;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--f2-titulo);
+    line-height: 0.9;
+    letter-spacing: -0.05em;
+  }
+
+  .elemento__nome {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  /* ================= Revisão por pares ================= */
+  .revisao {
+    padding-block: clamp(48px, 7vw, 96px) clamp(96px, 12vw, 160px);
+  }
+
+  .revisao .titulo {
+    color: var(--ink);
+  }
+
+  .pareceres {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 28px;
+  }
+
+  .parecer {
+    display: grid;
+    align-content: start;
+    gap: 16px;
+    padding: 24px;
+    border: 3px dashed color-mix(in srgb, var(--ink) 70%, transparent);
+    border-radius: 18px;
+    background-image: repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--ink) 8%, transparent) 0 2px,
+      transparent 2px 12px
+    );
+  }
+
+  .parecer__topo {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .parecer__topo :global(.parecer__foto) {
+    flex: none;
+    width: 76px;
+    padding: 0;
+    align-items: center;
+    border-radius: 50%;
+  }
+
+  .parecer__topo :global(.parecer__foto .ph__rotulo) {
+    display: none;
+  }
+
+  .parecer__topo :global(.parecer__foto .ph__desc) {
+    text-align: center;
+  }
+
+  .parecer__rotulo {
+    font-weight: 700;
+  }
+
+  .parecer blockquote {
+    padding-left: 16px;
+    border-left: 4px solid var(--plasma-ink);
+  }
+
+  .parecer__quem {
+    color: var(--ink-muted);
+    font-weight: 600;
+  }
+
+  /* ================= Contato: a poça ================= */
+  .contato {
+    position: relative;
+    isolation: isolate;
+    padding-top: clamp(96px, 12vw, 150px);
+    padding-bottom: clamp(220px, 26vw, 320px);
+    border-top: 3px solid var(--ink);
+  }
+
+  .contato__gosma {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .contato .estatico {
+    z-index: 0;
+    height: 160px;
+  }
+
+  .contato__dentro {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    justify-items: center;
+    gap: 20px;
+    text-align: center;
+  }
+
+  .contato__dentro > p {
+    max-width: 44ch;
+  }
+
+  .contato__email {
+    max-width: 100%;
+    margin-top: 8px;
+    overflow-wrap: anywhere;
+  }
+
+  .contato__redes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px 28px;
+  }
+
+  .rodape {
+    background: var(--gosma);
+    color: var(--escuro);
+    padding-block: 8px 32px;
+  }
+
+  .rodape__dentro {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 24px;
+    padding-top: 20px;
+    border-top: 3px solid var(--escuro);
+    font-weight: 600;
+  }
+
+  /* ================= Revelar no scroll ================= */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) [data-revela]:not(.projeto) {
+      opacity: 0;
+      translate: 0 32px;
+      transition:
+        opacity 600ms var(--ease-out),
+        translate 700ms var(--ease-out);
+    }
+
+    :global(.js) [data-revela].is-in {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+</style>

@@ -1,0 +1,912 @@
+---
+/*
+ * Rinha de IA · 01 · skill frontend-design (Anthropic)
+ *
+ * Assunto: site de um dev que constrói projetos com IA e escreve "o que funcionou, o que não
+ * funcionou e por quê". Público: recrutadores, devs curiosos, quem contrata freela.
+ * Trabalho principal da página: mostrar os experimentos (projetos) e levar aos artigos e ao contato.
+ * Tema descoberto no código: laboratório cartoon (frasco, gosma, bolhas, fita de perigo,
+ * papel quadriculado, contorno ink de 3px, sombra dura, escuro/claro).
+ *
+ * Plano
+ * - Cor (tokens do site, papéis novos): parede = --surface + --grid; bancada = --surface-raised;
+ *   tinta = --ink; gosma #B6FF3B, alerta #FFB020, plasma #FF3D8B.
+ *   Regra: cor de destaque é química. Só aparece como líquido (= status do projeto), na fita de
+ *   perigo da bancada e no único botão principal (e-mail). Nada de acento decorativo.
+ * - Tipo: Bricolage Grotesque (títulos, 700/800) + IBM Plex Sans (texto, 400/500/600).
+ *   Sem mono e sem caixa-alta no conteúdo. Escala: 14 / 17 / 21 / 24 / 36 / 72.
+ * - Layout: a abertura é a bancada. Título à esquerda na parede quadriculada; logo abaixo,
+ *   uma prateleira com um vidro por projeto, apoiado no tampo; plaquinhas de identificação
+ *   presas na frente da bancada; fita de perigo no rodapé do móvel. Depois, tudo quieto:
+ *   registro de artigos em lista, e o fecho com "sobre" e "contato" lado a lado.
+ *
+ *     ░░░ parede quadriculada ░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ *     Construo projetos com IA e
+ *     escrevo sobre o que aprendo💧
+ *     Sou dev ...
+ *     Projetos                               Todos os projetos
+ *          ▯▯           ⌒⌒            ┌──┐
+ *         /▓▓\         (▓▓▓)          │▓▓│~
+ *     ════════════════ tampo ══════════════════════════════
+ *      [placa 1]      [placa 2]      [placa 3]
+ *     ╱╱╱╱╱╱╱╱╱╱╱╱╱╱ fita de perigo ╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱
+ *     Artigos            registro com data grande à esquerda
+ *     Oi, eu sou o Matt. | Vamos conversar?
+ *
+ * - Princípios: (1) projetos são experimentos e o vidro conta o status (tampado = no ar,
+ *   borbulhando = em andamento, transbordando = open source); (2) um só momento orquestrado:
+ *   os vidros enchem ao abrir; depois só o que está "em andamento" continua borbulhando;
+ *   (3) movimento extra só responde à pessoa: o cursor sacode o líquido, o hover chacoalha;
+ *   (4) fora da bancada, silêncio.
+ *
+ * Revisão contra o "padrão": a home original já era o kit comum (hero com ilustração à direita,
+ * grade de cards iguais, etiquetas "01 · PORTFÓLIO" em mono caixa-alta, links com "→", uma
+ * palavra do título destacada). Troquei: o frasco decorativo virou os próprios projetos;
+ * cards iguais viraram vidros diferentes; etiquetas, numeração e setas saíram; o destaque em
+ * "IA" saiu (o título fica inteiro, e o ponto final vira uma gota).
+ */
+import '@fontsource/ibm-plex-sans/latin-600.css';
+import Icon, { type IconName } from '@/components/Icon.astro';
+import Photo from '@/components/Photo.astro';
+import { site } from '@/config/site';
+import { path } from '@/i18n/routes';
+import { formatarData, useT } from '@/i18n/ui';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { dataISO, getArtigos, getMinutosLeitura, getProjetos, slugOf } from '@/lib/content';
+import Vidro, { type Forma, type Status } from './Vidro.astro';
+
+const lang = 'pt' as const;
+const t = useT(lang);
+const textos = site.textos[lang];
+
+const projetos = await getProjetos(lang);
+const marcados = projetos.filter((p) => p.data.destaque);
+const destaques = (marcados.length ? marcados : projetos).slice(0, 3);
+const artigos = (await getArtigos(lang)).slice(0, 3);
+
+const formas: Forma[] = ['erlenmeyer', 'balao', 'bequer'];
+const liquido: Record<Status, string> = {
+  'no-ar': 'var(--gosma)',
+  'em-andamento': 'var(--alerta)',
+  'open-source': 'var(--plasma)',
+};
+/** Cada vidro responde ao cursor com uma "inércia" diferente; cada placa fica num ângulo. */
+const inercia = [1, 1.3, 0.8];
+const giro = [-1.2, 0.8, -0.6];
+
+// Título inteiro, sem a palavra marcada; o ponto final vira uma gota de gosma.
+const titulo = t('hero.title').replaceAll('*', '').replace(/\.\s*$/, '');
+const corte = titulo.lastIndexOf(' ');
+const tituloInicio = titulo.slice(0, corte + 1);
+const tituloFim = titulo.slice(corte + 1);
+
+const artigosView = artigos.map((a) => {
+  const [dia, mes, ano] = formatarData(a.data.data, lang).split(' ');
+  return {
+    href: path(lang, 'artigos', slugOf(a)),
+    titulo: a.data.titulo,
+    descricao: a.data.descricao,
+    tag: a.data.tags[0],
+    iso: dataISO(a.data.data),
+    dia,
+    mesAno: `${mes} ${ano}`,
+    leitura: t('artigos.leitura', { min: getMinutosLeitura(a) }),
+  };
+});
+
+const redes: { href: string | undefined; label: string; icon: IconName }[] = [
+  { href: site.redes.github, label: 'GitHub', icon: 'github' },
+  { href: site.redes.linkedin, label: 'LinkedIn', icon: 'linkedin' },
+  { href: site.redes.x, label: 'X', icon: 'x' },
+  { href: site.redes.bluesky, label: 'Bluesky', icon: 'bluesky' },
+];
+const redesVisiveis = redes.filter((r): r is typeof r & { href: string } => Boolean(r.href));
+---
+
+<BaseLayout>
+  <div class="lab grid-bg">
+    <section class="container abertura" aria-labelledby="r1-titulo">
+      <h1 id="r1-titulo" class="abertura__titulo">
+        {tituloInicio}<span class="abertura__fim"
+          >{tituloFim}<svg class="gota" viewBox="0 0 20 28" aria-hidden="true" focusable="false"
+            ><path d="M10 2 C10 2 2.5 12.5 2.5 19 A7.5 7.5 0 0 0 17.5 19 C17.5 12.5 10 2 10 2 Z"></path></svg
+          ></span
+        >
+      </h1>
+      <p class="abertura__sub">{t('hero.sub', { area: textos.area })}</p>
+    </section>
+
+    <section class="experimentos" aria-labelledby="r1-projetos">
+      <div class="container experimentos__cabeca">
+        <h2 id="r1-projetos" class="r1-h2">{t('home.projetosTitulo')}</h2>
+        <a class="r1-link" href={path(lang, 'projetos')}>{t('projetos.todos')}</a>
+      </div>
+
+      {
+        destaques.length > 0 ? (
+          <ul role="list" class="container estante" data-estante style={`--total:${destaques.length}`}>
+            {destaques.map((p, i) => {
+              const d = p.data;
+              const forma = formas[i % formas.length] ?? 'erlenmeyer';
+              return (
+                <li
+                  class="experimento"
+                  style={`--n:${i};--liquido:${liquido[d.status]};--k:${inercia[i % 3] ?? 1};--giro:${giro[i % 3] ?? 0}deg`}
+                >
+                  <div class="experimento__vidro">
+                    <Vidro forma={forma} status={d.status} i={i} uid={`r1-vidro-${i}`} />
+                  </div>
+                  <article class="placa">
+                    <div class="placa__meta">
+                      <span class:list={['placa__status', `placa__status--${d.status}`]}>{t(`status.${d.status}`)}</span>
+                      <span class="placa__categoria">{d.categoria}</span>
+                    </div>
+                    <h3 class="placa__titulo">
+                      <a href={path(lang, 'projetos', slugOf(p))}>{d.titulo}</a>
+                    </h3>
+                    <p class="placa__desc">{d.descricao}</p>
+                    {d.stack.length > 0 && (
+                      <ul role="list" class="placa__stack" aria-label={t('projetos.stack')}>
+                        {d.stack.map((s) => (
+                          <li>{s}</li>
+                        ))}
+                      </ul>
+                    )}
+                    {(d.demo || d.codigo) && (
+                      <p class="placa__links">
+                        {d.demo && (
+                          <a href={d.demo} target="_blank" rel="noopener noreferrer">
+                            {t('projetos.demo')}
+                            <Icon name="arrow-up-right" size={16} />
+                            <span class="visually-hidden">{t('newTab')}</span>
+                          </a>
+                        )}
+                        {d.codigo && (
+                          <a href={d.codigo} target="_blank" rel="noopener noreferrer">
+                            {t('projetos.codigo')}
+                            <Icon name="arrow-up-right" size={16} />
+                            <span class="visually-hidden">{t('newTab')}</span>
+                          </a>
+                        )}
+                      </p>
+                    )}
+                  </article>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p class="container estante-vazia">Nenhum projeto publicado ainda.</p>
+        )
+      }
+      <div class="fita" aria-hidden="true"></div>
+    </section>
+  </div>
+
+  <section class="artigos" aria-labelledby="r1-artigos">
+    <div class="container">
+      <div class="artigos__cabeca">
+        <h2 id="r1-artigos" class="r1-h2">{t('home.artigosTitulo')}</h2>
+        <p class="artigos__sub">{t('home.artigosSub')}</p>
+      </div>
+      <ol role="list" class="registro">
+        {
+          artigosView.map((a) => (
+            <li class="registro__item">
+              <time class="registro__data" datetime={a.iso}>
+                <span class="registro__dia">{a.dia}</span>
+                <span class="registro__mes">{a.mesAno}</span>
+              </time>
+              <div class="registro__texto">
+                <h3 class="registro__titulo">
+                  <a href={a.href}>{a.titulo}</a>
+                </h3>
+                <p class="registro__desc">{a.descricao}</p>
+              </div>
+              <p class="registro__meta">
+                {a.tag && <span class="registro__tag">{a.tag}</span>}
+                <span>{a.leitura}</span>
+              </p>
+            </li>
+          ))
+        }
+      </ol>
+      <p class="artigos__mais">
+        <a class="r1-link" href={path(lang, 'artigos')}>Ler todos os artigos</a>
+      </p>
+    </div>
+  </section>
+
+  <div class="container fecho">
+    <section class="sobre" aria-labelledby="r1-sobre">
+      <Photo size={168} />
+      <div class="sobre__texto">
+        <h2 id="r1-sobre" class="r1-h2">{t('sobre.oi', { nome: site.apelido })}</h2>
+        <p class="sobre__bio">{textos.bioCurta}</p>
+        <ul role="list" class="sobre__tec" aria-label={t('sobre.tecnologias')}>
+          {site.tecnologias.map((tec) => <li>{tec}</li>)}
+        </ul>
+        <a class="r1-link" href={textos.curriculo} download>
+          {t('sobre.cv')}
+          <Icon name="download" size={18} />
+        </a>
+      </div>
+    </section>
+
+    <section id={t('contato.id')} class="contato" aria-labelledby="r1-contato">
+      <h2 id="r1-contato" class="r1-h2">{t('contato.titulo')}</h2>
+      <p class="contato__sub">{t('contato.sub')}</p>
+      <a class="contato__email" href={`mailto:${site.email}`} data-bubbles>
+        <Icon name="mail" size={22} />
+        <span>{site.email}</span>
+      </a>
+      <ul role="list" class="contato__redes">
+        {
+          redesVisiveis.map((r) => (
+            <li>
+              <a href={r.href} target="_blank" rel="noopener noreferrer me">
+                <Icon name={r.icon} size={20} />
+                {r.label}
+                <span class="visually-hidden">{t('newTab')}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  /* ---------- Parede + abertura ---------- */
+  .lab {
+    border-top: 3px solid var(--ink);
+  }
+
+  .abertura {
+    padding-block: var(--space-16) 0;
+  }
+
+  .abertura__titulo {
+    max-width: 24ch;
+    font-weight: 800;
+    font-size: clamp(2.625rem, 1.2rem + 4.6vw, 4.5rem); /* 42 → 72 */
+    line-height: 1;
+    letter-spacing: -0.035em;
+  }
+
+  .abertura__fim {
+    white-space: nowrap;
+  }
+
+  .gota {
+    display: inline-block;
+    width: 0.36em;
+    height: 0.5em;
+    margin-left: 0.05em;
+    vertical-align: baseline;
+    overflow: visible;
+  }
+
+  .gota path {
+    fill: var(--gosma);
+    stroke: var(--ink);
+    stroke-width: 2.6;
+    stroke-linejoin: round;
+  }
+
+  .abertura__sub {
+    max-width: 52ch;
+    margin-top: var(--space-6);
+    font-size: 1.3125rem; /* 21 */
+    line-height: 2rem;
+    color: var(--ink-muted);
+  }
+
+  /* ---------- Títulos e links comuns ---------- */
+  .r1-h2 {
+    font-weight: 800;
+    font-size: 2.25rem; /* 36 */
+    line-height: 2.5rem;
+  }
+
+  .r1-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--gosma);
+    text-decoration-thickness: 3px;
+    text-underline-offset: 6px;
+  }
+
+  .r1-link:hover {
+    text-decoration-thickness: 6px;
+  }
+
+  /* ---------- Bancada ---------- */
+  .experimentos {
+    margin-top: 48px;
+  }
+
+  .experimentos__cabeca {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-8);
+  }
+
+  .estante {
+    --vidro-h: 360px;
+    --tampo: 24px;
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 var(--space-8);
+    /* role=list zera o padding no global.css; devolve o respiro do .container */
+    padding: 0 var(--gutter) var(--space-16);
+  }
+
+  /* Tampo + frente do móvel, de ponta a ponta da tela */
+  .estante::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: var(--vidro-h);
+    bottom: 0;
+    left: calc(50% - 50vw);
+    right: calc(50% - 50vw);
+    border-top: 3px solid var(--ink);
+    background:
+      linear-gradient(var(--ink), var(--ink)) 0 var(--tampo) / 100% 3px no-repeat,
+      linear-gradient(var(--surface-raised), var(--surface-raised)) 0 0 / 100% var(--tampo) no-repeat,
+      var(--surface);
+  }
+
+  .experimento {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .experimento__vidro {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    height: var(--vidro-h);
+    padding-top: 40px;
+  }
+
+  .placa {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin-top: calc(var(--tampo) + 6px + var(--space-8));
+    padding: var(--space-6);
+    background: var(--surface-raised);
+    border: 3px solid var(--ink);
+    border-radius: var(--radius-md);
+    box-shadow: 4px 4px 0 var(--ink);
+    rotate: var(--giro, 0deg);
+    transition:
+      rotate var(--dur) var(--ease-out),
+      translate var(--dur) var(--ease-out),
+      box-shadow var(--dur) var(--ease-out);
+  }
+
+  .experimento:hover .placa,
+  .experimento:focus-within .placa {
+    rotate: 0deg;
+    translate: -2px -2px;
+    box-shadow: 6px 6px 0 var(--ink);
+  }
+
+  .placa__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  .placa__status {
+    padding: 2px 10px;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    background: var(--liquido);
+    color: var(--on-accent);
+    font-weight: 600;
+  }
+
+  .placa__categoria {
+    color: var(--ink-muted);
+  }
+
+  .placa__titulo {
+    font-weight: 700;
+    font-size: 1.5rem; /* 24 */
+    line-height: 1.875rem;
+  }
+
+  .placa__titulo a {
+    text-decoration: none;
+  }
+
+  /* O título é o link do experimento inteiro (vidro + placa). */
+  .placa__titulo a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  .experimento:hover .placa__titulo a {
+    text-decoration: underline;
+    text-decoration-color: var(--liquido);
+    text-decoration-thickness: 4px;
+    text-underline-offset: 5px;
+  }
+
+  .placa__titulo a:focus-visible {
+    outline: none;
+  }
+
+  .experimento:has(.placa__titulo a:focus-visible) .placa {
+    outline: 3px solid var(--gosma);
+    outline-offset: 4px;
+  }
+
+  .placa__desc {
+    color: var(--ink-muted);
+  }
+
+  .placa__stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: 0;
+    list-style: none;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  .placa__stack li {
+    padding: 2px 8px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-sm);
+  }
+
+  .placa__links {
+    display: flex;
+    gap: var(--space-6);
+    margin-top: auto;
+    padding-top: var(--space-2);
+  }
+
+  .placa__links a {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 32px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+  }
+
+  .placa__links a:hover {
+    text-decoration-color: var(--ink);
+  }
+
+  .estante-vazia {
+    padding-block: var(--space-16);
+    color: var(--ink-muted);
+  }
+
+  /* Fita de perigo no rodapé do móvel */
+  .fita {
+    height: 40px;
+    border-block: 3px solid var(--ink);
+    background: repeating-linear-gradient(-45deg, var(--alerta) 0 20px, var(--surface) 20px 40px);
+  }
+
+  /* ---------- Artigos ---------- */
+  .artigos {
+    padding-block: 96px;
+  }
+
+  .artigos__cabeca {
+    max-width: 62ch;
+  }
+
+  .artigos__sub {
+    margin-top: var(--space-2);
+    color: var(--ink-muted);
+  }
+
+  .registro {
+    margin-top: var(--space-8);
+    padding: 0;
+    list-style: none;
+    border-top: 3px solid var(--ink);
+  }
+
+  .registro__item {
+    position: relative;
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--space-2) var(--space-8);
+    padding-block: var(--space-6);
+    border-bottom: 2px solid var(--line);
+  }
+
+  .registro__data {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .registro__dia {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 2.25rem;
+    line-height: 2.25rem;
+    letter-spacing: -0.03em;
+  }
+
+  .registro__mes {
+    margin-top: 4px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: var(--ink-muted);
+  }
+
+  .registro__titulo {
+    font-weight: 700;
+    font-size: 1.5rem;
+    line-height: 1.875rem;
+  }
+
+  .registro__titulo a {
+    text-decoration: none;
+  }
+
+  .registro__titulo a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .registro__item:hover .registro__titulo a,
+  .registro__titulo a:focus-visible {
+    text-decoration: underline;
+    text-decoration-color: var(--gosma);
+    text-decoration-thickness: 4px;
+    text-underline-offset: 5px;
+  }
+
+  .registro__desc {
+    max-width: 62ch;
+    margin-top: var(--space-2);
+    color: var(--ink-muted);
+  }
+
+  .registro__meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding-top: 6px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+
+  .registro__tag {
+    padding: 2px 8px;
+    border: 2px solid currentColor;
+    border-radius: var(--radius-sm);
+    color: var(--plasma-ink);
+    font-weight: 600;
+  }
+
+  .artigos__mais {
+    margin-top: var(--space-8);
+  }
+
+  /* ---------- Fecho: sobre + contato ---------- */
+  .fecho {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: var(--space-16);
+    padding-bottom: 96px;
+  }
+
+  .sobre {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-8);
+  }
+
+  .sobre__texto {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+  }
+
+  .sobre__bio {
+    max-width: 56ch;
+  }
+
+  .sobre__tec {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: 0;
+    list-style: none;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  .sobre__tec li {
+    padding: 2px 8px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-sm);
+  }
+
+  .contato {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+    scroll-margin-top: var(--space-8);
+  }
+
+  .contato__sub {
+    max-width: 40ch;
+    color: var(--ink-muted);
+  }
+
+  .contato__email {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-width: 100%;
+    min-height: 64px;
+    margin-top: var(--space-2);
+    padding: 14px 24px;
+    background: var(--gosma);
+    color: var(--on-accent);
+    border: 3px solid var(--ink);
+    border-radius: var(--radius-md);
+    box-shadow: 4px 4px 0 var(--ink);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.3125rem;
+    line-height: 1.75rem;
+    text-decoration: none;
+    transition:
+      transform var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-out);
+  }
+
+  .contato__email span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .contato__email:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 var(--ink);
+  }
+
+  .contato__email:active {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+
+  .contato__redes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    margin-top: var(--space-4);
+    padding: 0;
+    list-style: none;
+  }
+
+  .contato__redes a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .contato__redes a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--gosma);
+    text-decoration-thickness: 3px;
+    text-underline-offset: 6px;
+  }
+
+  /* ---------- Responsivo ---------- */
+  @media (max-width: 1023px) {
+    .fecho {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 879px) {
+    /* Telas estreitas: os vidros saem do fluxo e dividem uma prateleira só, no topo da lista;
+       as placas vêm embaixo, ligadas ao vidro pela cor do status. (Sem display:none: os mesmos
+       vidros, só reposicionados, então a animação não reinicia ao mudar de largura.) */
+    .estante {
+      --vidro-h: clamp(190px, 46vw, 330px);
+      --coluna: calc((100% - 2 * var(--gutter)) / var(--total, 3));
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-8);
+      padding-top: calc(var(--vidro-h) + var(--tampo) + 6px + var(--space-8));
+    }
+
+    .experimento {
+      position: static;
+    }
+
+    .experimento__vidro {
+      position: absolute;
+      top: 0;
+      left: calc(var(--gutter) + var(--n, 0) * var(--coluna));
+      width: var(--coluna);
+      padding-top: 36px;
+      pointer-events: none;
+    }
+
+    /* O link do título passa a cobrir só a placa */
+    .placa {
+      position: relative;
+      margin-top: 0;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .abertura {
+      padding-top: var(--space-8);
+    }
+
+    .abertura__sub {
+      font-size: 1.0625rem;
+      line-height: 1.75rem;
+    }
+
+    .r1-h2 {
+      font-size: 1.75rem;
+      line-height: 2.125rem;
+    }
+
+    .registro__item {
+      grid-template-columns: 4.5rem minmax(0, 1fr);
+      gap: var(--space-2) var(--space-4);
+    }
+
+    .registro__dia {
+      font-size: 1.75rem;
+      line-height: 2rem;
+    }
+
+    .registro__meta {
+      grid-column: 2;
+      padding-top: var(--space-2);
+    }
+
+    .artigos {
+      padding-block: var(--space-16);
+    }
+
+    .sobre {
+      grid-template-columns: 1fr;
+    }
+
+    .fecho {
+      padding-bottom: var(--space-16);
+    }
+
+    .contato__email {
+      min-height: 56px;
+      padding: 12px 18px;
+      font-size: 1.0625rem;
+    }
+  }
+
+  /* Hover chacoalha o líquido do vidro daquele experimento */
+  .experimento:hover :global(.vidro__onda),
+  .experimento:focus-within :global(.vidro__onda) {
+    animation-play-state: running;
+    animation-duration: 0.9s;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .gota {
+      animation: gota-cai 700ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+  }
+
+  @keyframes gota-cai {
+    from {
+      opacity: 0;
+      transform: translateY(-0.8em) scaleY(1.2);
+    }
+  }
+</style>
+
+<script>
+  /*
+   * O cursor sacode a bancada: a velocidade horizontal do ponteiro empurra o líquido,
+   * que volta ao nível como uma mola amortecida. Só mouse/caneta; nada com reduced motion.
+   */
+  let parar: (() => void) | null = null;
+
+  function iniciarBancada() {
+    parar?.();
+    parar = null;
+    const estante = document.querySelector<HTMLElement>('[data-estante]');
+    if (!estante || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    let inclinacao = 0;
+    let velocidade = 0;
+    let ultimoX: number | null = null;
+    let raf = 0;
+    const limite = (v: number, max: number) => Math.max(-max, Math.min(max, v));
+
+    // Mola amortecida: 2 ou 3 balanços visíveis e assenta em ~1,5 s.
+    const passo = () => {
+      velocidade += -0.06 * inclinacao;
+      velocidade *= 0.92;
+      inclinacao = limite(inclinacao + velocidade, 14);
+      if (Math.abs(inclinacao) < 0.05 && Math.abs(velocidade) < 0.05) {
+        estante.style.setProperty('--tilt', '0');
+        raf = 0;
+        return;
+      }
+      estante.style.setProperty('--tilt', inclinacao.toFixed(2));
+      raf = requestAnimationFrame(passo);
+    };
+
+    const mover = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
+      if (ultimoX !== null) velocidade = limite(velocidade + limite((e.clientX - ultimoX) * 0.03, 2.5), 5);
+      ultimoX = e.clientX;
+      if (!raf) raf = requestAnimationFrame(passo);
+    };
+    const sair = () => {
+      ultimoX = null;
+    };
+
+    estante.addEventListener('pointermove', mover);
+    estante.addEventListener('pointerleave', sair);
+    parar = () => {
+      estante.removeEventListener('pointermove', mover);
+      estante.removeEventListener('pointerleave', sair);
+      cancelAnimationFrame(raf);
+    };
+  }
+
+  document.addEventListener('astro:page-load', iniciarBancada);
+  document.addEventListener('astro:before-swap', () => {
+    parar?.();
+    parar = null;
+  });
+</script>

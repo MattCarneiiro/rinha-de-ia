@@ -1,0 +1,135 @@
+---
+/**
+ * Monitor de circuito interno (CCTV) da portaria. A tela é escura nos dois temas
+ * (é um aparelho): dentro dela os tokens do tema escuro valem sempre.
+ * HUD: câmera + local, REC piscando e relógio real (lab.ts atualiza [data-r5-relogio]).
+ */
+interface Props {
+  cam: string;
+  local: string;
+  aoVivo?: boolean;
+  class?: string;
+}
+const { cam, local, aoVivo = false, class: className } = Astro.props;
+---
+
+<figure class:list={['monitor', className]} data-r5-pausavel>
+  <div class="monitor__tela tela">
+    <slot />
+    <div class="monitor__hud" aria-hidden="true">
+      <span>{cam} · {local}</span>
+      <span class:list={['monitor__rec', { 'monitor__rec--off': !aoVivo }]}>{aoVivo ? 'Ao vivo' : 'Sem sinal'}</span>
+      <span class="monitor__hora" data-r5-relogio>--:--:--</span>
+    </div>
+  </div>
+  <slot name="base" />
+</figure>
+
+<style>
+  .monitor {
+    position: relative;
+    padding: 10px;
+    background: var(--surface-raised);
+    border: var(--border);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+  }
+
+  /* Tela: sempre com os valores do tema escuro (src/styles/tokens.css). */
+  .tela {
+    --surface: #0f1218;
+    --surface-raised: #181c25;
+    --ink: #edefe6;
+    --ink-muted: #9aa0ae;
+    --line: #2a3040;
+    --gosma-ink: #b6ff3b;
+    --plasma-ink: #ff5c9e;
+    position: relative;
+    overflow: hidden;
+    background: var(--surface);
+    color: var(--ink);
+    border: 3px solid var(--on-accent);
+    border-radius: 10px;
+    isolation: isolate;
+  }
+
+  /* Linhas de varredura + vinheta de tubo */
+  .tela::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background:
+      repeating-linear-gradient(transparent 0 2px, rgb(0 0 0 / 0.22) 2px 3px),
+      radial-gradient(120% 90% at 50% 50%, transparent 60%, rgb(0 0 0 / 0.45));
+  }
+
+  .monitor__hud {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto 1fr auto;
+    padding: 8px 10px;
+    pointer-events: none;
+    color: var(--gosma);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-shadow: 0 0 6px color-mix(in srgb, var(--gosma) 60%, transparent);
+  }
+
+  .monitor__rec {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--plasma-ink);
+  }
+
+  .monitor__rec::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: r5-rec 1.2s steps(2, jump-none) infinite;
+  }
+
+  .monitor__rec--off {
+    color: var(--ink-muted);
+  }
+
+  .monitor__rec--off::before {
+    animation: none;
+  }
+
+  .monitor__hora {
+    grid-row: 3;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .monitor :global(.vazio--tela) {
+    padding-block: 30px;
+  }
+
+  @keyframes r5-rec {
+    50% {
+      opacity: 0.2;
+    }
+  }
+
+  .monitor.r5-pausado .monitor__rec::before {
+    animation-play-state: paused;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .monitor__rec::before {
+      animation: none;
+    }
+  }
+</style>

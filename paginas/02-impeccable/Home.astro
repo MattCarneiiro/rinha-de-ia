@@ -1,0 +1,985 @@
+---
+/*
+ * Rinha de IA · 02-impeccable
+ * A home como a prateleira do laboratório: cada projeto em destaque é um frasco cujo estado físico
+ * mostra o status, etiquetas penduradas carregam o texto, os artigos ficam num caderno de
+ * laboratório e o Matt aparece num crachá.
+ */
+import HazardTape from '@/components/HazardTape.astro';
+import Icon, { type IconName } from '@/components/Icon.astro';
+import Photo from '@/components/Photo.astro';
+import StatusBadge from '@/components/StatusBadge.astro';
+import Tag from '@/components/Tag.astro';
+import { site } from '@/config/site';
+import { path } from '@/i18n/routes';
+import { formatarData, useT } from '@/i18n/ui';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { dataISO, getArtigos, getMinutosLeitura, getProjetos, slugOf } from '@/lib/content';
+import Frasco from './Frasco.astro';
+
+const lang = 'pt' as const;
+const t = useT(lang);
+const textos = site.textos[lang];
+
+const projetos = await getProjetos(lang);
+const marcados = projetos.filter((p) => p.data.destaque);
+const destaques = (marcados.length ? marcados : projetos).slice(0, 3);
+const artigos = (await getArtigos(lang)).slice(0, 3);
+
+// Cada posição da prateleira tem um vidro diferente; o status decide o estado do líquido.
+const formas = ['erlenmeyer', 'balao', 'proveta'] as const;
+const codigo = (i: number) => `P-${String(i + 1).padStart(2, '0')}`;
+
+type Status = (typeof destaques)[number]['data']['status'];
+const ordemStatus: Status[] = ['no-ar', 'em-andamento', 'open-source'];
+const legenda = ordemStatus.filter((s) => destaques.some((p) => p.data.status === s));
+const estadoDoFrasco: Record<Status, string> = {
+  'no-ar': 'fervendo',
+  'em-andamento': 'enchendo',
+  'open-source': 'sem rolha',
+};
+
+// Título: *palavra* vira a marca gosma.
+const palavras = t('hero.title')
+  .split(' ')
+  .map((p) => (/^\*.+\*$/.test(p) ? { texto: p.slice(1, -1), marca: true } : { texto: p, marca: false }));
+
+// Os textos da interface trazem a seta como caractere; aqui a seta é o ícone.
+const semSeta = (s: string) => s.replace(/\s*→\s*$/, '');
+
+const redes: { href: string | undefined; label: string; icon: IconName }[] = [
+  { href: site.redes.github, label: 'GitHub', icon: 'github' },
+  { href: site.redes.linkedin, label: 'LinkedIn', icon: 'linkedin' },
+  { href: site.redes.x, label: 'X', icon: 'x' },
+  { href: site.redes.bluesky, label: 'Bluesky', icon: 'bluesky' },
+];
+const redesVisiveis = redes.filter((r): r is typeof r & { href: string } => Boolean(r.href));
+---
+
+<BaseLayout>
+  <div class="parede">
+    <section class="abertura" aria-labelledby="abertura-titulo">
+      <div class="container abertura__grade">
+        <h1 id="abertura-titulo" class="abertura__titulo">
+          {
+            palavras.map((p, i) => (
+              <>
+                {p.marca ? <span class="abertura__marca">{p.texto}</span> : p.texto}
+                {i < palavras.length - 1 && ' '}
+              </>
+            ))
+          }
+        </h1>
+        <div class="abertura__lado">
+          <p class="abertura__sub">{t('hero.sub', { area: textos.area })}</p>
+          <div class="abertura__acoes">
+            <a href={path(lang, 'projetos')} class="btn btn--primary" data-bubbles>
+              {t('hero.ctaProjetos')}
+              <Icon name="arrow-right" size={18} />
+            </a>
+            <a href={path(lang, 'artigos')} class="btn btn--outline">{t('hero.ctaArtigos')}</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="prateleira" aria-labelledby="projetos-titulo" style={`--n:${Math.max(destaques.length, 1)}`}>
+      {
+        destaques.length > 0 && (
+          <div class="container">
+            <div class="prateleira__vasos" aria-hidden="true">
+              {destaques.map((p, i) => (
+                <a class="vaso" href={path(lang, 'projetos', slugOf(p))} tabindex="-1" style={`--i:${i}`}>
+                  <Frasco forma={formas[i % formas.length]!} status={p.data.status} codigo={codigo(i)} uid={`frasco-${i}`} />
+                </a>
+              ))}
+            </div>
+          </div>
+        )
+      }
+
+      <div class="tabua">
+        <div class="container tabua__faixa">
+          <h2 id="projetos-titulo" class="tabua__titulo">{t('home.projetosTitulo')}</h2>
+          {
+            legenda.length > 0 && (
+              <ul class="legenda" aria-hidden="true">
+                {legenda.map((s) => (
+                  <li class:list={['legenda__item', `legenda__item--${s}`]}>
+                    <span class="legenda__cor" />
+                    {t(`status.${s}`)}
+                    <span class="legenda__estado">{estadoDoFrasco[s]}</span>
+                  </li>
+                ))}
+              </ul>
+            )
+          }
+          <a href={path(lang, 'projetos')} class="link-arrow tabua__link">
+            {semSeta(t('home.verTodos'))}<span class="visually-hidden"> os projetos</span>
+            <Icon name="arrow-right" size={16} />
+          </a>
+        </div>
+      </div>
+
+      <div class="container">
+        {
+          destaques.length > 0 ? (
+            <ol class="etiquetas" role="list">
+              {destaques.map((p, i) => (
+                <li class="etiqueta">
+                  <h3 class="etiqueta__titulo">
+                    <a href={path(lang, 'projetos', slugOf(p))}>{p.data.titulo}</a>
+                  </h3>
+                  <p class="etiqueta__meta">
+                    <span class="etiqueta__codigo">{codigo(i)}</span>
+                    <StatusBadge status={p.data.status} />
+                    <span class="etiqueta__categoria">{p.data.categoria}</span>
+                  </p>
+                  <p class="etiqueta__desc">{p.data.descricao}</p>
+                  {p.data.stack.length > 0 && (
+                    <ul class="chip-list" aria-label={t('projetos.stack')}>
+                      {p.data.stack.map((s) => (
+                        <li class="chip">{s}</li>
+                      ))}
+                    </ul>
+                  )}
+                  {(p.data.demo || p.data.codigo) && (
+                    <div class="etiqueta__links">
+                      {p.data.demo && (
+                        <a href={p.data.demo} class="link-arrow" target="_blank" rel="noopener noreferrer">
+                          {t('projetos.demo')} <Icon name="arrow-up-right" size={16} />
+                          <span class="visually-hidden">{t('newTab')}</span>
+                        </a>
+                      )}
+                      {p.data.codigo && (
+                        <a href={p.data.codigo} class="link-arrow" target="_blank" rel="noopener noreferrer">
+                          {t('projetos.codigo')} <Icon name="arrow-up-right" size={16} />
+                          <span class="visually-hidden">{t('newTab')}</span>
+                        </a>
+                      )}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p class="prateleira__vazia">Prateleira vazia por enquanto.</p>
+          )
+        }
+      </div>
+    </section>
+  </div>
+
+  <section id="artigos" class="caderno-secao" aria-labelledby="artigos-titulo">
+    <div class="container">
+      <div class="caderno">
+        <div class="caderno__cabeca">
+          <h2 id="artigos-titulo" class="caderno__titulo">{t('home.artigosTitulo')}</h2>
+          <p class="caderno__sub">{t('home.artigosSub')}</p>
+        </div>
+        <ol class="caderno__lista" role="list">
+          {
+            artigos.map((a) => (
+              <li class="registro">
+                <time class="registro__data" datetime={dataISO(a.data.data)}>
+                  {formatarData(a.data.data, lang)}
+                </time>
+                <div class="registro__corpo">
+                  <h3 class="registro__titulo">
+                    <a href={path(lang, 'artigos', slugOf(a))}>{a.data.titulo}</a>
+                  </h3>
+                  <p class="registro__desc">{a.data.descricao}</p>
+                </div>
+                <p class="registro__meta">
+                  {a.data.tags[0] && <Tag tag={a.data.tags[0]} />}
+                  <span class="registro__min">{t('artigos.leitura', { min: getMinutosLeitura(a) })}</span>
+                </p>
+              </li>
+            ))
+          }
+        </ol>
+        <p class="caderno__fim">
+          <a href={path(lang, 'artigos')} class="link-arrow">
+            {semSeta(t('home.verTodosArtigos'))}
+            <Icon name="arrow-right" size={16} />
+          </a>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="cracha-secao" aria-labelledby="sobre-titulo">
+    <div class="container">
+      <div class="cracha">
+        <span class="cracha__cordao" aria-hidden="true"></span>
+        <span class="cracha__presilha" aria-hidden="true"></span>
+        <div class="cracha__foto">
+          <Photo size={208} />
+        </div>
+        <div class="cracha__texto">
+          <h2 id="sobre-titulo" class="cracha__nome">{t('sobre.oi', { nome: site.apelido })}</h2>
+          <p class="cracha__cargo">{textos.cargo}</p>
+          <p class="cracha__bio">{textos.bioCurta}</p>
+          <ul class="chip-list" aria-label={t('sobre.tecnologias')}>
+            {site.tecnologias.map((tec) => <li class="chip">{tec}</li>)}
+          </ul>
+          <a href={textos.curriculo} class="btn btn--outline" download>
+            {t('sobre.cv')}
+            <Icon name="download" size={18} />
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="contato" class="contato" aria-labelledby="contato-titulo">
+    <HazardTape />
+    <div class="container contato__grade">
+      <h2 id="contato-titulo" class="contato__titulo">{t('contato.titulo')}</h2>
+      <div class="contato__lado">
+        <p class="contato__sub">{t('contato.sub')}</p>
+        <a href={`mailto:${site.email}`} class="btn btn--primary btn--lg contato__mail" data-bubbles>
+          <Icon name="mail" size={22} />
+          <span class="contato__email">{site.email}</span>
+        </a>
+        <ul role="list" class="contato__redes">
+          {
+            redesVisiveis.map((r) => (
+              <li>
+                <a href={r.href} class="link-arrow" target="_blank" rel="noopener noreferrer me">
+                  <Icon name={r.icon} size={18} />
+                  {r.label}
+                  <span class="visually-hidden">{t('newTab')}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style is:global>
+  /* Superfícies do navegador no tom da página */
+  html {
+    scrollbar-color: var(--ink-muted) var(--surface);
+  }
+</style>
+
+<style>
+  /* ---------- Parede de azulejos (abertura + prateleira) ---------- */
+  .parede {
+    padding-bottom: clamp(48px, 5vw, 72px);
+    background-color: var(--surface);
+    background-image:
+      linear-gradient(var(--grid) 2px, transparent 2px),
+      linear-gradient(90deg, var(--grid) 2px, transparent 2px);
+    background-size: 64px 64px;
+    background-position: 50% -2px;
+    border-bottom: var(--border);
+  }
+
+  /* ---------- Abertura ---------- */
+  .abertura__grade {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: end;
+    gap: var(--space-6) var(--space-8);
+    padding-top: clamp(12px, 2vw, 24px);
+  }
+
+  .abertura__titulo {
+    grid-column: 1 / 9;
+    font-size: clamp(2.5rem, 1.2rem + 4vw, 4.625rem);
+    line-height: 1;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    text-wrap: pretty;
+  }
+
+  .abertura__marca {
+    display: inline-block;
+    padding: 0.02em 0.14em 0.04em;
+    background: var(--gosma);
+    color: var(--on-accent);
+    border: var(--border);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    line-height: 0.9;
+    rotate: -2deg;
+  }
+
+  .abertura__lado {
+    grid-column: 9 / 13;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    padding-bottom: 4px;
+  }
+
+  .abertura__sub {
+    color: var(--ink-muted);
+    max-width: 46ch;
+  }
+
+  .abertura__acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+  }
+
+  /* ---------- Prateleira ---------- */
+  .prateleira {
+    --vaso-h: clamp(200px, 30vw, 430px);
+    --fio: 26px;
+    --vao: var(--space-8);
+  }
+
+  .prateleira__vasos {
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    grid-auto-rows: var(--vaso-h);
+    gap: var(--vao);
+  }
+
+  .vaso {
+    --agita: 0;
+    display: flex;
+    justify-content: center;
+    min-width: 0;
+    height: var(--vaso-h);
+    cursor: pointer;
+  }
+
+  .vaso:hover,
+  .prateleira:has(.etiqueta:nth-child(1):is(:hover, :focus-within)) .vaso:nth-child(1),
+  .prateleira:has(.etiqueta:nth-child(2):is(:hover, :focus-within)) .vaso:nth-child(2),
+  .prateleira:has(.etiqueta:nth-child(3):is(:hover, :focus-within)) .vaso:nth-child(3) {
+    --agita: 1;
+  }
+
+  .tabua {
+    position: relative;
+    background: var(--surface-raised);
+    border-block: var(--border);
+    box-shadow: 0 6px 0 var(--ink);
+  }
+
+  .tabua__faixa {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-8);
+    min-height: 72px;
+    padding-block: 12px;
+  }
+
+  /* Mãos-francesas da prateleira */
+  .tabua__faixa::before,
+  .tabua__faixa::after {
+    content: '';
+    position: absolute;
+    top: calc(100% + 9px);
+    width: 0;
+    height: 0;
+    border-top: 28px solid var(--ink);
+  }
+
+  .tabua__faixa::before {
+    left: calc(var(--gutter) + 8px);
+    border-right: 28px solid transparent;
+  }
+
+  .tabua__faixa::after {
+    right: calc(var(--gutter) + 8px);
+    border-left: 28px solid transparent;
+  }
+
+  .tabua__titulo {
+    font-size: clamp(1.75rem, 1.2rem + 1.4vw, 2.5rem);
+    line-height: 1;
+    font-weight: 800;
+  }
+
+  .legenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    padding: 0;
+    list-style: none;
+  }
+
+  .legenda__item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .legenda__cor {
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    background: var(--cor);
+  }
+
+  .legenda__item--no-ar {
+    --cor: var(--gosma);
+  }
+
+  .legenda__item--em-andamento {
+    --cor: var(--alerta);
+  }
+
+  .legenda__item--open-source {
+    --cor: var(--plasma);
+  }
+
+  .legenda__estado {
+    color: var(--ink-muted);
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: none;
+  }
+
+  .tabua__link {
+    margin-left: auto;
+    padding-block: var(--space-2);
+  }
+
+  /* Etiquetas penduradas */
+  .etiquetas {
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    align-items: start;
+    gap: var(--vao);
+    margin-top: calc(var(--fio) + 6px);
+    padding: 0;
+  }
+
+  .etiqueta {
+    --r: -1deg;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: 44px var(--space-6) var(--space-6);
+    background: var(--surface-raised);
+    border: var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow);
+    transform-origin: 50% calc(-1 * var(--fio));
+    rotate: var(--r);
+    transition:
+      rotate 700ms cubic-bezier(0.3, 1.6, 0.5, 1),
+      box-shadow var(--dur) var(--ease-out);
+  }
+
+  .etiqueta:nth-child(2) {
+    --r: 1.1deg;
+  }
+
+  .etiqueta:nth-child(3) {
+    --r: -0.5deg;
+  }
+
+  .etiqueta:is(:hover, :focus-within) {
+    rotate: 0deg;
+    box-shadow: var(--shadow-hover);
+  }
+
+  /* Barbante até o ilhós */
+  .etiqueta::before {
+    content: '';
+    position: absolute;
+    top: calc(-1 * var(--fio) - 6px);
+    left: 50%;
+    width: 3px;
+    height: calc(var(--fio) + 6px + 22px);
+    translate: -50% 0;
+    background: var(--ink);
+  }
+
+  .etiqueta::after {
+    content: '';
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    width: 20px;
+    height: 20px;
+    translate: -50% 0;
+    background: var(--surface);
+    border: 3px solid var(--ink);
+    border-radius: 50%;
+  }
+
+  .etiqueta__titulo {
+    font-size: 1.5rem;
+    line-height: 1.15;
+    font-weight: 800;
+  }
+
+  .etiqueta__titulo a {
+    text-decoration: none;
+  }
+
+  .etiqueta__titulo a:hover {
+    color: var(--gosma-ink);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  .etiqueta__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .etiqueta__codigo {
+    font-weight: 700;
+  }
+
+  .etiqueta__categoria {
+    color: var(--ink-muted);
+  }
+
+  .etiqueta__desc {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--ink-muted);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+
+  .etiqueta__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    margin-top: auto;
+  }
+
+  .etiqueta__links a {
+    padding-block: var(--space-2);
+  }
+
+  .prateleira__vazia {
+    margin-top: var(--space-8);
+    color: var(--ink-muted);
+  }
+
+  /* ---------- Caderno de laboratório (artigos) ---------- */
+  .caderno-secao {
+    padding-block: clamp(56px, 6vw, 88px) clamp(32px, 4vw, 56px);
+    scroll-margin-top: var(--space-8);
+  }
+
+  .caderno {
+    --margem: clamp(56px, 13vw, 184px);
+    --entre: clamp(16px, 2.5vw, 32px);
+    position: relative;
+    padding: clamp(28px, 4vw, 48px) clamp(20px, 3.5vw, 48px) clamp(24px, 3vw, 40px) 0;
+    background-color: var(--surface-raised);
+    background-image:
+      linear-gradient(color-mix(in srgb, var(--line) 45%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--line) 45%, transparent) 1px, transparent 1px);
+    background-size: 24px 24px;
+    border: var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow);
+  }
+
+  /* Furos do fichário e linha de margem */
+  .caderno::before {
+    content: '';
+    position: absolute;
+    top: 28px;
+    bottom: 28px;
+    left: clamp(12px, 2.4vw, 28px);
+    width: 24px;
+    background: radial-gradient(circle at 12px 12px, var(--surface) 0 7px, var(--ink) 7.5px 10px, transparent 10.5px) 0 0 / 24px 112px repeat-y;
+  }
+
+  .caderno::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--margem);
+    width: 3px;
+    background: var(--plasma);
+  }
+
+  .caderno__cabeca {
+    display: grid;
+    gap: var(--space-4);
+    padding-left: calc(var(--margem) + var(--entre));
+    padding-bottom: var(--space-8);
+  }
+
+  .caderno__titulo {
+    font-size: clamp(2.25rem, 1.6rem + 2vw, 3.25rem);
+    line-height: 1;
+    font-weight: 800;
+  }
+
+  .caderno__sub {
+    max-width: 58ch;
+    color: var(--ink-muted);
+  }
+
+  .caderno__lista {
+    padding: 0;
+    border-bottom: 2px solid var(--line);
+  }
+
+  .registro {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--margem) minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: var(--entre);
+    padding-block: var(--space-6);
+    border-top: 2px solid var(--line);
+  }
+
+  .registro:first-child {
+    border-top: 3px solid var(--ink);
+  }
+
+  .registro__data {
+    justify-self: end;
+    padding-right: var(--entre);
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+
+  .registro__corpo {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .registro__titulo {
+    font-size: clamp(1.375rem, 1.1rem + 0.8vw, 1.75rem);
+    line-height: 1.15;
+    font-weight: 800;
+  }
+
+  .registro__titulo a {
+    text-decoration: none;
+  }
+
+  .registro__titulo a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .registro:hover .registro__titulo a {
+    color: var(--gosma-ink);
+  }
+
+  .registro__desc {
+    max-width: 62ch;
+    color: var(--ink-muted);
+  }
+
+  .registro__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2) var(--space-4);
+    white-space: nowrap;
+  }
+
+  .registro__min {
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-muted);
+  }
+
+  .caderno__fim {
+    padding-top: var(--space-6);
+    padding-left: calc(var(--margem) + var(--entre));
+  }
+
+  .caderno__fim a {
+    padding-block: var(--space-2);
+  }
+
+  /* ---------- Crachá (sobre) ---------- */
+  .cracha-secao {
+    --pad-top: clamp(88px, 9vw, 128px);
+    overflow: clip;
+    padding-block: var(--pad-top) clamp(56px, 7vw, 104px);
+  }
+
+  .cracha {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-8) clamp(24px, 5vw, 64px);
+    max-width: 1000px;
+    margin-inline: auto;
+    padding: clamp(48px, 5vw, 64px) clamp(20px, 4vw, 56px) clamp(28px, 4vw, 48px);
+    background: var(--surface-raised);
+    border: var(--border);
+    border-radius: var(--radius-blob);
+    box-shadow: 6px 6px 0 var(--plasma);
+  }
+
+  /* Cordão pendurado num pino da parede, presilha no crachá */
+  .cracha__cordao {
+    position: absolute;
+    top: calc(-1 * var(--pad-top) + 40px);
+    left: 50%;
+    width: 34px;
+    height: calc(var(--pad-top) - 56px);
+    translate: -50% 0;
+    background: var(--plasma);
+    border-inline: var(--border);
+  }
+
+  .cracha__cordao::before {
+    content: '';
+    position: absolute;
+    top: -18px;
+    left: 50%;
+    width: 36px;
+    height: 36px;
+    translate: -50% 0;
+    background: var(--surface-raised);
+    border: var(--border);
+    border-radius: 50%;
+    box-shadow: var(--shadow);
+  }
+
+  .cracha__presilha {
+    position: absolute;
+    top: -20px;
+    left: 50%;
+    width: 72px;
+    height: 40px;
+    translate: -50% 0;
+    background: var(--surface-raised);
+    border: var(--border);
+    border-radius: 10px;
+  }
+
+  .cracha__presilha::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 34px;
+    height: 10px;
+    translate: -50% -50%;
+    background: var(--surface);
+    border: 3px solid var(--ink);
+    border-radius: 6px;
+  }
+
+  .cracha__texto {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+  }
+
+  .cracha__nome {
+    font-size: clamp(2rem, 1.5rem + 1.6vw, 2.75rem);
+    line-height: 1.05;
+    font-weight: 800;
+  }
+
+  .cracha__cargo {
+    margin-top: calc(-1 * var(--space-2));
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--plasma-ink);
+  }
+
+  .cracha__bio {
+    max-width: 60ch;
+  }
+
+  .cracha .btn {
+    margin-top: var(--space-2);
+  }
+
+  /* ---------- Contato ---------- */
+  .contato {
+    scroll-margin-top: var(--space-8);
+    padding-bottom: clamp(56px, 7vw, 104px);
+  }
+
+  .contato__grade {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: end;
+    gap: var(--space-8);
+    padding-top: clamp(56px, 8vw, 112px);
+  }
+
+  .contato__titulo {
+    grid-column: 1 / 8;
+    font-size: clamp(3rem, 1rem + 6.4vw, 6rem);
+    line-height: 0.95;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+
+  .contato__lado {
+    grid-column: 8 / 13;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-6);
+    min-width: 0;
+  }
+
+  .contato__sub {
+    color: var(--ink-muted);
+    max-width: 44ch;
+  }
+
+  .contato__mail {
+    max-width: 100%;
+  }
+
+  .contato__email {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .contato__redes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-8);
+  }
+
+  .contato__redes a {
+    padding-block: var(--space-2);
+  }
+
+  /* ---------- Responsivo ---------- */
+  @media (max-width: 1023px) {
+    .abertura__grade,
+    .contato__grade {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .abertura__titulo,
+    .abertura__lado,
+    .contato__titulo,
+    .contato__lado {
+      grid-column: 1 / -1;
+    }
+
+    .abertura__titulo {
+      max-width: 16ch;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .prateleira {
+      --vao: 12px;
+      --vaso-h: clamp(180px, 56vw, 250px);
+    }
+
+    .etiquetas {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--fio);
+    }
+
+    .tabua__faixa::before,
+    .tabua__faixa::after {
+      display: none;
+    }
+
+    .tabua__faixa {
+      column-gap: var(--space-4);
+      padding-block: 16px;
+    }
+
+    .tabua__link {
+      order: 1;
+    }
+
+    .legenda {
+      order: 2;
+      flex-basis: 100%;
+      gap: var(--space-1) var(--space-4);
+    }
+
+    .caderno {
+      --margem: 44px;
+      padding-right: 20px;
+    }
+
+    .caderno::before {
+      left: 8px;
+      width: 24px;
+    }
+
+    .registro {
+      grid-template-columns: var(--margem) minmax(0, 1fr);
+    }
+
+    .registro__corpo {
+      grid-column: 2;
+    }
+
+    .registro__data {
+      grid-row: 2;
+      grid-column: 2;
+      justify-self: start;
+      padding: var(--space-2) 0 0;
+    }
+
+    .registro__meta {
+      grid-row: 3;
+      grid-column: 2;
+      justify-content: flex-start;
+      padding-top: var(--space-2);
+    }
+
+    .cracha {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .cracha__foto {
+      justify-self: start;
+    }
+  }
+</style>

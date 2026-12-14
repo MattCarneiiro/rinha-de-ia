@@ -1,0 +1,2113 @@
+---
+/**
+ * Rinha de IA · fase 2 · 05 · ui-ux-pro-max · "Instalação 05"
+ *
+ * A bancada da fase 1 virou uma instalação subterrânea inteira. A home é uma descida de elevador:
+ * Térreo (portaria com circuito interno de câmeras), −1 Contenção (projetos em tanques),
+ * −2 Arquivo (artigos saindo da impressora em formulário contínuo), −3 Pessoal (anatomia do dev,
+ * gravação e relatos) e −4 Núcleo, inundado de gosma, com o botão de emergência do contato.
+ * O painel do elevador é a navegação; o alarme dele inunda a tela (easter egg).
+ * Padrão da skill: "Scroll-Triggered Storytelling", estilo Brutalism com variância 9 e movimento 8.
+ * Tudo que ainda não existe é placeholder (data-placeholder + PLACEHOLDERS.md).
+ */
+import Icon, { type IconName } from '@/components/Icon.astro';
+import Tag from '@/components/Tag.astro';
+import { site } from '@/config/site';
+import { path } from '@/i18n/routes';
+import { formatarData, useT } from '@/i18n/ui';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { dataISO, getArtigos, getMinutosLeitura, getProjetos, slugOf } from '@/lib/content';
+import Andar from './Andar.astro';
+import Elevador, { type AndarInfo } from './Elevador.astro';
+import Monitor from './Monitor.astro';
+import Reator from './Reator.astro';
+import Tanque from './Tanque.astro';
+import Vazio from './Vazio.astro';
+
+const lang = 'pt';
+const t = useT(lang);
+const textos = site.textos[lang];
+
+const projetos = await getProjetos(lang);
+const marcados = projetos.filter((p) => p.data.destaque);
+const destaques = (marcados.length ? marcados : projetos).slice(0, 3);
+const artigos = await getArtigos(lang);
+const recentes = artigos.slice(0, 4);
+const ultimo = artigos[0];
+
+const dois = (n: number) => String(n).padStart(2, '0');
+
+// Título quebrado por palavra. *palavra* = marcador gosma (com gotas escorrendo).
+const palavras = t('hero.title')
+  .split(' ')
+  .map((p) => (/^\*.+\*$/.test(p) ? { texto: p.slice(1, -1), destaque: true } : { texto: p, destaque: false }));
+
+const contatoId = t('contato.id');
+const andares: AndarInfo[] = [
+  { id: 'r5-portaria', num: 'T', falado: 'Térreo', nome: 'Portaria', secao: 'Início', cor: 'gosma' },
+  { id: 'r5-contencao', num: '−1', falado: 'Subsolo 1', nome: 'Contenção', secao: t('nav.projetos'), cor: 'gosma' },
+  { id: 'r5-arquivo', num: '−2', falado: 'Subsolo 2', nome: 'Arquivo', secao: t('nav.artigos'), cor: 'plasma' },
+  { id: 'r5-pessoal', num: '−3', falado: 'Subsolo 3', nome: 'Pessoal', secao: t('nav.sobre'), cor: 'alerta' },
+  { id: contatoId, num: '−4', falado: 'Subsolo 4', nome: 'Núcleo', secao: t('nav.contato'), cor: 'gosma' },
+];
+
+const avisos = [
+  'Descendo',
+  'Mantenha as mãos longe das portas',
+  'Gosma experimental a bordo',
+  'Capacidade: 1 visitante curioso',
+  'Não alimente a IA depois da meia-noite',
+];
+
+// Gotas do marcador "IA": posição (%), comprimento (em), atraso e duração (s).
+const gotas = [
+  { x: 14, h: 0.42, d: 0, t: 3.8 },
+  { x: 47, h: 0.72, d: 1.2, t: 4.6 },
+  { x: 78, h: 0.32, d: 2.1, t: 3.4 },
+];
+
+// Anatomia: cada tecnologia do site.ts vira um "órgão" do dev.
+const orgaos = ['Cérebro', 'Mãos', 'Coração', 'Olhos', 'Coluna', 'Pulmões', 'Reflexos', 'Intuição'];
+const anatomia = site.tecnologias.map((tec, i) => ({ orgao: orgaos[i % orgaos.length]!, tec }));
+const metade = Math.ceil(anatomia.length / 2);
+
+const redes: { href: string | undefined; label: string; icon: IconName }[] = [
+  { href: site.redes.github, label: 'GitHub', icon: 'github' },
+  { href: site.redes.linkedin, label: 'LinkedIn', icon: 'linkedin' },
+  { href: site.redes.x, label: 'X', icon: 'x' },
+  { href: site.redes.bluesky, label: 'Bluesky', icon: 'bluesky' },
+];
+const visiveis = redes.filter((r): r is typeof r & { href: string } => Boolean(r.href));
+
+const borbulhas = [
+  { x: 6, s: 22, d: 0, t: 3.2, sy: -30 },
+  { x: 19, s: 12, d: 1.4, t: 2.6, sy: -56 },
+  { x: 33, s: 28, d: 0.7, t: 3.6, sy: -20 },
+  { x: 52, s: 14, d: 2.1, t: 2.8, sy: -64 },
+  { x: 67, s: 24, d: 0.3, t: 3.4, sy: -38 },
+  { x: 81, s: 12, d: 1.8, t: 2.5, sy: -50 },
+  { x: 93, s: 18, d: 1, t: 3, sy: -26 },
+];
+const onda =
+  'M0 60 C60 60 80 28 140 32 C200 36 210 66 270 62 C330 58 350 18 420 22 C490 26 500 70 570 66 C640 62 650 38 720 40 C790 42 800 76 870 70 C940 64 960 14 1040 20 C1120 26 1120 66 1190 62 C1260 58 1280 34 1340 36 C1400 38 1410 60 1440 58';
+---
+
+<BaseLayout title="Rinha · fase 2 · ui-ux-pro-max">
+  <div class="r5" data-r5>
+    <!-- T · Portaria -->
+    <section
+      id="r5-portaria"
+      class="portaria grid-bg"
+      data-r5-hero
+      data-r5-andar
+      data-r5-pausavel
+      aria-labelledby="r5-titulo"
+    >
+      <div class="container">
+        <div class="portaria__topo" data-r5-depois>
+          <p class="label placa"><span class="led" aria-hidden="true"></span>Instalação 05 · Térreo · Portaria</p>
+          <p class="label passe">
+            Passe de visitante · <span data-r5-passe>entrada agora</span>
+          </p>
+        </div>
+
+        <h1 id="r5-titulo" class="titulo">
+          {
+            palavras.map((p, i) => (
+              <>
+                {p.destaque ? (
+                  <span class="titulo__palavra marca" data-r5-palavra>
+                    {p.texto}
+                    <span class="marca__gotas" aria-hidden="true">
+                      {gotas.map((g) => (
+                        <span
+                          class="marca__gota"
+                          style={`--x:${g.x}%;--h:${g.h}em;animation-delay:${g.d}s;animation-duration:${g.t}s`}
+                        />
+                      ))}
+                    </span>
+                  </span>
+                ) : (
+                  <span class="titulo__palavra" data-r5-palavra>
+                    {p.texto}
+                  </span>
+                )}
+                {i < palavras.length - 1 && ' '}
+              </>
+            ))
+          }
+        </h1>
+
+        <div class="portaria__grade">
+          <div class="portaria__texto">
+            <p class="label eyebrow" data-r5-depois>{t('hero.eyebrow')}</p>
+            <p class="portaria__sub" data-r5-depois>{t('hero.sub', { area: textos.area })}</p>
+            <div class="portaria__acoes" data-r5-depois>
+              <a href={path(lang, 'projetos')} class="btn btn--primary btn--lg" data-bubbles>
+                {t('hero.ctaProjetos')} <Icon name="arrow-right" size={20} />
+              </a>
+              <a href={path(lang, 'artigos')} class="btn btn--outline btn--lg">{t('hero.ctaArtigos')}</a>
+            </div>
+            <dl class="leituras" data-r5-depois>
+              <div class="leitura">
+                <dt>{t('nav.projetos')}</dt>
+                <dd><span data-r5-contador data-valor={projetos.length}>{dois(projetos.length)}</span></dd>
+              </div>
+              <div class="leitura">
+                <dt>{t('nav.artigos')}</dt>
+                <dd><span data-r5-contador data-valor={artigos.length}>{dois(artigos.length)}</span></dd>
+              </div>
+              <div class="leitura">
+                <dt>Anos de bancada</dt>
+                <dd><span class="ph" data-placeholder="número: anos programando profissionalmente">[nº]</span></dd>
+              </div>
+              {
+                ultimo && (
+                  <div class="leitura leitura--data">
+                    <dt>Último registro</dt>
+                    <dd>
+                      <time datetime={dataISO(ultimo.data.data)}>{formatarData(ultimo.data.data, lang)}</time>
+                    </dd>
+                  </div>
+                )
+              }
+            </dl>
+          </div>
+
+          <div class="cftv" data-r5-depois>
+            <Monitor cam="Cam 01" local="Bancada" class="cftv__principal">
+              <div class="cftv__tela cftv__tela--larga">
+                <Vazio
+                  tipo="vídeo"
+                  oque="Matt trabalhando na bancada (mãos, teclado, tela com código)"
+                  formato="16:9 · 1920×1080 · loop de 6–10 s, mudo, com botão de pausa"
+                  tela
+                />
+              </div>
+            </Monitor>
+            <Monitor cam="Cam 02" local="Reator" aoVivo class="cftv__reator">
+              <div class="cftv__tela cftv__tela--reator"><Reator /></div>
+              <div slot="base" class="cftv__controle">
+                <button type="button" class="btn btn--outline cftv__botao" data-r5-agitar>
+                  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M3 8c3-3 5 3 9 0s6 3 9 0M3 16c3-3 5 3 9 0s6 3 9 0"></path>
+                  </svg>
+                  Agitar
+                </button>
+                <p class="label cftv__status" role="status" data-r5-status>Reação estável</p>
+              </div>
+            </Monitor>
+            <Monitor cam="Cam 03" local="Corredor" class="cftv__terceira">
+              <div class="cftv__tela cftv__tela--quadrada">
+                <Vazio tipo="foto" oque="Foto do setup: mesa, monitores e café" formato="4:3 · 1200×900 · JPG/WebP" tela />
+              </div>
+            </Monitor>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="fitas" aria-hidden="true" data-r5-pausavel>
+      <div class="fita fita--listras"></div>
+      <div class="fita fita--texto">
+        <div class="fita__trilho">
+          {
+            [0, 1].map(() => (
+              <span class="fita__frase">
+                {[...avisos, ...avisos].map((f) => (
+                  <>
+                    <span>{f}</span>
+                    <span class="fita__sep">▼</span>
+                  </>
+                ))}
+              </span>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- −1 · Contenção (projetos) -->
+    <section id="r5-contencao" class="andar" data-r5-andar aria-labelledby="r5-contencao-titulo">
+      <Andar
+        num="−1"
+        nome="Contenção"
+        cor="gosma"
+        id="r5-contencao-titulo"
+        etiqueta={`Subsolo −1 · Contenção · ${t('home.projetosLabel')}`}
+        titulo={t('home.projetosTitulo')}
+        sub="Cada projeto fica no seu tanque. A cor do líquido diz o estado: gosma no ar, alerta em andamento, plasma em código aberto."
+      />
+      <div class="container andar__corpo">
+        <div class="tubulacao" aria-hidden="true" data-r5-pausavel><span></span></div>
+        <ul role="list" class="tanques" data-r5-grade data-r5-pausavel>
+          {
+            destaques.map((p, i) => (
+              <li>
+                <Tanque projeto={p} i={i} />
+              </li>
+            ))
+          }
+        </ul>
+        <p class="andar__fim" data-r5-sobe>
+          <a href={path(lang, 'projetos')} class="btn btn--outline">
+            {t('projetos.todos')} <Icon name="arrow-right" size={18} />
+          </a>
+        </p>
+      </div>
+    </section>
+
+    <!-- −2 · Arquivo (artigos) -->
+    <section id="r5-arquivo" class="andar" data-r5-andar aria-labelledby="r5-arquivo-titulo">
+      <Andar
+        num="−2"
+        nome="Arquivo"
+        cor="plasma"
+        id="r5-arquivo-titulo"
+        etiqueta={`Subsolo −2 · Arquivo · ${t('home.artigosLabel')}`}
+        titulo={t('home.artigosTitulo')}
+        sub={t('home.artigosSub')}
+      />
+      <div class="container andar__corpo arquivo">
+        <div class="impressao">
+          <div class="impressora" aria-hidden="true">
+            <span class="label impressora__nome">Impressora de bordo · diário</span>
+            <span class="label impressora__led"><span></span>Imprimindo</span>
+            <span class="impressora__fenda"></span>
+          </div>
+          <div class="impressao__saida">
+          <ol role="list" class="papel" data-r5-papel>
+            {
+              recentes.map((a, i) => (
+                <li class="registro" data-r5-registro>
+                  <p class="registro__linha" aria-hidden="true">
+                    <span>REG #{dois(i + 1)}</span>
+                    <span class="registro__pontos" />
+                    <span>{t('artigos.leitura', { min: getMinutosLeitura(a) })}</span>
+                  </p>
+                  <time class="label registro__data" datetime={dataISO(a.data.data)}>
+                    {formatarData(a.data.data, lang)}
+                  </time>
+                  <h3 class="registro__titulo">
+                    <a href={path(lang, 'artigos', slugOf(a))}>
+                      <span class="registro__marca">{a.data.titulo}</span>
+                    </a>
+                  </h3>
+                  <p class="registro__resumo">{a.data.descricao}</p>
+                  <div class="registro__tags">
+                    {a.data.tags.map((tag) => (
+                      <Tag tag={tag} />
+                    ))}
+                  </div>
+                </li>
+              ))
+            }
+            <li
+              class="registro registro--proximo"
+              data-placeholder="texto: título e resumo do próximo artigo (teaser)"
+              data-r5-registro
+            >
+              <p class="registro__linha" aria-hidden="true">
+                <span>REG #{dois(recentes.length + 1)}</span>
+                <span class="registro__pontos"></span>
+                <span>Na fila</span>
+              </p>
+              <p class="label registro__data">Placeholder · próximo artigo</p>
+              <p class="registro__titulo">
+                <span class="ph" data-placeholder="texto: título do próximo artigo, até 70 caracteres"
+                  >[Título do próximo artigo, até 70 caracteres]</span
+                ><span class="cursor" aria-hidden="true"></span>
+              </p>
+              <p class="registro__resumo">
+                <span class="ph" data-placeholder="texto: teaser do próximo artigo, 1 frase"
+                  >[Uma frase dizendo o que vem aí]</span
+                >
+              </p>
+            </li>
+          </ol>
+          </div>
+        </div>
+
+        <aside class="arquivo__lado" aria-label="Receber o diário">
+          <div class="ficha" data-r5-sobe>
+            <p class="label ficha__titulo">Receber o diário</p>
+            <p class="ficha__texto">Cada registro novo sai também no feed RSS.</p>
+            <a href={path(lang, 'rss')} class="btn btn--outline ficha__rss">
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M5 5a14 14 0 0 1 14 14M5 11a8 8 0 0 1 8 8M6 18h.01"></path>
+              </svg>
+              Assinar o RSS
+            </a>
+          </div>
+          <div class="ficha ficha--vazia" data-r5-sobe>
+            <Vazio
+              tipo="formulário"
+              oque="Inscrição na newsletter (campo de e-mail + botão)"
+              formato="serviço a definir · 1 campo · texto de consentimento"
+              compacto
+            />
+          </div>
+          <a href={path(lang, 'artigos')} class="link-arrow arquivo__todos" data-r5-sobe>{t('home.verTodosArtigos')}</a>
+        </aside>
+      </div>
+    </section>
+
+    <!-- −3 · Pessoal (sobre) -->
+    <section id="r5-pessoal" class="andar" data-r5-andar aria-labelledby="r5-pessoal-titulo">
+      <Andar
+        num="−3"
+        nome="Pessoal"
+        cor="alerta"
+        id="r5-pessoal-titulo"
+        etiqueta={`Subsolo −3 · Pessoal · ${t('home.sobreLabel')}`}
+        titulo={t('sobre.oi', { nome: site.apelido })}
+      />
+      <div class="container andar__corpo">
+        <div class="pessoal">
+          <figure class="anatomia" data-r5-sobe>
+            <ul role="list" class="anatomia__lado anatomia__lado--esq" aria-label={t('sobre.tecnologias')}>
+              {
+                anatomia.slice(0, metade).map((a) => (
+                  <li class="orgao">
+                    <span class="label orgao__nome">{a.orgao}</span>
+                    <span class="orgao__tec">{a.tec}</span>
+                  </li>
+                ))
+              }
+            </ul>
+            <div class="anatomia__raiox">
+              <Vazio
+                tipo="foto"
+                oque="Retrato do Matt de jaleco e óculos de proteção, fundo liso"
+                formato="3:4 · 900×1200 · JPG/WebP, recorte na altura do peito"
+              />
+              <span class="label anatomia__etiqueta" aria-hidden="true">Espécime: {site.apelido}</span>
+            </div>
+            <ul role="list" class="anatomia__lado anatomia__lado--dir" aria-label={`${t('sobre.tecnologias')} (continuação)`}>
+              {
+                anatomia.slice(metade).map((a) => (
+                  <li class="orgao">
+                    <span class="label orgao__nome">{a.orgao}</span>
+                    <span class="orgao__tec">{a.tec}</span>
+                  </li>
+                ))
+              }
+            </ul>
+            <figcaption class="visually-hidden">Anatomia do dev: as tecnologias que uso, uma por órgão.</figcaption>
+          </figure>
+
+          <div class="pessoal__texto">
+            <p class="label pessoal__cargo" data-r5-sobe>{textos.cargo}</p>
+            <p class="pessoal__bio" data-r5-sobe>{textos.bioCurta}</p>
+
+            <div class="gravacao" data-r5-sobe data-placeholder="áudio: apresentação de 30–45 s na voz do Matt">
+              <span class="gravacao__play" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false"><path d="M8 5v14l11-7z"></path></svg>
+              </span>
+              <div class="gravacao__info">
+                <p class="label gravacao__titulo">Gravação 001 · Apresentação</p>
+                <div class="gravacao__onda" aria-hidden="true">
+                  {Array.from({ length: 36 }, (_, i) => <span style={`--h:${20 + ((i * 37) % 70)}%`} />)}
+                </div>
+                <p class="gravacao__formato">
+                  <span class="vazio-tag">Placeholder · áudio</span> 30–45 s na voz do Matt · MP3/OGG + transcrição
+                </p>
+              </div>
+            </div>
+
+            <div class="pessoal__acoes" data-r5-sobe>
+              <a href={textos.curriculo} class="btn btn--outline" download>
+                {t('sobre.cv')} <Icon name="download" size={18} />
+              </a>
+              <a href={path(lang, 'sobre')} class="link-arrow">Ficha completa →</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="relatos">
+          <h3 class="relatos__titulo" data-r5-sobe>Relatos das cobaias</h3>
+          <p class="relatos__sub" data-r5-sobe>Quem já trabalhou com o Matt e sobreviveu para contar.</p>
+          <ul role="list" class="relatos__lista" data-r5-grade>
+            {
+              [1, 2, 3].map((n) => (
+                <li
+                  class="relato"
+                  data-placeholder={`depoimento ${n}: 2–3 frases + nome, cargo, empresa e foto 1:1`}
+                >
+                  <span class="vazio-tag relato__tag">Placeholder · depoimento {n}</span>
+                  <span class="relato__aspas" aria-hidden="true">
+                    “
+                  </span>
+                  <p class="relato__texto">
+                    <span class="ph">[Depoimento de 2–3 frases sobre trabalhar com o Matt: o problema, o resultado.]</span>
+                  </p>
+                  <div class="relato__autor">
+                    <span class="relato__foto" aria-hidden="true">
+                      1:1
+                    </span>
+                    <p>
+                      <span class="ph">[Nome]</span>
+                      <br />
+                      <span class="ph relato__cargo">[Cargo · Empresa]</span>
+                    </p>
+                  </div>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+
+        <div class="credenciais" data-r5-sobe>
+          <p class="label credenciais__titulo">Credenciais · instalações por onde passei</p>
+          <ul role="list" class="credenciais__lista">
+            {
+              [1, 2, 3, 4, 5].map((n) => (
+                <li>
+                  <Vazio tipo="logo" oque={`Logo ${n}: empresa ou cliente`} formato="SVG monocromático · 160×48" compacto />
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- −4 · Núcleo (contato) -->
+    <section id={contatoId} class="nucleo" data-r5-andar data-r5-pausavel aria-labelledby="r5-contato-titulo">
+      <div class="nucleo__bolhas" aria-hidden="true">
+        {
+          borbulhas.map((b) => (
+            <span
+              class="nucleo__bolha"
+              style={`--x:${b.x}%;--s:${b.s}px;--sy:${b.sy}px;animation-delay:${b.d}s;animation-duration:${b.t}s`}
+            />
+          ))
+        }
+      </div>
+      <svg class="nucleo__borda" viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path class="nucleo__borda-gosma" d={`${onda} V112 H0 Z`}></path>
+        <path class="nucleo__borda-linha" d={onda}></path>
+      </svg>
+      <div class="nucleo__corpo">
+        <div class="container nucleo__inner">
+          <p class="label nucleo__placa">Subsolo −4 · Núcleo · {t('nav.contato')}</p>
+          <h2 id="r5-contato-titulo" class="nucleo__titulo" data-r5-sobe>{t('contato.titulo')}</h2>
+          <p class="nucleo__sub" data-r5-sobe>{t('contato.sub')}</p>
+
+          <a href={`mailto:${site.email}`} class="emergencia" data-r5-sobe>
+            <span class="emergencia__caixa" aria-hidden="true">
+              <span class="emergencia__cogumelo"></span>
+              <span class="emergencia__tampa"></span>
+            </span>
+            <span class="emergencia__rotulo">Em caso de projeto, aperte</span>
+            <span class="emergencia__email">{site.email}</span>
+          </a>
+
+          <ul role="list" class="nucleo__redes">
+            {
+              visiveis.map((r) => (
+                <li>
+                  <a href={r.href} target="_blank" rel="noopener noreferrer me">
+                    <Icon name={r.icon} size={18} />
+                    {r.label}
+                    <span class="visually-hidden">{t('newTab')}</span>
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+
+          <dl class="nucleo__dados">
+            <div>
+              <dt class="label">Tempo de resposta</dt>
+              <dd><span class="ph" data-placeholder="número: tempo médio real de resposta por e-mail">[até X horas úteis]</span></dd>
+            </div>
+            <div>
+              <dt class="label">Conversa por vídeo</dt>
+              <dd>
+                <span class="ph" data-placeholder="link: página de agendamento (Cal.com, Calendly ou similar)"
+                  >[link de agendamento, 30 min]</span
+                >
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <Elevador andares={andares} />
+
+    <div class="inundacao" aria-hidden="true" data-r5-inundacao>
+      <svg class="inundacao__onda" viewBox="0 0 1440 110" preserveAspectRatio="none" focusable="false">
+        <path class="nucleo__borda-gosma" d={`${onda} V112 H0 Z`}></path>
+        <path class="nucleo__borda-linha" d={onda}></path>
+      </svg>
+      <div class="inundacao__corpo">
+        <p class="inundacao__texto">Vazamento contido.</p>
+        <p class="label">Obrigado por testar o alarme. Ninguém se feriu.</p>
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import { iniciarLab, pararLab } from './lab';
+
+  document.addEventListener('astro:page-load', iniciarLab);
+  document.addEventListener('astro:before-swap', pararLab);
+</script>
+
+<style>
+  /* ---------- Estado inicial das animações (só com JS e sem movimento reduzido) ---------- */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .r5:not([data-r5-estatico]) :global(:is([data-r5-palavra], [data-r5-depois], [data-r5-sobe])),
+    :global(.js) .r5:not([data-r5-estatico]) :global(:is([data-r5-grade]) > *) {
+      opacity: 0;
+    }
+  }
+
+  /* ---------- Placeholders em linha (texto e número) ---------- */
+  .r5 :global(.ph) {
+    padding: 0 6px;
+    background: repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--alerta) 22%, transparent) 0 6px,
+      transparent 6px 12px
+    );
+    outline: 2px dashed color-mix(in srgb, var(--ink) 50%, transparent);
+    outline-offset: -2px;
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 0.85em;
+    letter-spacing: 0;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  .r5 :global(.vazio-tag) {
+    display: inline-block;
+    padding: 2px 8px;
+    background: var(--alerta);
+    color: var(--on-accent);
+    border: 2px solid var(--on-accent);
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .led {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--gosma);
+    box-shadow: 0 0 0 2px var(--ink);
+  }
+
+  /* ---------- T · Portaria ---------- */
+  .portaria {
+    position: relative;
+    padding-block: 40px 136px;
+    overflow: clip;
+  }
+
+  .portaria__topo {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .placa {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 4px 10px;
+    background: var(--surface-raised);
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-sm);
+  }
+
+  .passe {
+    padding: 4px 10px;
+    border: 2px dashed var(--ink);
+    border-radius: var(--radius-sm);
+    color: var(--ink-muted);
+  }
+
+  .passe span {
+    color: var(--ink);
+  }
+
+  .titulo {
+    margin-top: 40px;
+    font-weight: 800;
+    font-size: clamp(3.25rem, 0.6rem + 9.4vw, 10rem);
+    line-height: 0.88;
+    letter-spacing: -0.055em;
+  }
+
+  .titulo__palavra {
+    display: inline-block;
+  }
+
+  .marca {
+    position: relative;
+    padding: 0 0.12em;
+    background: var(--gosma);
+    color: var(--on-accent);
+    border: 4px solid var(--ink);
+    border-radius: 0.14em;
+    box-shadow: 8px 8px 0 var(--ink);
+    transform: rotate(-3deg);
+  }
+
+  .marca__gotas {
+    position: absolute;
+    inset: auto 0 0;
+  }
+
+  .marca__gota {
+    position: absolute;
+    top: -5px;
+    left: var(--x);
+    width: 0.15em;
+    height: var(--h);
+    background: var(--gosma);
+    border: 4px solid var(--ink);
+    border-top: 0;
+    border-radius: 0 0 0.1em 0.1em;
+    transform-origin: 50% 0;
+    animation: r5-escorre 4s ease-in-out infinite;
+  }
+
+  .marca__gota::after {
+    content: '';
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 50%;
+    width: 0.09em;
+    height: 0.09em;
+    background: var(--gosma);
+    border: 3px solid var(--ink);
+    border-radius: 50%;
+    translate: -50% 0;
+    opacity: 0;
+    animation: inherit;
+    animation-name: r5-pinga;
+  }
+
+  @keyframes r5-escorre {
+    0%,
+    100% {
+      transform: scaleY(0.7);
+    }
+    50% {
+      transform: scaleY(1.15);
+    }
+  }
+
+  @keyframes r5-pinga {
+    0%,
+    45% {
+      opacity: 0;
+      transform: translateY(0);
+    }
+    55% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(1.2em);
+    }
+  }
+
+  .portaria__grade {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: start;
+    gap: 48px;
+    margin-top: 72px;
+  }
+
+  .eyebrow {
+    display: inline-block;
+    padding: 6px 12px;
+    background: var(--gosma-soft);
+    color: var(--gosma-ink);
+    border-radius: var(--radius-sm);
+  }
+
+  .portaria__sub {
+    max-width: 50ch;
+    margin-top: var(--space-6);
+    font-size: 1.1875rem;
+    line-height: 1.6;
+  }
+
+  .portaria__acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    margin-top: var(--space-8);
+  }
+
+  .leituras {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 40px;
+    background: var(--surface-raised);
+    border: var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow);
+  }
+
+  .leitura {
+    padding: 12px 16px 14px;
+    border-bottom: 2px solid var(--line);
+  }
+
+  .leitura:nth-child(odd) {
+    border-right: 2px solid var(--line);
+  }
+
+  .leitura:nth-last-child(-n + 2) {
+    border-bottom: 0;
+  }
+
+  .leitura dt {
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .leitura dd {
+    margin-top: 4px;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 2rem;
+    line-height: 2.25rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .leitura dd .ph {
+    font-size: 1rem;
+    vertical-align: middle;
+  }
+
+  .leitura--data dd {
+    font-size: 1.375rem;
+  }
+
+  /* Circuito interno */
+  .cftv {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .cftv :global(.cftv__principal) {
+    grid-column: 1 / -1;
+    rotate: -1deg;
+  }
+
+  .cftv :global(.cftv__reator) {
+    rotate: 1.2deg;
+  }
+
+  .cftv :global(.cftv__terceira) {
+    align-self: start;
+    rotate: -0.6deg;
+  }
+
+  .cftv__tela--larga {
+    aspect-ratio: 16 / 9;
+  }
+
+  .cftv__tela--quadrada {
+    aspect-ratio: 4 / 3;
+  }
+
+  .cftv__tela--reator {
+    aspect-ratio: 4 / 3;
+    padding: 28px 0 6px;
+  }
+
+  .cftv__controle {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 4px 2px;
+  }
+
+  .cftv__botao {
+    min-height: 44px;
+    padding: 8px 14px;
+  }
+
+  .cftv__botao svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+  }
+
+  .cftv__status {
+    color: var(--ink-muted);
+  }
+
+  .portaria.r5-pausado :is(.marca__gota, .marca__gota::after) {
+    animation-play-state: paused;
+  }
+
+  /* ---------- Fitas ---------- */
+  .fitas {
+    position: relative;
+    z-index: 6;
+    height: 132px;
+    margin-top: -66px;
+    margin-bottom: -66px;
+    overflow: clip;
+    pointer-events: none;
+  }
+
+  .fita {
+    position: absolute;
+    top: 50%;
+    left: -5%;
+    width: 110%;
+    height: 48px;
+    border-block: var(--border);
+  }
+
+  .fita--listras {
+    background: repeating-linear-gradient(-45deg, var(--alerta) 0 20px, var(--on-accent) 20px 40px);
+    transform: translateY(-50%) rotate(2.2deg);
+  }
+
+  .fita--texto {
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    background: var(--alerta);
+    color: var(--on-accent);
+    transform: translateY(-50%) rotate(-1.8deg);
+  }
+
+  .fita__trilho {
+    display: flex;
+    flex: none;
+    width: max-content;
+    animation: r5-fita 60s linear infinite;
+  }
+
+  .fita__frase {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 20px;
+    padding-right: 20px;
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .fitas.r5-pausado .fita__trilho {
+    animation-play-state: paused;
+  }
+
+  @keyframes r5-fita {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  /* ---------- Andares ---------- */
+  .andar__corpo {
+    position: relative;
+    padding-block: 72px 112px;
+  }
+
+  .andar__fim {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 48px;
+  }
+
+  /* −1 · Tanques */
+  .tanques {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 40px;
+  }
+
+  .tanques > li {
+    display: flex;
+  }
+
+  .tanques > li > :global(*) {
+    flex: 1;
+  }
+
+  .tanques > li:nth-child(2) {
+    margin-top: 56px;
+  }
+
+  .tubulacao {
+    position: absolute;
+    top: 86px;
+    left: 0;
+    right: 0;
+    height: 18px;
+    padding-inline: var(--gutter);
+  }
+
+  .tubulacao span {
+    display: block;
+    height: 100%;
+    background: repeating-linear-gradient(90deg, var(--gosma) 0 18px, var(--gosma-soft) 18px 36px);
+    border: var(--border);
+    border-radius: 999px;
+    animation: r5-fluxo 1.6s linear infinite;
+  }
+
+  .tubulacao.r5-pausado span {
+    animation-play-state: paused;
+  }
+
+  @keyframes r5-fluxo {
+    to {
+      background-position: 36px 0;
+    }
+  }
+
+  /* −2 · Arquivo */
+  .arquivo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    align-items: start;
+    gap: 48px;
+  }
+
+  .impressao {
+    position: relative;
+  }
+
+  /* A folha só aparece a partir da fenda da impressora. */
+  .impressao__saida {
+    margin-top: -14px;
+    clip-path: inset(0 -24px -40px -24px);
+  }
+
+  .impressora {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 18px 24px 34px;
+    margin-inline: -16px;
+    background: var(--surface-raised);
+    border: var(--border);
+    border-radius: var(--radius-md) var(--radius-md) 4px 4px;
+    box-shadow: 8px 8px 0 var(--plasma);
+  }
+
+  .impressora__nome {
+    color: var(--ink-muted);
+  }
+
+  .impressora__led {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--plasma-ink);
+  }
+
+  .impressora__led span {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--plasma);
+    box-shadow: 0 0 0 2px var(--ink);
+    animation: r5-led 0.9s steps(2, jump-none) infinite;
+  }
+
+  @keyframes r5-led {
+    50% {
+      opacity: 0.25;
+    }
+  }
+
+  .impressora__fenda {
+    position: absolute;
+    left: 24px;
+    right: 24px;
+    bottom: 12px;
+    height: 8px;
+    background: var(--on-accent);
+    border-radius: 4px;
+  }
+
+  .papel {
+    position: relative;
+    margin: 0 18px;
+    padding: 40px 56px 40px;
+    background-color: var(--surface-raised);
+    background-image:
+      radial-gradient(circle at 18px 12px, var(--surface) 0 5px, var(--ink) 5.5px 7px, transparent 7.5px),
+      radial-gradient(circle at calc(100% - 18px) 12px, var(--surface) 0 5px, var(--ink) 5.5px 7px, transparent 7.5px),
+      repeating-linear-gradient(var(--gosma-soft) 0 56px, transparent 56px 112px);
+    background-size:
+      100% 24px,
+      100% 24px,
+      100% 100%;
+    background-repeat: repeat-y;
+    border-inline: var(--border);
+    /* Borda serrilhada embaixo (folha rasgada no picote) */
+    -webkit-mask:
+      linear-gradient(#000, #000) top / 100% calc(100% - 12px) no-repeat,
+      conic-gradient(from 135deg at 50% 0, #000 90deg, transparent 0) bottom / 24px 12px repeat-x;
+    mask:
+      linear-gradient(#000, #000) top / 100% calc(100% - 12px) no-repeat,
+      conic-gradient(from 135deg at 50% 0, #000 90deg, transparent 0) bottom / 24px 12px repeat-x;
+  }
+
+  /* Picote dos dois lados */
+  .papel::before,
+  .papel::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    border-left: 2px dashed var(--line);
+  }
+
+  .papel::before {
+    left: 36px;
+  }
+
+  .papel::after {
+    right: 36px;
+  }
+
+  .registro {
+    position: relative;
+    display: grid;
+    gap: 6px;
+    padding-block: 28px;
+    border-bottom: 2px dashed var(--ink);
+  }
+
+  .registro:last-child {
+    border-bottom: 0;
+  }
+
+  .registro__linha {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--plasma-ink);
+  }
+
+  .registro__pontos {
+    flex: 1;
+    border-bottom: 2px dotted currentColor;
+  }
+
+  .registro__data {
+    color: var(--ink-muted);
+  }
+
+  .registro__titulo {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(1.5rem, 1rem + 1.6vw, 2.25rem);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+  }
+
+  .registro__titulo a {
+    text-decoration: none;
+  }
+
+  .registro__titulo a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .registro__marca {
+    margin-left: -4px;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: linear-gradient(var(--plasma), var(--plasma)) no-repeat 0 0 / 0% 100%;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    transition:
+      background-size var(--dur) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+
+  .registro:hover .registro__marca,
+  .registro:focus-within .registro__marca {
+    background-size: 100% 100%;
+    color: var(--on-accent);
+  }
+
+  .registro__resumo {
+    max-width: 62ch;
+    color: var(--ink-muted);
+  }
+
+  .registro__tags {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  .registro--proximo .registro__titulo {
+    font-size: 1.25rem;
+  }
+
+  .registro--proximo .registro__data {
+    color: var(--alerta);
+  }
+
+  :root[data-theme='light'] .registro--proximo .registro__data {
+    color: var(--ink-muted);
+  }
+
+  .cursor {
+    display: inline-block;
+    width: 0.55em;
+    height: 1.1em;
+    margin-left: 6px;
+    vertical-align: text-bottom;
+    background: var(--plasma);
+    animation: r5-led 1s steps(2, jump-none) infinite;
+  }
+
+  .arquivo__lado {
+    position: sticky;
+    top: 24px;
+    display: grid;
+    gap: 24px;
+  }
+
+  .ficha {
+    display: grid;
+    gap: 12px;
+    padding: 20px;
+    background: var(--surface-raised);
+    border: var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow);
+  }
+
+  .ficha__titulo {
+    color: var(--plasma-ink);
+  }
+
+  .ficha__texto {
+    color: var(--ink-muted);
+  }
+
+  .ficha__rss svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+  }
+
+  .ficha--vazia {
+    padding: 0;
+    overflow: hidden;
+    min-height: 200px;
+  }
+
+  .arquivo__todos {
+    justify-self: start;
+    padding-block: 8px;
+  }
+
+  /* −3 · Pessoal */
+  .pessoal {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 56px;
+  }
+
+  .anatomia {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 0;
+  }
+
+  .anatomia__raiox {
+    position: relative;
+    aspect-ratio: 3 / 4;
+    border: var(--border);
+    border-radius: 999px 999px var(--radius-md) var(--radius-md);
+    box-shadow: 8px 8px 0 var(--alerta);
+    overflow: hidden;
+  }
+
+  .anatomia__raiox :global(.vazio) {
+    padding: 56px 16px 48px;
+  }
+
+  .anatomia__etiqueta {
+    position: absolute;
+    left: 50%;
+    bottom: 10px;
+    padding: 2px 8px;
+    background: var(--ink);
+    color: var(--surface);
+    border-radius: 4px;
+    translate: -50% 0;
+    white-space: nowrap;
+  }
+
+  .anatomia__lado {
+    display: grid;
+    gap: 28px;
+  }
+
+  .orgao {
+    position: relative;
+    display: grid;
+    gap: 2px;
+  }
+
+  .orgao__nome {
+    color: var(--ink-muted);
+  }
+
+  .orgao__tec {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.0625rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  /* Linhas de chamada até o espécime */
+  .orgao::after {
+    content: '';
+    position: absolute;
+    top: 9px;
+    width: 34px;
+    height: 0;
+    border-top: 2px solid var(--ink);
+  }
+
+  .orgao::before {
+    content: '';
+    position: absolute;
+    top: 5px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--alerta);
+    box-shadow: 0 0 0 2px var(--ink);
+    z-index: 1;
+  }
+
+  .anatomia__lado--esq .orgao {
+    padding-right: 44px;
+    text-align: right;
+  }
+
+  .anatomia__lado--esq .orgao::after {
+    right: 0;
+  }
+
+  .anatomia__lado--esq .orgao::before {
+    right: -6px;
+  }
+
+  .anatomia__lado--dir .orgao {
+    padding-left: 44px;
+  }
+
+  .anatomia__lado--dir .orgao::after {
+    left: 0;
+  }
+
+  .anatomia__lado--dir .orgao::before {
+    left: -6px;
+  }
+
+  .pessoal__texto {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .pessoal__cargo {
+    justify-self: start;
+    padding: 4px 10px;
+    background: var(--alerta);
+    color: var(--on-accent);
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-sm);
+  }
+
+  .pessoal__bio {
+    font-size: 1.25rem;
+    line-height: 1.6;
+  }
+
+  .gravacao {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+    background:
+      repeating-linear-gradient(-45deg, color-mix(in srgb, var(--ink) 6%, transparent) 0 10px, transparent 10px 22px),
+      var(--surface);
+    border: 3px dashed color-mix(in srgb, var(--ink) 55%, transparent);
+    border-radius: var(--radius-md);
+  }
+
+  .gravacao__play {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    background: var(--surface-raised);
+    border: 3px dashed var(--ink);
+    border-radius: 50%;
+    opacity: 0.7;
+  }
+
+  .gravacao__play svg {
+    width: 22px;
+    height: 22px;
+    fill: var(--ink);
+  }
+
+  .gravacao__info {
+    display: grid;
+    flex: 1;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .gravacao__titulo {
+    color: var(--ink-muted);
+  }
+
+  .gravacao__onda {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    height: 36px;
+    overflow: hidden;
+  }
+
+  .gravacao__onda span {
+    flex: 1 1 0;
+    min-width: 2px;
+    height: var(--h);
+    border: 2px dashed color-mix(in srgb, var(--ink) 45%, transparent);
+    border-radius: 2px;
+  }
+
+  .gravacao__formato {
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: 1.5;
+    color: var(--ink-muted);
+  }
+
+  .pessoal__acoes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 24px;
+  }
+
+  .pessoal__acoes .link-arrow {
+    padding-block: 8px;
+  }
+
+  .relatos {
+    margin-top: 112px;
+  }
+
+  .relatos__titulo {
+    font-weight: 800;
+    font-size: clamp(2.25rem, 1.4rem + 3vw, 4rem);
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+
+  .relatos__sub {
+    margin-top: 12px;
+    color: var(--ink-muted);
+  }
+
+  .relatos__lista {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px;
+    margin-top: 40px;
+  }
+
+  .relato {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 52px 24px 24px;
+    background:
+      repeating-linear-gradient(-45deg, color-mix(in srgb, var(--ink) 5%, transparent) 0 10px, transparent 10px 22px),
+      var(--surface-raised);
+    border: 3px dashed color-mix(in srgb, var(--ink) 60%, transparent);
+    border-radius: var(--radius-md);
+  }
+
+  .relato:nth-child(2) {
+    rotate: 1deg;
+    margin-top: 24px;
+  }
+
+  .relato:nth-child(3) {
+    rotate: -1deg;
+  }
+
+  .relato__tag {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+  }
+
+  .relato__aspas {
+    position: absolute;
+    top: 0;
+    right: 18px;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 6rem;
+    line-height: 1;
+    color: var(--alerta);
+    -webkit-text-stroke: 3px var(--ink);
+    paint-order: stroke fill;
+  }
+
+  .relato__texto {
+    font-size: 1.0625rem;
+    line-height: 1.75;
+  }
+
+  .relato__autor {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: auto;
+    line-height: 1.9;
+  }
+
+  .relato__foto {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border: 2px dashed var(--ink);
+    border-radius: 50%;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    color: var(--ink-muted);
+  }
+
+  .relato__cargo {
+    color: var(--ink-muted);
+  }
+
+  .credenciais {
+    margin-top: 96px;
+  }
+
+  .credenciais__titulo {
+    color: var(--ink-muted);
+  }
+
+  .credenciais__lista {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+  }
+
+  .credenciais__lista li {
+    min-height: 132px;
+    border-radius: var(--radius-sm);
+  }
+
+  /* ---------- −4 · Núcleo ---------- */
+  .nucleo {
+    position: relative;
+    margin-top: 24px;
+    scroll-margin-top: 0;
+  }
+
+  .nucleo__borda,
+  .inundacao__onda {
+    display: block;
+    width: 100%;
+    height: 110px;
+    margin-bottom: -2px;
+    overflow: visible;
+  }
+
+  .nucleo__borda-gosma {
+    fill: var(--gosma);
+  }
+
+  .nucleo__borda-linha {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 3;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .nucleo__bolhas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 110px;
+    pointer-events: none;
+  }
+
+  .nucleo__bolha {
+    position: absolute;
+    bottom: 24px;
+    left: var(--x);
+    width: var(--s);
+    height: var(--s);
+    background: var(--gosma);
+    border: 3px solid var(--ink);
+    border-radius: 50%;
+    opacity: 0;
+    animation: r5-borbulha 3s ease-in infinite;
+  }
+
+  .nucleo.r5-pausado .nucleo__bolha {
+    animation-play-state: paused;
+  }
+
+  @keyframes r5-borbulha {
+    0% {
+      opacity: 0;
+      transform: translateY(20px) scale(0.4);
+    }
+    15%,
+    80% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-110px) scale(1);
+    }
+  }
+
+  .nucleo__corpo {
+    padding-block: 24px 140px;
+    background: var(--gosma);
+    color: var(--on-accent);
+    border-bottom: var(--border);
+  }
+
+  .nucleo__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+    text-align: center;
+  }
+
+  .nucleo__placa {
+    padding: 4px 10px;
+    border: 2px solid var(--on-accent);
+    border-radius: var(--radius-sm);
+  }
+
+  .nucleo__titulo {
+    font-weight: 800;
+    font-size: clamp(3.25rem, 0.5rem + 11vw, 12rem);
+    line-height: 0.86;
+    letter-spacing: -0.055em;
+  }
+
+  .nucleo__sub {
+    max-width: 44ch;
+    font-size: 1.1875rem;
+  }
+
+  /* Botão de emergência: tampa que levanta no hover/foco, cogumelo plasma que afunda no clique. */
+  .emergencia {
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+    margin-top: 16px;
+    max-width: 100%;
+    color: var(--on-accent);
+    text-decoration: none;
+    perspective: 600px;
+  }
+
+  .emergencia__caixa {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 220px;
+    height: 220px;
+    background:
+      radial-gradient(circle, transparent 0 86px, var(--on-accent) 86px 89px, transparent 89px),
+      repeating-linear-gradient(-45deg, var(--alerta) 0 16px, var(--on-accent) 16px 32px);
+    border: 4px solid var(--on-accent);
+    border-radius: 28px;
+    box-shadow: 10px 10px 0 var(--on-accent);
+    transform-style: preserve-3d;
+  }
+
+  .emergencia__cogumelo {
+    width: 160px;
+    height: 160px;
+    background: radial-gradient(circle at 36% 30%, color-mix(in srgb, #fff 45%, var(--plasma)) 0 12%, var(--plasma) 40%);
+    border: 4px solid var(--on-accent);
+    border-radius: 50%;
+    box-shadow:
+      0 12px 0 var(--on-accent),
+      inset 0 -10px 0 color-mix(in srgb, var(--on-accent) 25%, transparent);
+    transition:
+      transform 120ms var(--ease-out),
+      box-shadow 120ms var(--ease-out);
+  }
+
+  .emergencia__tampa {
+    position: absolute;
+    inset: 14px;
+    border: 4px solid var(--on-accent);
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--surface-raised) 28%, transparent);
+    transform-origin: 50% 0;
+    transition: transform 400ms var(--ease-out);
+  }
+
+  .emergencia__tampa::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 10px;
+    width: 48px;
+    height: 10px;
+    background: var(--on-accent);
+    border-radius: 5px;
+    translate: -50% 0;
+  }
+
+  .emergencia:hover .emergencia__tampa,
+  .emergencia:focus-visible .emergencia__tampa {
+    transform: rotateX(78deg);
+  }
+
+  .emergencia:active .emergencia__cogumelo {
+    transform: translateY(9px);
+    box-shadow:
+      0 3px 0 var(--on-accent),
+      inset 0 -10px 0 color-mix(in srgb, var(--on-accent) 25%, transparent);
+  }
+
+  .emergencia__rotulo {
+    font-family: var(--font-mono);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .emergencia__email {
+    max-width: 100%;
+    padding: 10px 18px;
+    overflow: hidden;
+    background: var(--surface-raised);
+    color: var(--ink);
+    border: 3px solid var(--on-accent);
+    border-radius: var(--radius-md);
+    box-shadow: 6px 6px 0 var(--on-accent);
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .emergencia:hover .emergencia__email {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .nucleo__redes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 32px;
+  }
+
+  .nucleo__redes a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    color: var(--on-accent);
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+
+  .nucleo__redes a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  .nucleo__dados {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 16px 48px;
+    padding-top: 24px;
+    border-top: 3px dashed var(--on-accent);
+  }
+
+  .nucleo__dados dd {
+    margin-top: 6px;
+  }
+
+  /* Placeholders em fundo gosma: listras em tinta escura */
+  .nucleo :global(.ph) {
+    outline-color: var(--on-accent);
+    background: repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--on-accent) 14%, transparent) 0 6px,
+      transparent 6px 12px
+    );
+  }
+
+  .nucleo :focus-visible {
+    outline-color: var(--on-accent);
+  }
+
+  /* ---------- Alarme: inundação ---------- */
+  .inundacao {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: none;
+    flex-direction: column;
+    pointer-events: none;
+  }
+
+  .inundacao.is-ativa {
+    display: flex;
+  }
+
+  .inundacao__onda {
+    flex: none;
+  }
+
+  .inundacao__corpo {
+    display: grid;
+    flex: 1;
+    place-content: center;
+    gap: 12px;
+    padding: 24px;
+    background: var(--gosma);
+    color: var(--on-accent);
+    text-align: center;
+  }
+
+  .inundacao__texto {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(2.5rem, 1rem + 7vw, 7rem);
+    line-height: 0.9;
+    letter-spacing: -0.05em;
+  }
+
+  /* ---------- Responsivo ---------- */
+  @media (max-width: 1100px) {
+    .portaria__grade,
+    .pessoal {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .cftv {
+      max-width: 720px;
+    }
+
+    .arquivo {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .arquivo__lado {
+      position: static;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .arquivo__todos {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .tanques {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .tanques > li:nth-child(2) {
+      margin-top: 0;
+    }
+
+    .tubulacao {
+      display: none;
+    }
+
+    .relatos__lista {
+      grid-template-columns: minmax(0, 1fr);
+      max-width: 560px;
+    }
+
+    .relato:nth-child(2) {
+      margin-top: 0;
+    }
+
+    .credenciais__lista {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 767px) {
+    .portaria {
+      padding-block: 24px 112px;
+    }
+
+    .titulo {
+      margin-top: 28px;
+    }
+
+    .marca {
+      border-width: 3px;
+      box-shadow: 5px 5px 0 var(--ink);
+    }
+
+    .marca__gota {
+      border-width: 3px;
+    }
+
+    .portaria__grade {
+      margin-top: 48px;
+      gap: 40px;
+    }
+
+    .cftv {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .cftv :global(.cftv__terceira) {
+      display: none;
+    }
+
+    .cftv__tela--larga {
+      aspect-ratio: 4 / 3;
+    }
+
+    .fitas {
+      height: 100px;
+      margin-block: -50px;
+    }
+
+    .fita {
+      height: 40px;
+    }
+
+    .andar__corpo {
+      padding-block: 48px 88px;
+    }
+
+    .tanques {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 48px;
+    }
+
+    .andar__fim {
+      justify-content: flex-start;
+    }
+
+    .impressora {
+      margin-inline: -6px;
+      padding: 14px 16px 30px;
+    }
+
+    .papel {
+      margin-inline: 6px;
+      padding: 16px 30px 32px;
+      background-image:
+        radial-gradient(circle at 10px 12px, var(--surface) 0 3px, var(--ink) 3.5px 5px, transparent 5.5px),
+        radial-gradient(circle at calc(100% - 10px) 12px, var(--surface) 0 3px, var(--ink) 3.5px 5px, transparent 5.5px),
+        repeating-linear-gradient(var(--gosma-soft) 0 56px, transparent 56px 112px);
+    }
+
+    .papel::before {
+      left: 20px;
+    }
+
+    .papel::after {
+      right: 20px;
+    }
+
+    .arquivo__lado {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .anatomia {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 24px 16px;
+    }
+
+    .anatomia__raiox {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      width: min(100%, 300px);
+      justify-self: center;
+    }
+
+    .orgao::after,
+    .orgao::before {
+      display: none;
+    }
+
+    .anatomia__lado--esq .orgao,
+    .anatomia__lado--dir .orgao {
+      padding: 0 0 0 12px;
+      text-align: left;
+      border-left: 3px solid var(--alerta);
+    }
+
+    .gravacao {
+      align-items: flex-start;
+    }
+
+    .gravacao__play {
+      width: 44px;
+      height: 44px;
+    }
+
+    .relatos {
+      margin-top: 80px;
+    }
+
+    .relato__aspas {
+      font-size: 4rem;
+    }
+
+    .credenciais__lista {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .nucleo__borda,
+    .nucleo__bolhas {
+      height: 64px;
+    }
+
+    .nucleo__corpo {
+      padding-bottom: 120px;
+    }
+
+    .emergencia__caixa {
+      width: 180px;
+      height: 180px;
+      background:
+        radial-gradient(circle, transparent 0 70px, var(--on-accent) 70px 73px, transparent 73px),
+        repeating-linear-gradient(-45deg, var(--alerta) 0 14px, var(--on-accent) 14px 28px);
+    }
+
+    .emergencia__cogumelo {
+      width: 128px;
+      height: 128px;
+    }
+
+    .emergencia__email {
+      font-size: 0.875rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .marca__gota,
+    .marca__gota::after,
+    .fita__trilho,
+    .tubulacao span,
+    .impressora__led span,
+    .cursor {
+      animation: none;
+    }
+
+    .nucleo__bolha {
+      animation: none;
+      opacity: 1;
+      transform: translateY(var(--sy));
+    }
+
+    .emergencia__tampa {
+      transition: none;
+      transform: rotateX(78deg);
+    }
+
+    .emergencia__cogumelo {
+      transition: none;
+    }
+
+    /* "Agitar" só existe para animar */
+    .cftv__botao {
+      display: none;
+    }
+  }
+</style>

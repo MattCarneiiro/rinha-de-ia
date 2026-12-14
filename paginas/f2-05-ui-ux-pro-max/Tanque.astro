@@ -1,0 +1,350 @@
+---
+/**
+ * Tanque de contenção: um projeto por tanque.
+ * O líquido tem a cor do status (no ar = gosma, em andamento = alerta, open source = plasma);
+ * o "espécime" que flutua dentro é a capa do projeto (ou um placeholder dela).
+ * O card inteiro é clicável (link no título); Demo e Código ficam por cima.
+ */
+import Cover from '@/components/Cover.astro';
+import Icon from '@/components/Icon.astro';
+import StatusBadge from '@/components/StatusBadge.astro';
+import { path } from '@/i18n/routes';
+import { useT } from '@/i18n/ui';
+import { slugOf, type Projeto } from '@/lib/content';
+import Vazio from './Vazio.astro';
+
+interface Props {
+  projeto: Projeto;
+  i: number;
+}
+const { projeto: p, i } = Astro.props;
+const t = useT('pt');
+const cores = { 'no-ar': 'gosma', 'em-andamento': 'alerta', 'open-source': 'plasma' } as const;
+const bolhas = [
+  { x: 18, s: 10, d: 0, t: 3.6 },
+  { x: 42, s: 6, d: 1.3, t: 2.9 },
+  { x: 70, s: 12, d: 0.6, t: 4.1 },
+  { x: 84, s: 7, d: 2.2, t: 3.2 },
+];
+---
+
+<article class="tanque" style={`--liq:var(--${cores[p.data.status]})`}>
+  <div class="tanque__tampa" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="tanque__vidro">
+    <div class="tanque__liquido" aria-hidden="true">
+      {
+        bolhas.map((b) => (
+          <span
+            class="tanque__bolha"
+            style={`--x:${b.x}%;--s:${b.s}px;animation-delay:${b.d + i * 0.4}s;animation-duration:${b.t}s`}
+          />
+        ))
+      }
+    </div>
+    <div class="tanque__especime">
+      {
+        p.data.capa ? (
+          <Cover src={p.data.capa} alt={p.data.capaAlt ?? ''} />
+        ) : (
+          <Vazio
+            tipo="vídeo"
+            oque={`Capa ou vídeo curto de ${p.data.titulo} em uso`}
+            formato="4:5 · 800×1000 · WebP ou MP4 mudo, 6 s"
+            compacto
+          />
+        )
+      }
+    </div>
+    <span class="tanque__grad" aria-hidden="true"></span>
+  </div>
+  <div class="tanque__base">
+    <div class="tanque__meta">
+      <span class="label">Espécime {String(i + 1).padStart(3, '0')} · {p.data.categoria}</span>
+      <StatusBadge status={p.data.status} />
+    </div>
+    <h3 class="tanque__titulo">
+      <a href={path('pt', 'projetos', slugOf(p))}>{p.data.titulo}</a>
+    </h3>
+    <p class="tanque__desc">{p.data.descricao}</p>
+    {
+      p.data.stack.length > 0 && (
+        <ul class="chip-list" aria-label={t('projetos.stack')}>
+          {p.data.stack.map((s) => (
+            <li class="chip">{s}</li>
+          ))}
+        </ul>
+      )
+    }
+    <p class="tanque__resultado">
+      <span class="label">Resultado</span>
+      <span class="ph" data-placeholder="número: métrica principal do projeto (usuários, estrelas, tempo economizado)"
+        >[métrica principal: nº + unidade]</span
+      >
+    </p>
+    {
+      (p.data.demo || p.data.codigo) && (
+        <div class="tanque__links">
+          {p.data.demo && (
+            <a href={p.data.demo} class="link-arrow" target="_blank" rel="noopener noreferrer">
+              {t('projetos.demo')} <Icon name="arrow-up-right" size={16} />
+              <span class="visually-hidden">{t('newTab')}</span>
+            </a>
+          )}
+          {p.data.codigo && (
+            <a href={p.data.codigo} class="link-arrow" target="_blank" rel="noopener noreferrer">
+              {t('projetos.codigo')}
+              <span class="visually-hidden">{t('newTab')}</span>
+            </a>
+          )}
+        </div>
+      )
+    }
+  </div>
+</article>
+
+<style>
+  .tanque {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .tanque__tampa {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    height: 30px;
+    margin-inline: 14px;
+    background: var(--surface-raised);
+    border: var(--border);
+    border-radius: 8px 8px 0 0;
+  }
+
+  .tanque__tampa span {
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    background: var(--surface);
+  }
+
+  .tanque__vidro {
+    position: relative;
+    height: 340px;
+    margin-top: -3px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--liq) 8%, var(--surface));
+    border: var(--border);
+    border-radius: 0 0 4px 4px;
+  }
+
+  /* Reflexo do vidro */
+  .tanque__vidro::after {
+    content: '';
+    position: absolute;
+    top: 16px;
+    bottom: 16px;
+    left: 14px;
+    z-index: 3;
+    width: 8px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--ink) 18%, transparent);
+    pointer-events: none;
+  }
+
+  .tanque__liquido {
+    position: absolute;
+    inset: 0;
+    top: 26%;
+    background: var(--liq);
+    border-top: 4px solid var(--ink);
+    transition: top 600ms var(--ease-out);
+  }
+
+  .tanque:hover .tanque__liquido,
+  .tanque:focus-within .tanque__liquido {
+    top: 12%;
+  }
+
+  .tanque__bolha {
+    position: absolute;
+    bottom: -14px;
+    left: var(--x);
+    width: var(--s);
+    height: var(--s);
+    border: 2px solid var(--on-accent);
+    border-radius: 50%;
+    animation: r5-tanque-bolha 3.4s ease-in infinite;
+  }
+
+  @keyframes r5-tanque-bolha {
+    0% {
+      transform: translateY(0);
+      opacity: 0;
+    }
+    15% {
+      opacity: 1;
+    }
+    90% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(-250px);
+      opacity: 0;
+    }
+  }
+
+  :global(.r5-pausado) .tanque__bolha {
+    animation-play-state: paused;
+  }
+
+  .tanque__especime {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 2;
+    width: min(66%, 210px);
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    background: var(--surface-raised);
+    border: var(--border);
+    border-radius: 10px;
+    box-shadow: 6px 6px 0 var(--ink);
+    translate: -50% -50%;
+    animation: r5-flutua 5s ease-in-out infinite alternate;
+  }
+
+  .tanque__especime :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  @keyframes r5-flutua {
+    from {
+      transform: translateY(-8px) rotate(-2deg);
+    }
+    to {
+      transform: translateY(8px) rotate(2deg);
+    }
+  }
+
+  :global(.r5-pausado) .tanque__especime {
+    animation-play-state: paused;
+  }
+
+  /* Graduação */
+  .tanque__grad {
+    position: absolute;
+    right: 10px;
+    top: 24px;
+    bottom: 24px;
+    z-index: 3;
+    width: 14px;
+    background: repeating-linear-gradient(var(--ink) 0 3px, transparent 3px 28px);
+    -webkit-mask: linear-gradient(90deg, #000 60%, transparent 60%);
+    mask: linear-gradient(90deg, #000 60%, transparent 60%);
+    opacity: 0.55;
+  }
+
+  .tanque__base {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin-top: -3px;
+    padding: 20px;
+    background: var(--surface-raised);
+    border: var(--border);
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+    box-shadow: 6px 6px 0 var(--liq);
+    transition:
+      transform var(--dur) var(--ease-out),
+      box-shadow var(--dur) var(--ease-out);
+  }
+
+  .tanque:hover .tanque__base,
+  .tanque:focus-within .tanque__base {
+    box-shadow: 9px 9px 0 var(--liq);
+  }
+
+  .tanque__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    color: var(--ink-muted);
+  }
+
+  .tanque__titulo {
+    font-weight: 800;
+    font-size: 1.625rem;
+    line-height: 1.15;
+  }
+
+  .tanque__titulo a {
+    text-decoration: none;
+  }
+
+  .tanque__titulo a::after {
+    content: '';
+    position: absolute;
+    inset: -400px 0 0;
+    z-index: 4;
+  }
+
+  .tanque:hover .tanque__titulo a {
+    color: var(--gosma-ink);
+  }
+
+  .tanque__desc {
+    color: var(--ink-muted);
+  }
+
+  .tanque__resultado {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding-top: var(--space-4);
+    border-top: 2px dashed var(--line);
+  }
+
+  .tanque__resultado .label {
+    color: var(--ink-muted);
+  }
+
+  .tanque__links {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    gap: var(--space-6);
+    margin-top: auto;
+  }
+
+  .tanque__links a {
+    padding-block: var(--space-2);
+  }
+
+  @media (max-width: 767px) {
+    .tanque__vidro {
+      height: 280px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tanque__bolha,
+    .tanque__especime {
+      animation: none;
+    }
+
+    .tanque__liquido {
+      transition: none;
+    }
+  }
+</style>

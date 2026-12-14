@@ -1,0 +1,362 @@
+<!DOCTYPE html><!-- gerado por scripts/rinha-rotas.mjs --><html lang="pt-BR" data-theme="dark" data-astro-cid-z4jru4n3><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MattCarneiiro · Projetos e artigos sobre IA no desenvolvimento</title><meta name="description" content="Portfólio e artigos sobre como uso IA no desenvolvimento: o que funcionou, o que não funcionou e por quê."><link rel="canonical" href="https://example.com/rinha/original/"><meta name="robots" content="noindex, nofollow"><link rel="alternate" hreflang="pt-BR" href="https://example.com/"><link rel="alternate" hreflang="en" href="https://example.com/en"><link rel="alternate" hreflang="x-default" href="https://example.com/"><meta name="generator" content="Astro v7.4.13"><link rel="icon" href="../favicon.svg" type="image/svg+xml"><link rel="alternate" type="application/rss+xml" title="MattCarneiiro · Artigos" href="#"><link rel="sitemap" href="#"><meta property="og:type" content="website"><meta property="og:locale" content="pt_BR"><meta property="og:site_name" content="MattCarneiiro"><meta property="og:title" content="MattCarneiiro · Projetos e artigos sobre IA no desenvolvimento"><meta property="og:description" content="Portfólio e artigos sobre como uso IA no desenvolvimento: o que funcionou, o que não funcionou e por quê."><meta property="og:url" content="https://example.com/rinha/original/"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="MattCarneiiro · Projetos e artigos sobre IA no desenvolvimento"><meta name="twitter:description" content="Portfólio e artigos sobre como uso IA no desenvolvimento: o que funcionou, o que não funcionou e por quê."><meta name="theme-color" content="#0F1218"><!-- Tema sem flash: aplica antes da primeira pintura e de novo após cada navegação do ClientRouter. --><script>
+      (() => {
+        const apply = () => {
+          let theme = null;
+          try {
+            theme = localStorage.getItem('theme');
+          } catch {}
+          const root = document.documentElement;
+          root.dataset.theme = theme === 'light' ? 'light' : 'dark';
+          root.classList.add('js');
+        };
+        apply();
+        if (!window.__labTheme) {
+          window.__labTheme = true;
+          document.addEventListener('astro:after-swap', apply);
+        }
+      })();
+    </script><meta name="astro-view-transitions-enabled" content="true"><meta name="astro-view-transitions-fallback" content="animate"><script type="module" src="../_astro/ClientRouter.astro_astro_type_script_index_0_lang.CsrRgN14.js"></script><style>html.lenis,html.lenis body{height:auto}.lenis:not(.lenis-autoToggle).lenis-stopped{overflow:clip}.lenis [data-lenis-prevent],.lenis [data-lenis-prevent-wheel],.lenis [data-lenis-prevent-touch],.lenis [data-lenis-prevent-vertical],.lenis [data-lenis-prevent-horizontal]{overscroll-behavior:contain}.lenis.lenis-smooth iframe{pointer-events:none}.lenis.lenis-autoToggle{transition-behavior:allow-discrete;transition-property:overflow;transition-duration:1ms}
+@keyframes astroFadeInOut{0%{opacity:1}to{opacity:0}}@keyframes astroFadeIn{0%{opacity:0;mix-blend-mode:plus-lighter}to{opacity:1;mix-blend-mode:plus-lighter}}@keyframes astroFadeOut{0%{opacity:1;mix-blend-mode:plus-lighter}to{opacity:0;mix-blend-mode:plus-lighter}}@keyframes astroSlideFromRight{0%{transform:translate(100%)}}@keyframes astroSlideFromLeft{0%{transform:translate(-100%)}}@keyframes astroSlideToRight{to{transform:translate(100%)}}@keyframes astroSlideToLeft{to{transform:translate(-100%)}}@media (prefers-reduced-motion){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*),[data-astro-transition-scope]{animation:none!important}}
+.article-row[data-astro-cid-xiqpnpgl]{align-items:center;gap:var(--space-2) var(--space-6);padding-block:var(--space-6);border-bottom:2px solid var(--line);grid-template-columns:9rem 1fr auto;display:grid;position:relative}.article-row__title[data-astro-cid-xiqpnpgl]{font-size:24px;font-weight:700;line-height:30px}.article-row__title[data-astro-cid-xiqpnpgl] a[data-astro-cid-xiqpnpgl]{text-decoration:none}.article-row__title[data-astro-cid-xiqpnpgl] a[data-astro-cid-xiqpnpgl]:after{content:"";position:absolute;inset:0}.article-row[data-astro-cid-xiqpnpgl]:hover .article-row__title[data-astro-cid-xiqpnpgl] a[data-astro-cid-xiqpnpgl]{color:var(--gosma-ink)}.article-row__meta[data-astro-cid-xiqpnpgl]{align-items:center;gap:var(--space-4);white-space:nowrap;justify-self:end;display:flex}@media (width<=767px){.article-row[data-astro-cid-xiqpnpgl]{grid-template-columns:1fr}.article-row__meta[data-astro-cid-xiqpnpgl]{justify-self:start}}.article-list[data-astro-cid-euwjqsyb]{border-top:var(--border)}
+.hazard-tape[data-astro-cid-mv7ikuqg]{border-block:var(--border);background:repeating-linear-gradient(-45deg, var(--alerta) 0 20px, var(--surface) 20px 40px);height:40px}
+.about-card[data-astro-cid-erwqas5q]{align-items:center;gap:var(--space-8) var(--space-16);padding:var(--space-8);background:var(--surface-raised);border:var(--border);border-radius:var(--radius-blob);box-shadow:4px 4px 0 var(--plasma);grid-template-columns:auto 1fr;display:grid}.about-card__text[data-astro-cid-erwqas5q]{align-items:flex-start;gap:var(--space-4);flex-direction:column;display:flex}.about-card__label[data-astro-cid-erwqas5q]{color:var(--plasma-ink)}.about-card__bio[data-astro-cid-erwqas5q]{max-width:60ch}.about-card__cv[data-astro-cid-erwqas5q]{margin-top:var(--space-2)}@media (width<=767px){.about-card[data-astro-cid-erwqas5q]{padding:var(--space-6);grid-template-columns:1fr}}.contact[data-astro-cid-he3spzz3]{scroll-margin-top:var(--space-8)}.contact__inner[data-astro-cid-he3spzz3]{text-align:center;align-items:center;gap:var(--space-4);flex-direction:column;display:flex}.contact__sub[data-astro-cid-he3spzz3]{max-width:48ch}.contact__mail[data-astro-cid-he3spzz3]{margin-top:var(--space-4);max-width:100%}.contact__email[data-astro-cid-he3spzz3]{text-overflow:ellipsis;overflow:hidden}.contact__links[data-astro-cid-he3spzz3]{justify-content:center;gap:var(--space-4) var(--space-8);margin-top:var(--space-6);flex-wrap:wrap;display:flex}.contact__links[data-astro-cid-he3spzz3] a[data-astro-cid-he3spzz3]{padding-block:var(--space-2)}
+.project-card[data-astro-cid-y2vllrex]{flex-direction:column;display:flex;overflow:hidden}.project-card__media[data-astro-cid-y2vllrex]{aspect-ratio:16/10;border-bottom:var(--border);overflow:hidden}.project-card__media[data-astro-cid-y2vllrex] img{object-fit:cover;width:100%;height:100%}.project-card__body[data-astro-cid-y2vllrex]{gap:var(--space-4);padding:var(--space-6);flex-direction:column;flex:1;display:flex}.project-card__meta[data-astro-cid-y2vllrex]{justify-content:space-between;align-items:center;gap:var(--space-2);display:flex}.project-card__title[data-astro-cid-y2vllrex] a[data-astro-cid-y2vllrex]{text-decoration:none}.project-card__title[data-astro-cid-y2vllrex] a[data-astro-cid-y2vllrex]:hover{color:var(--gosma-ink)}.project-card__desc[data-astro-cid-y2vllrex]{-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;display:-webkit-box;overflow:hidden}.project-card__links[data-astro-cid-y2vllrex]{gap:var(--space-6);padding-top:var(--space-2);margin-top:auto;display:flex}.project-grid[data-astro-cid-6c4lwb7l]{gap:var(--space-8);grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));display:grid}.project-grid[data-astro-cid-6c4lwb7l]>li[data-astro-cid-6c4lwb7l]{display:flex}.project-grid[data-astro-cid-6c4lwb7l]>li[data-astro-cid-6c4lwb7l]>*{flex:1}
+.section-heading[data-astro-cid-ypavld2q]{justify-content:space-between;align-items:flex-end;gap:var(--space-4) var(--space-8);margin-bottom:var(--space-8);flex-wrap:wrap;display:flex}.section-heading__text[data-astro-cid-ypavld2q]{max-width:62ch}.section-heading__label[data-astro-cid-ypavld2q]{color:var(--plasma-ink);margin-bottom:var(--space-2)}.section-heading__sub[data-astro-cid-ypavld2q]{margin-top:var(--space-2)}.section-heading__link[data-astro-cid-ypavld2q]{padding-block:var(--space-2)}
+.tag[data-astro-cid-7t72llso]{border-radius:var(--radius-sm);color:var(--plasma-ink);white-space:nowrap;border:2px solid;align-items:center;padding:2px 8px;text-decoration:none;display:inline-flex}a[data-astro-cid-7t72llso].tag:hover{background:var(--plasma);border-color:var(--ink);color:var(--on-accent)}
+.flask[data-astro-cid-w4vq3bwt]{width:100%;height:auto;overflow:visible}.flask__glass[data-astro-cid-w4vq3bwt]{fill:none}.flask__stroke[data-astro-cid-w4vq3bwt]{stroke:var(--ink);stroke-width:6px;stroke-linejoin:round;stroke-linecap:round}.flask__stroke-thin[data-astro-cid-w4vq3bwt]{stroke:var(--ink);stroke-width:4px}.flask__liquid[data-astro-cid-w4vq3bwt]{fill:var(--gosma)}.flask__wave[data-astro-cid-w4vq3bwt]{fill:none}.flask__shine[data-astro-cid-w4vq3bwt]{fill:none;stroke:var(--ink);stroke-width:4px;stroke-linecap:round;opacity:.35}.flask__bubble[data-astro-cid-w4vq3bwt]{fill:var(--gosma);opacity:0;transform-box:fill-box;transform-origin:50%;animation:2.6s ease-in infinite flask-bubble}@keyframes flask-bubble{0%{opacity:0;transform:translateY(20px)scale(.4)}15%{opacity:1}80%{opacity:1}to{opacity:0;transform:translateY(-110px)scale(1)}}@media (prefers-reduced-motion:reduce){.flask__bubble[data-astro-cid-w4vq3bwt]{opacity:1;animation:none}.flask__bubble[data-astro-cid-w4vq3bwt]:first-child{transform:translateY(-30px)}.flask__bubble[data-astro-cid-w4vq3bwt]:nth-child(2){transform:translateY(-70px)}.flask__bubble[data-astro-cid-w4vq3bwt]:nth-child(3){transform:translateY(-100px)}.flask__bubble[data-astro-cid-w4vq3bwt]:nth-child(n+4){display:none}}
+.photo[data-astro-cid-xjdomtpr]{width:var(--photo-size);aspect-ratio:1;border:var(--border);border-radius:var(--radius-blob);max-width:100%;box-shadow:var(--shadow);overflow:hidden;rotate:-3deg}.photo[data-astro-cid-xjdomtpr] img{object-fit:cover;width:100%;height:100%}
+@font-face{font-family:Bricolage Grotesque;font-style:normal;font-display:swap;font-weight:700;src:url(../_astro/bricolage-grotesque-latin-700-normal.gtcctNPv.woff2)format("woff2"),url(../_astro/bricolage-grotesque-latin-700-normal.DvJDmrLu.woff)format("woff")}
+.hero__inner[data-astro-cid-ge2uvauf]{align-items:center;gap:var(--space-8);padding-block:var(--space-16);grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);display:grid}.hero__eyebrow[data-astro-cid-ge2uvauf]{align-items:center;gap:var(--space-2);background:var(--gosma-soft);color:var(--gosma-ink);border-radius:var(--radius-sm);padding:6px 12px;display:inline-flex}.hero__dot[data-astro-cid-ge2uvauf]{background:var(--gosma);width:8px;height:8px;box-shadow:0 0 0 2px var(--ink);border-radius:50%}.hero__title[data-astro-cid-ge2uvauf]{margin-top:var(--space-6)}.hero__word[data-astro-cid-ge2uvauf]{display:inline-block}.hero__mark[data-astro-cid-ge2uvauf]{background:var(--gosma);color:var(--on-accent);border-radius:var(--radius-sm);padding:0 .12em;rotate:-1.5deg}.hero__sub[data-astro-cid-ge2uvauf]{max-width:56ch;margin-top:var(--space-6);color:var(--ink-muted)}.hero__actions[data-astro-cid-ge2uvauf]{gap:var(--space-4);margin-top:var(--space-8);flex-wrap:wrap;display:flex}.hero__art[data-astro-cid-ge2uvauf]{justify-self:center;width:100%;max-width:340px}@media (width<=767px){.hero__inner[data-astro-cid-ge2uvauf]{padding-block:var(--space-8) var(--space-16);grid-template-columns:1fr}.hero__art[data-astro-cid-ge2uvauf]{max-width:none;height:220px}.hero__art[data-astro-cid-ge2uvauf] svg{width:auto;height:100%;margin-inline:auto}}.more[data-astro-cid-6voplrxj]{margin-top:var(--space-8)}
+@font-face{font-family:Bricolage Grotesque;font-style:normal;font-display:swap;font-weight:800;src:url(../_astro/bricolage-grotesque-latin-800-normal.J50vIsBe.woff2)format("woff2"),url(../_astro/bricolage-grotesque-latin-800-normal.Br4b-5gk.woff)format("woff")}
+@font-face{font-family:IBM Plex Sans;font-style:normal;font-display:swap;font-weight:400;src:url(../_astro/ibm-plex-sans-latin-400-normal.CDDApCn2.woff2)format("woff2"),url(../_astro/ibm-plex-sans-latin-400-normal.CYLoc0-x.woff)format("woff")}
+@font-face{font-family:IBM Plex Sans;font-style:normal;font-display:swap;font-weight:500;src:url(../_astro/ibm-plex-sans-latin-500-normal.6ng42L7E.woff2)format("woff2"),url(../_astro/ibm-plex-sans-latin-500-normal.BgVn5rGT.woff)format("woff")}
+.placeholder[data-astro-cid-ogcmxce2]{background-color:var(--gosma-soft);background-image:linear-gradient(color-mix(in srgb, var(--gosma-ink) 22%, transparent) 1.5px, transparent 1.5px), linear-gradient(90deg, color-mix(in srgb, var(--gosma-ink) 22%, transparent) 1.5px, transparent 1.5px);background-position:-1px -1px;background-size:24px 24px;place-items:center;width:100%;height:100%;display:grid}.placeholder__text[data-astro-cid-ogcmxce2]{font-family:var(--font-display);letter-spacing:-.02em;color:var(--gosma-ink);font-size:clamp(2.5rem,8vw,4.5rem);font-weight:800}
+@font-face{font-family:JetBrains Mono;font-style:normal;font-display:swap;font-weight:400;src:url(../_astro/jetbrains-mono-latin-400-normal.V6pRDFza.woff2)format("woff2"),url(../_astro/jetbrains-mono-latin-400-normal.6-qcROiO.woff)format("woff")}
+@font-face{font-family:JetBrains Mono;font-style:normal;font-display:swap;font-weight:500;src:url(../_astro/jetbrains-mono-latin-500-normal.BWZEU5yA.woff2)format("woff2"),url(../_astro/jetbrains-mono-latin-500-normal.CJOVTJB7.woff)format("woff")}
+.badge[data-astro-cid-y2mfgyov]{border:2px solid var(--ink);border-radius:var(--radius-sm);color:var(--on-accent);white-space:nowrap;align-items:center;padding:2px 8px;display:inline-flex}.badge--no-ar[data-astro-cid-y2mfgyov]{background:var(--gosma)}.badge--em-andamento[data-astro-cid-y2mfgyov]{background:var(--alerta)}.badge--open-source[data-astro-cid-y2mfgyov]{background:var(--plasma)}
+@font-face{font-family:JetBrains Mono;font-style:normal;font-display:swap;font-weight:700;src:url(../_astro/jetbrains-mono-latin-700-normal.BYuf6tUa.woff2)format("woff2"),url(../_astro/jetbrains-mono-latin-700-normal.D3wTyLJW.woff)format("woff")}
+</style><link rel="stylesheet" href="../_astro/global.C_O5-LdT.css"><link rel="stylesheet" href="../_astro/BaseLayout.Dzq_F5m3.css"><script type="module" src="../_astro/page.Bx2KSkeL.js"></script><style>[data-astro-transition-scope="astro-eqxexq5x-1"] { view-transition-name: projeto-capa-projeto-exemplo-1; }@layer astro { ::view-transition-old(projeto-capa-projeto-exemplo-1) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }::view-transition-new(projeto-capa-projeto-exemplo-1) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back]::view-transition-old(projeto-capa-projeto-exemplo-1) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back]::view-transition-new(projeto-capa-projeto-exemplo-1) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; } }[data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-eqxexq5x-1"],
+			[data-astro-transition-fallback="old"][data-astro-transition-scope="astro-eqxexq5x-1"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-eqxexq5x-1"],
+			[data-astro-transition-fallback="new"][data-astro-transition-scope="astro-eqxexq5x-1"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back][data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-eqxexq5x-1"],
+			[data-astro-transition=back][data-astro-transition-fallback="old"][data-astro-transition-scope="astro-eqxexq5x-1"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back][data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-eqxexq5x-1"],
+			[data-astro-transition=back][data-astro-transition-fallback="new"][data-astro-transition-scope="astro-eqxexq5x-1"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }</style><style>[data-astro-transition-scope="astro-tbm2r63t-2"] { view-transition-name: projeto-titulo-projeto-exemplo-1; }@layer astro { ::view-transition-old(projeto-titulo-projeto-exemplo-1) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }::view-transition-new(projeto-titulo-projeto-exemplo-1) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back]::view-transition-old(projeto-titulo-projeto-exemplo-1) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back]::view-transition-new(projeto-titulo-projeto-exemplo-1) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; } }[data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-tbm2r63t-2"],
+			[data-astro-transition-fallback="old"][data-astro-transition-scope="astro-tbm2r63t-2"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-tbm2r63t-2"],
+			[data-astro-transition-fallback="new"][data-astro-transition-scope="astro-tbm2r63t-2"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back][data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-tbm2r63t-2"],
+			[data-astro-transition=back][data-astro-transition-fallback="old"][data-astro-transition-scope="astro-tbm2r63t-2"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back][data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-tbm2r63t-2"],
+			[data-astro-transition=back][data-astro-transition-fallback="new"][data-astro-transition-scope="astro-tbm2r63t-2"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }</style><style>[data-astro-transition-scope="astro-eqxexq5x-3"] { view-transition-name: projeto-capa-projeto-exemplo-2; }@layer astro { ::view-transition-old(projeto-capa-projeto-exemplo-2) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }::view-transition-new(projeto-capa-projeto-exemplo-2) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back]::view-transition-old(projeto-capa-projeto-exemplo-2) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back]::view-transition-new(projeto-capa-projeto-exemplo-2) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; } }[data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-eqxexq5x-3"],
+			[data-astro-transition-fallback="old"][data-astro-transition-scope="astro-eqxexq5x-3"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-eqxexq5x-3"],
+			[data-astro-transition-fallback="new"][data-astro-transition-scope="astro-eqxexq5x-3"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back][data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-eqxexq5x-3"],
+			[data-astro-transition=back][data-astro-transition-fallback="old"][data-astro-transition-scope="astro-eqxexq5x-3"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back][data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-eqxexq5x-3"],
+			[data-astro-transition=back][data-astro-transition-fallback="new"][data-astro-transition-scope="astro-eqxexq5x-3"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }</style><style>[data-astro-transition-scope="astro-tbm2r63t-4"] { view-transition-name: projeto-titulo-projeto-exemplo-2; }@layer astro { ::view-transition-old(projeto-titulo-projeto-exemplo-2) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }::view-transition-new(projeto-titulo-projeto-exemplo-2) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back]::view-transition-old(projeto-titulo-projeto-exemplo-2) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back]::view-transition-new(projeto-titulo-projeto-exemplo-2) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; } }[data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-tbm2r63t-4"],
+			[data-astro-transition-fallback="old"][data-astro-transition-scope="astro-tbm2r63t-4"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-tbm2r63t-4"],
+			[data-astro-transition-fallback="new"][data-astro-transition-scope="astro-tbm2r63t-4"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back][data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-tbm2r63t-4"],
+			[data-astro-transition=back][data-astro-transition-fallback="old"][data-astro-transition-scope="astro-tbm2r63t-4"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back][data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-tbm2r63t-4"],
+			[data-astro-transition=back][data-astro-transition-fallback="new"][data-astro-transition-scope="astro-tbm2r63t-4"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }</style><style>[data-astro-transition-scope="astro-eqxexq5x-5"] { view-transition-name: projeto-capa-projeto-exemplo-3; }@layer astro { ::view-transition-old(projeto-capa-projeto-exemplo-3) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }::view-transition-new(projeto-capa-projeto-exemplo-3) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back]::view-transition-old(projeto-capa-projeto-exemplo-3) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back]::view-transition-new(projeto-capa-projeto-exemplo-3) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; } }[data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-eqxexq5x-5"],
+			[data-astro-transition-fallback="old"][data-astro-transition-scope="astro-eqxexq5x-5"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-eqxexq5x-5"],
+			[data-astro-transition-fallback="new"][data-astro-transition-scope="astro-eqxexq5x-5"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back][data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-eqxexq5x-5"],
+			[data-astro-transition=back][data-astro-transition-fallback="old"][data-astro-transition-scope="astro-eqxexq5x-5"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back][data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-eqxexq5x-5"],
+			[data-astro-transition=back][data-astro-transition-fallback="new"][data-astro-transition-scope="astro-eqxexq5x-5"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }</style><style>[data-astro-transition-scope="astro-tbm2r63t-6"] { view-transition-name: projeto-titulo-projeto-exemplo-3; }@layer astro { ::view-transition-old(projeto-titulo-projeto-exemplo-3) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }::view-transition-new(projeto-titulo-projeto-exemplo-3) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back]::view-transition-old(projeto-titulo-projeto-exemplo-3) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back]::view-transition-new(projeto-titulo-projeto-exemplo-3) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; } }[data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-tbm2r63t-6"],
+			[data-astro-transition-fallback="old"][data-astro-transition-scope="astro-tbm2r63t-6"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-tbm2r63t-6"],
+			[data-astro-transition-fallback="new"][data-astro-transition-scope="astro-tbm2r63t-6"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back][data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-tbm2r63t-6"],
+			[data-astro-transition=back][data-astro-transition-fallback="old"][data-astro-transition-scope="astro-tbm2r63t-6"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back][data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-tbm2r63t-6"],
+			[data-astro-transition=back][data-astro-transition-fallback="new"][data-astro-transition-scope="astro-tbm2r63t-6"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }</style><style>[data-astro-transition-scope="astro-ka423tzn-7"] { view-transition-name: artigo-titulo-artigo-exemplo-1; }@layer astro { ::view-transition-old(artigo-titulo-artigo-exemplo-1) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }::view-transition-new(artigo-titulo-artigo-exemplo-1) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back]::view-transition-old(artigo-titulo-artigo-exemplo-1) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back]::view-transition-new(artigo-titulo-artigo-exemplo-1) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; } }[data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-ka423tzn-7"],
+			[data-astro-transition-fallback="old"][data-astro-transition-scope="astro-ka423tzn-7"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-ka423tzn-7"],
+			[data-astro-transition-fallback="new"][data-astro-transition-scope="astro-ka423tzn-7"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back][data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-ka423tzn-7"],
+			[data-astro-transition=back][data-astro-transition-fallback="old"][data-astro-transition-scope="astro-ka423tzn-7"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back][data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-ka423tzn-7"],
+			[data-astro-transition=back][data-astro-transition-fallback="new"][data-astro-transition-scope="astro-ka423tzn-7"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }</style><style>[data-astro-transition-scope="astro-ka423tzn-8"] { view-transition-name: artigo-titulo-artigo-exemplo-2; }@layer astro { ::view-transition-old(artigo-titulo-artigo-exemplo-2) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }::view-transition-new(artigo-titulo-artigo-exemplo-2) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back]::view-transition-old(artigo-titulo-artigo-exemplo-2) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back]::view-transition-new(artigo-titulo-artigo-exemplo-2) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; } }[data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-ka423tzn-8"],
+			[data-astro-transition-fallback="old"][data-astro-transition-scope="astro-ka423tzn-8"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-ka423tzn-8"],
+			[data-astro-transition-fallback="new"][data-astro-transition-scope="astro-ka423tzn-8"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back][data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-ka423tzn-8"],
+			[data-astro-transition=back][data-astro-transition-fallback="old"][data-astro-transition-scope="astro-ka423tzn-8"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back][data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-ka423tzn-8"],
+			[data-astro-transition=back][data-astro-transition-fallback="new"][data-astro-transition-scope="astro-ka423tzn-8"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }</style><style>[data-astro-transition-scope="astro-ka423tzn-9"] { view-transition-name: artigo-titulo-artigo-exemplo-3; }@layer astro { ::view-transition-old(artigo-titulo-artigo-exemplo-3) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }::view-transition-new(artigo-titulo-artigo-exemplo-3) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back]::view-transition-old(artigo-titulo-artigo-exemplo-3) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back]::view-transition-new(artigo-titulo-artigo-exemplo-3) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; } }[data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-ka423tzn-9"],
+			[data-astro-transition-fallback="old"][data-astro-transition-scope="astro-ka423tzn-9"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-ka423tzn-9"],
+			[data-astro-transition-fallback="new"][data-astro-transition-scope="astro-ka423tzn-9"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back][data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-ka423tzn-9"],
+			[data-astro-transition=back][data-astro-transition-fallback="old"][data-astro-transition-scope="astro-ka423tzn-9"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back][data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-ka423tzn-9"],
+			[data-astro-transition=back][data-astro-transition-fallback="new"][data-astro-transition-scope="astro-ka423tzn-9"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }</style></head><body data-astro-cid-z4jru4n3><a href="#conteudo" class="skip-link" data-astro-cid-z4jru4n3>Pular para o conteúdo</a><header class="header" data-astro-cid-nen7h5rs><div class="container header__bar" data-astro-cid-nen7h5rs><a href="../" class="logo" aria-label="MattCarneiiro, página inicial" data-astro-cid-nen7h5rs>MattCarneiiro<span class="logo__dot" aria-hidden="true" data-astro-cid-nen7h5rs></span></a><nav class="nav" aria-label="Principal" data-astro-cid-nen7h5rs><ul role="list" class="nav__list" data-astro-cid-nen7h5rs><li data-astro-cid-nen7h5rs><a href="#" class="nav__link" data-astro-cid-nen7h5rs>Projetos</a></li><li data-astro-cid-nen7h5rs><a href="#" class="nav__link" data-astro-cid-nen7h5rs>Artigos</a></li><li data-astro-cid-nen7h5rs><a href="#" class="nav__link" data-astro-cid-nen7h5rs>Sobre</a></li><li data-astro-cid-nen7h5rs><a href="../#contato" class="btn btn--primary nav__cta" data-bubbles data-astro-cid-nen7h5rs>Contato</a></li><li class="nav__tools" data-astro-cid-nen7h5rs><div class="lang-switch" role="group" aria-label="Idioma" data-astro-cid-lemdd452><a href="../" class="lang-switch__option label" lang="pt-BR" hreflang="pt-BR" aria-current="true" data-lang-link="pt" data-astro-cid-lemdd452><span aria-hidden="true" data-astro-cid-lemdd452>PT</span><span class="visually-hidden" data-astro-cid-lemdd452>Português</span></a><a href="#" class="lang-switch__option label" lang="en" hreflang="en" data-lang-link="en" data-astro-cid-lemdd452><span aria-hidden="true" data-astro-cid-lemdd452>EN</span><span class="visually-hidden" data-astro-cid-lemdd452>English</span></a></div><script type="module">document.addEventListener(`click`,e=>{let t=e.target?.closest(`[data-lang-link]`);if(t)try{localStorage.setItem(`lang`,t.dataset.langLink??`pt`)}catch{}});</script><button type="button" class="theme-toggle" data-theme-toggle aria-label="Alternar para o tema claro" data-label-light="Alternar para o tema claro" data-label-dark="Alternar para o tema escuro" data-astro-cid-l6lhmie6><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="theme-toggle__moon" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="theme-toggle__sun" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button><script type="module">function e(){let e=document.documentElement.dataset.theme===`light`;document.querySelectorAll(`[data-theme-toggle]`).forEach(t=>{t.setAttribute(`aria-label`,(e?t.dataset.labelDark:t.dataset.labelLight)??``)})}document.addEventListener(`click`,t=>{if(!t.target?.closest(`[data-theme-toggle]`))return;let n=document.documentElement.dataset.theme===`light`?`dark`:`light`;document.documentElement.dataset.theme=n;try{localStorage.setItem(`theme`,n)}catch{}e()}),document.addEventListener(`astro:page-load`,e);</script></li></ul></nav><button type="button" class="menu-button" aria-expanded="false" aria-controls="menu-mobile" aria-label="Abrir menu" data-label-open="Abrir menu" data-label-close="Fechar menu" data-menu-button data-astro-cid-nen7h5rs><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="menu-button__open" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="menu-button__close" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div id="menu-mobile" class="menu grid-bg" hidden data-menu data-astro-cid-nen7h5rs><nav class="container menu__inner" aria-label="Principal (mobile)" data-astro-cid-nen7h5rs><ul role="list" class="menu__list" data-astro-cid-nen7h5rs><li data-astro-cid-nen7h5rs><a href="#" class="menu__link" data-astro-cid-nen7h5rs>Projetos</a></li><li data-astro-cid-nen7h5rs><a href="#" class="menu__link" data-astro-cid-nen7h5rs>Artigos</a></li><li data-astro-cid-nen7h5rs><a href="#" class="menu__link" data-astro-cid-nen7h5rs>Sobre</a></li></ul><div class="menu__footer" data-astro-cid-nen7h5rs><a href="../#contato" class="btn btn--primary" data-bubbles data-astro-cid-nen7h5rs>Contato</a><div class="lang-switch" role="group" aria-label="Idioma" data-astro-cid-lemdd452><a href="../" class="lang-switch__option label" lang="pt-BR" hreflang="pt-BR" aria-current="true" data-lang-link="pt" data-astro-cid-lemdd452><span aria-hidden="true" data-astro-cid-lemdd452>PT</span><span class="visually-hidden" data-astro-cid-lemdd452>Português</span></a><a href="#" class="lang-switch__option label" lang="en" hreflang="en" data-lang-link="en" data-astro-cid-lemdd452><span aria-hidden="true" data-astro-cid-lemdd452>EN</span><span class="visually-hidden" data-astro-cid-lemdd452>English</span></a></div><button type="button" class="theme-toggle" data-theme-toggle aria-label="Alternar para o tema claro" data-label-light="Alternar para o tema claro" data-label-dark="Alternar para o tema escuro" data-astro-cid-l6lhmie6><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="theme-toggle__moon" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="theme-toggle__sun" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button></div></nav></div></header><script type="module">var e=null;function t(){return{button:document.querySelector(`[data-menu-button]`),menu:document.querySelector(`[data-menu]`)}}function n(n){let{button:r,menu:i}=t();r&&i&&(i.hidden=!n,r.setAttribute(`aria-expanded`,String(n)),r.setAttribute(`aria-label`,(n?r.dataset.labelClose:r.dataset.labelOpen)??``),document.documentElement.classList.toggle(`menu-open`,n),document.dispatchEvent(new CustomEvent(n?`lab:scroll-lock`:`lab:scroll-unlock`)),n?(e=document.activeElement,i.querySelector(`a`)?.focus()):(e??r).focus())}function r(){return t().button?.getAttribute(`aria-expanded`)===`true`}document.addEventListener(`click`,e=>{let t=e.target;t&&(t.closest(`[data-menu-button]`)?n(!r()):r()&&t.closest(`[data-menu] a`)&&n(!1))}),document.addEventListener(`keydown`,e=>{if(!r())return;if(e.key===`Escape`){n(!1);return}if(e.key!==`Tab`)return;let{button:i,menu:a}=t();if(!i||!a)return;let o=[i,...a.querySelectorAll(`a, button`)],s=o[0],c=o[o.length-1];e.shiftKey&&document.activeElement===s?(e.preventDefault(),c?.focus()):!e.shiftKey&&document.activeElement===c&&(e.preventDefault(),s?.focus())}),document.addEventListener(`astro:before-swap`,()=>{document.documentElement.classList.remove(`menu-open`),document.dispatchEvent(new CustomEvent(`lab:scroll-unlock`))}),matchMedia(`(min-width: 768px)`).addEventListener(`change`,e=>{e.matches&&r()&&n(!1)});</script><main id="conteudo" tabindex="-1" data-astro-cid-z4jru4n3><section class="hero grid-bg" data-hero aria-labelledby="hero-title" data-astro-cid-ge2uvauf><div class="container hero__inner" data-astro-cid-ge2uvauf><div class="hero__text" data-astro-cid-ge2uvauf><p class="hero__eyebrow label" data-hero-after data-astro-cid-ge2uvauf><span class="hero__dot" aria-hidden="true" data-astro-cid-ge2uvauf></span>Desenvolvedor · Projetos com IA</p><h1 id="hero-title" class="t-display hero__title" data-astro-cid-ge2uvauf><span class="hero__word" data-hero-word data-astro-cid-ge2uvauf>Construo</span> <span class="hero__word" data-hero-word data-astro-cid-ge2uvauf>projetos</span> <span class="hero__word" data-hero-word data-astro-cid-ge2uvauf>com</span> <span class="hero__word hero__mark" data-hero-word data-astro-cid-ge2uvauf>IA</span> <span class="hero__word" data-hero-word data-astro-cid-ge2uvauf>e</span> <span class="hero__word" data-hero-word data-astro-cid-ge2uvauf>escrevo</span> <span class="hero__word" data-hero-word data-astro-cid-ge2uvauf>sobre</span> <span class="hero__word" data-hero-word data-astro-cid-ge2uvauf>o</span> <span class="hero__word" data-hero-word data-astro-cid-ge2uvauf>que</span> <span class="hero__word" data-hero-word data-astro-cid-ge2uvauf>aprendo.</span></h1><p class="hero__sub" data-hero-after data-astro-cid-ge2uvauf>Sou dev [minha área]. Aqui você encontra meus projetos e artigos sobre como uso IA no desenvolvimento: o que funcionou, o que não funcionou e por quê.</p><div class="hero__actions" data-hero-after data-astro-cid-ge2uvauf><a href="#" class="btn btn--primary" data-bubbles data-astro-cid-ge2uvauf>Ver projetos <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a href="#" class="btn btn--outline" data-astro-cid-ge2uvauf>Ler artigos</a></div></div><div class="hero__art" data-astro-cid-ge2uvauf><svg class="flask" viewBox="0 -110 240 400" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" data-astro-cid-w4vq3bwt><defs data-astro-cid-w4vq3bwt><clipPath id="flask-hero-inside" data-astro-cid-w4vq3bwt><path d="M100 40 V122 L30 246 C21 262 31 280 50 280 H190 C209 280 219 262 210 246 L140 122 V40 Z" data-astro-cid-w4vq3bwt></path></clipPath><mask id="flask-hero-holes" data-astro-cid-w4vq3bwt><rect x="-50" y="-150" width="500" height="600" fill="white" data-astro-cid-w4vq3bwt></rect><circle cx="80" cy="222" r="11" fill="black" data-astro-cid-w4vq3bwt></circle><circle cx="150" cy="240" r="7" fill="black" data-astro-cid-w4vq3bwt></circle><circle cx="118" cy="196" r="6" fill="black" data-astro-cid-w4vq3bwt></circle><circle cx="172" cy="210" r="9" fill="black" data-astro-cid-w4vq3bwt></circle><circle cx="104" cy="256" r="5" fill="black" data-astro-cid-w4vq3bwt></circle></mask></defs><g data-astro-cid-w4vq3bwt><g class="flask__bubbles" data-astro-cid-w4vq3bwt><circle class="flask__bubble flask__stroke-thin" cx="112" cy="20" r="9" style="animation-delay:0s;animation-duration:2.6s" data-astro-cid-w4vq3bwt></circle><circle class="flask__bubble flask__stroke-thin" cx="128" cy="20" r="6" style="animation-delay:0.8s;animation-duration:2.2s" data-astro-cid-w4vq3bwt></circle><circle class="flask__bubble flask__stroke-thin" cx="118" cy="20" r="12" style="animation-delay:1.5s;animation-duration:3s" data-astro-cid-w4vq3bwt></circle><circle class="flask__bubble flask__stroke-thin" cx="132" cy="20" r="7" style="animation-delay:2.2s;animation-duration:2.4s" data-astro-cid-w4vq3bwt></circle><circle class="flask__bubble flask__stroke-thin" cx="106" cy="20" r="5" style="animation-delay:2.9s;animation-duration:2.1s" data-astro-cid-w4vq3bwt></circle></g><g clip-path="url(#flask-hero-inside)" data-astro-cid-w4vq3bwt><path class="flask__liquid" mask="url(#flask-hero-holes)" d="M0 176 Q20 164 40 176 T80 176 T120 176 T160 176 T200 176 T240 176 V300 H0 Z" data-astro-cid-w4vq3bwt></path><path class="flask__wave flask__stroke" d="M0 176 Q20 164 40 176 T80 176 T120 176 T160 176 T200 176 T240 176" data-astro-cid-w4vq3bwt></path></g><path class="flask__glass flask__stroke" d="M100 40 V122 L30 246 C21 262 31 280 50 280 H190 C209 280 219 262 210 246 L140 122 V40 Z" data-astro-cid-w4vq3bwt></path><path class="flask__shine" d="M118 60 V118" data-astro-cid-w4vq3bwt></path><rect class="flask__glass flask__stroke" x="88" y="28" width="64" height="18" rx="6" data-astro-cid-w4vq3bwt></rect></g></svg></div></div></section><div class="hazard-tape" aria-hidden="true" data-astro-cid-mv7ikuqg></div><section class="section" aria-labelledby="projetos-titulo" data-astro-cid-6voplrxj><div class="container" data-astro-cid-6voplrxj><header class="section-heading" data-reveal data-astro-cid-ypavld2q><div class="section-heading__text" data-astro-cid-ypavld2q><p class="label section-heading__label" data-astro-cid-ypavld2q>01 · Portfólio</p><h2 id="projetos-titulo" data-astro-cid-ypavld2q="true" class="t-h2">Projetos</h2></div><a href="#" class="link-arrow section-heading__link" data-astro-cid-ypavld2q>Ver todos →</a></header><ul role="list" class="project-grid" data-astro-cid-6c4lwb7l><li data-reveal data-astro-cid-6c4lwb7l><article class="card card--interactive project-card" data-astro-cid-y2vllrex><div data-astro-transition-scope="astro-eqxexq5x-1" class="project-card__media" data-astro-cid-y2vllrex><div class="placeholder" aria-hidden="true" data-astro-cid-ogcmxce2></div></div><div class="project-card__body" data-astro-cid-y2vllrex><div class="project-card__meta" data-astro-cid-y2vllrex><span class="label t-muted" data-astro-cid-y2vllrex>[Categoria]</span><span class="badge label badge--no-ar" data-astro-cid-y2mfgyov>No ar</span></div><h3 class="t-h3 project-card__title" data-astro-cid-y2vllrex="true"><a data-astro-transition-scope="astro-tbm2r63t-2" href="#" data-astro-cid-y2vllrex>[Nome do projeto 1]</a></h3><p class="project-card__desc t-muted" data-astro-cid-y2vllrex>[Descrição curta do projeto em até duas linhas: o que ele faz e para quem.]</p><ul class="chip-list" aria-label="Stack" data-astro-cid-y2vllrex><li class="chip" data-astro-cid-y2vllrex>[Tecnologia]</li><li class="chip" data-astro-cid-y2vllrex>[Tecnologia]</li><li class="chip" data-astro-cid-y2vllrex>[Tecnologia]</li></ul><div class="project-card__links" data-astro-cid-y2vllrex><a href="https://example.com" class="link-arrow" target="_blank" rel="noopener noreferrer" data-astro-cid-y2vllrex>Demo <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9"/></svg><span class="visually-hidden" data-astro-cid-y2vllrex>(abre em nova aba)</span></a><a href="https://github.com/" class="link-arrow" target="_blank" rel="noopener noreferrer" data-astro-cid-y2vllrex>Código<span class="visually-hidden" data-astro-cid-y2vllrex>(abre em nova aba)</span></a></div></div></article></li><li data-reveal data-astro-cid-6c4lwb7l><article class="card card--interactive project-card" data-astro-cid-y2vllrex><div data-astro-transition-scope="astro-eqxexq5x-3" class="project-card__media" data-astro-cid-y2vllrex><div class="placeholder" aria-hidden="true" data-astro-cid-ogcmxce2></div></div><div class="project-card__body" data-astro-cid-y2vllrex><div class="project-card__meta" data-astro-cid-y2vllrex><span class="label t-muted" data-astro-cid-y2vllrex>[Categoria]</span><span class="badge label badge--em-andamento" data-astro-cid-y2mfgyov>Em andamento</span></div><h3 class="t-h3 project-card__title" data-astro-cid-y2vllrex="true"><a data-astro-transition-scope="astro-tbm2r63t-4" href="#" data-astro-cid-y2vllrex>[Nome do projeto 2]</a></h3><p class="project-card__desc t-muted" data-astro-cid-y2vllrex>[Descrição curta do projeto em até duas linhas: o que ele faz e para quem.]</p><ul class="chip-list" aria-label="Stack" data-astro-cid-y2vllrex><li class="chip" data-astro-cid-y2vllrex>[Tecnologia]</li><li class="chip" data-astro-cid-y2vllrex>[Tecnologia]</li></ul><div class="project-card__links" data-astro-cid-y2vllrex><a href="https://github.com/" class="link-arrow" target="_blank" rel="noopener noreferrer" data-astro-cid-y2vllrex>Código<span class="visually-hidden" data-astro-cid-y2vllrex>(abre em nova aba)</span></a></div></div></article></li><li data-reveal data-astro-cid-6c4lwb7l><article class="card card--interactive project-card" data-astro-cid-y2vllrex><div data-astro-transition-scope="astro-eqxexq5x-5" class="project-card__media" data-astro-cid-y2vllrex><div class="placeholder" aria-hidden="true" data-astro-cid-ogcmxce2></div></div><div class="project-card__body" data-astro-cid-y2vllrex><div class="project-card__meta" data-astro-cid-y2vllrex><span class="label t-muted" data-astro-cid-y2vllrex>[Categoria]</span><span class="badge label badge--open-source" data-astro-cid-y2mfgyov>Open source</span></div><h3 class="t-h3 project-card__title" data-astro-cid-y2vllrex="true"><a data-astro-transition-scope="astro-tbm2r63t-6" href="#" data-astro-cid-y2vllrex>[Nome do projeto 3]</a></h3><p class="project-card__desc t-muted" data-astro-cid-y2vllrex>[Descrição curta do projeto em até duas linhas: o que ele faz e para quem.]</p><ul class="chip-list" aria-label="Stack" data-astro-cid-y2vllrex><li class="chip" data-astro-cid-y2vllrex>[Tecnologia]</li><li class="chip" data-astro-cid-y2vllrex>[Tecnologia]</li><li class="chip" data-astro-cid-y2vllrex>[Tecnologia]</li><li class="chip" data-astro-cid-y2vllrex>[Tecnologia]</li></ul><div class="project-card__links" data-astro-cid-y2vllrex><a href="https://example.com" class="link-arrow" target="_blank" rel="noopener noreferrer" data-astro-cid-y2vllrex>Demo <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9"/></svg><span class="visually-hidden" data-astro-cid-y2vllrex>(abre em nova aba)</span></a><a href="https://github.com/" class="link-arrow" target="_blank" rel="noopener noreferrer" data-astro-cid-y2vllrex>Código<span class="visually-hidden" data-astro-cid-y2vllrex>(abre em nova aba)</span></a></div></div></article></li></ul></div></section><section class="section" aria-labelledby="artigos-titulo" data-astro-cid-6voplrxj><div class="container" data-astro-cid-6voplrxj><header class="section-heading" data-reveal data-astro-cid-ypavld2q><div class="section-heading__text" data-astro-cid-ypavld2q><p class="label section-heading__label" data-astro-cid-ypavld2q>02 · Artigos</p><h2 id="artigos-titulo" data-astro-cid-ypavld2q="true" class="t-h2">Artigos</h2><p class="section-heading__sub t-muted" data-astro-cid-ypavld2q>O que tenho aprendido usando IA no dia a dia: testes, comparações, erros e o que eu faria diferente.</p></div></header><ul role="list" class="article-list" data-article-list data-astro-cid-euwjqsyb><li class="article-row" data-reveal data-tags="[&quot;[tag-1]&quot;]" data-astro-cid-xiqpnpgl><time class="article-row__date label t-muted" datetime="2026-11-20" data-astro-cid-xiqpnpgl>20 nov 2026</time><h3 class="article-row__title" data-astro-cid-xiqpnpgl="true"><a data-astro-transition-scope="astro-ka423tzn-7" href="#" data-astro-cid-xiqpnpgl>[Título do artigo 1]</a></h3><div class="article-row__meta" data-astro-cid-xiqpnpgl><span class="tag label" data-astro-cid-7t72llso="true">[tag-1]</span><span class="t-small t-muted" data-astro-cid-xiqpnpgl>1 min de leitura</span></div></li><li class="article-row" data-reveal data-tags="[&quot;[tag-2]&quot;]" data-astro-cid-xiqpnpgl><time class="article-row__date label t-muted" datetime="2026-11-05" data-astro-cid-xiqpnpgl>5 nov 2026</time><h3 class="article-row__title" data-astro-cid-xiqpnpgl="true"><a data-astro-transition-scope="astro-ka423tzn-8" href="#" data-astro-cid-xiqpnpgl>[Título do artigo 2]</a></h3><div class="article-row__meta" data-astro-cid-xiqpnpgl><span class="tag label" data-astro-cid-7t72llso="true">[tag-2]</span><span class="t-small t-muted" data-astro-cid-xiqpnpgl>1 min de leitura</span></div></li><li class="article-row" data-reveal data-tags="[&quot;[tag-1]&quot;,&quot;[tag-2]&quot;]" data-astro-cid-xiqpnpgl><time class="article-row__date label t-muted" datetime="2026-10-15" data-astro-cid-xiqpnpgl>15 out 2026</time><h3 class="article-row__title" data-astro-cid-xiqpnpgl="true"><a data-astro-transition-scope="astro-ka423tzn-9" href="#" data-astro-cid-xiqpnpgl>[Título do artigo 3]</a></h3><div class="article-row__meta" data-astro-cid-xiqpnpgl><span class="tag label" data-astro-cid-7t72llso="true">[tag-1]</span><span class="t-small t-muted" data-astro-cid-xiqpnpgl>1 min de leitura</span></div></li></ul><p class="more" data-reveal data-astro-cid-6voplrxj><a href="#" class="link-arrow" data-astro-cid-6voplrxj>Ver todos os artigos →</a></p></div></section><section class="section" aria-label="Sobre" data-astro-cid-6voplrxj><div class="container" data-astro-cid-6voplrxj><div class="about-card" data-reveal data-astro-cid-erwqas5q><div class="photo" style="--photo-size:240px" data-astro-cid-xjdomtpr><div class="placeholder" aria-hidden="true" data-astro-cid-ogcmxce2><span class="placeholder__text" data-astro-cid-ogcmxce2>MC</span></div></div><div class="about-card__text" data-astro-cid-erwqas5q><p class="label about-card__label" data-astro-cid-erwqas5q>03 · Sobre</p><h2 data-astro-cid-erwqas5q="true" class="t-h2">Oi, eu sou o Matt.</h2><p class="about-card__bio" data-astro-cid-erwqas5q>[Bio curta: 2 ou 3 frases sobre quem você é, o que faz e o que te interessa em IA.]</p><ul class="chip-list" aria-label="Tecnologias" data-astro-cid-erwqas5q><li class="chip" data-astro-cid-erwqas5q>[Tecnologia 1]</li><li class="chip" data-astro-cid-erwqas5q>[Tecnologia 2]</li><li class="chip" data-astro-cid-erwqas5q>[Tecnologia 3]</li><li class="chip" data-astro-cid-erwqas5q>[Tecnologia 4]</li><li class="chip" data-astro-cid-erwqas5q>[Tecnologia 5]</li></ul><a href="#" class="btn btn--outline about-card__cv" download data-astro-cid-erwqas5q>Currículo (PDF) <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg></a></div></div></div></section><section id="contato" class="section contact" aria-labelledby="contato-titulo" data-astro-cid-he3spzz3><div class="container contact__inner" data-reveal data-astro-cid-he3spzz3><h2 id="contato-titulo" class="t-h1" data-astro-cid-he3spzz3>Vamos conversar?</h2><p class="contact__sub t-muted" data-astro-cid-he3spzz3>Vaga, freela ou só trocar ideia sobre IA. Respondo todo mundo.</p><a href="mailto:[seu-email@exemplo.com]" class="btn btn--primary btn--lg contact__mail" data-bubbles data-astro-cid-he3spzz3><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span class="contact__email" data-astro-cid-he3spzz3>[seu-email@exemplo.com]</span></a><ul role="list" class="contact__links" data-astro-cid-he3spzz3><li data-astro-cid-he3spzz3><a href="https://github.com/[seu-usuario]" class="link-arrow" target="_blank" rel="noopener noreferrer me" data-astro-cid-he3spzz3><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg>GitHub<span class="visually-hidden" data-astro-cid-he3spzz3>(abre em nova aba)</span></a></li><li data-astro-cid-he3spzz3><a href="https://www.linkedin.com/in/[seu-usuario]" class="link-arrow" target="_blank" rel="noopener noreferrer me" data-astro-cid-he3spzz3><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 11v5M8 8v.01M12 16v-5M16 16v-3a2 2 0 1 0-4 0"/></svg>LinkedIn<span class="visually-hidden" data-astro-cid-he3spzz3>(abre em nova aba)</span></a></li><li data-astro-cid-he3spzz3><a href="https://x.com/[seu-usuario]" class="link-arrow" target="_blank" rel="noopener noreferrer me" data-astro-cid-he3spzz3><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 4 11.73 16H20L8.27 4Z"/><path d="m4 20 6.77-6.77M13.23 10.77 20 4"/></svg>X<span class="visually-hidden" data-astro-cid-he3spzz3>(abre em nova aba)</span></a></li></ul></div></section></main><footer class="footer" data-astro-cid-jo6i4kqk><div class="container footer__inner" data-astro-cid-jo6i4kqk><p data-astro-cid-jo6i4kqk>© 2026 MattCarneiiro</p><p data-astro-cid-jo6i4kqk>Feito com Astro</p></div></footer><script type="module" src="../_astro/BaseLayout.astro_astro_type_script_index_0_lang.esAtbwHM.js"></script></body></html>

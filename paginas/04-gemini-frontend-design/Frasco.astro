@@ -1,0 +1,197 @@
+---
+/**
+ * Vidraria de laboratório em SVG, uma forma por projeto (Erlenmeyer, balão e béquer).
+ * O líquido tem a cor do status do projeto e sobe quando a linha entra na tela.
+ * No hover/foco da linha, bolhas sobem do gargalo.
+ */
+interface Props {
+  /** Qual vidraria desenhar (cicla entre 0, 1 e 2). */
+  forma: number;
+  uid: string;
+}
+
+const { forma, uid } = Astro.props;
+
+const formas = [
+  {
+    // Erlenmeyer
+    corpo: 'M140 30 V112 L66 238 C56 256 66 274 86 274 H234 C254 274 264 256 254 238 L180 112 V30 Z',
+    contorno: 'M140 30 V112 L66 238 C56 256 66 274 86 274 H234 C254 274 264 256 254 238 L180 112 V30 Z',
+    boca: { x: 128, y: 18, w: 64, h: 18 },
+    nivel: 176,
+    brilho: 'M156 52 V104',
+    bolhasX: [150, 166, 158],
+    furos: [
+      { cx: 116, cy: 232, r: 11 },
+      { cx: 190, cy: 248, r: 7 },
+      { cx: 160, cy: 206, r: 6 },
+      { cx: 216, cy: 222, r: 9 },
+    ],
+    marcas: '',
+  },
+  {
+    // Balão de fundo redondo
+    corpo: 'M145 26 V112 A84 84 0 1 0 175 112 V26 Z',
+    contorno: 'M145 26 V112 A84 84 0 1 0 175 112 V26 Z',
+    boca: { x: 133, y: 14, w: 54, h: 16 },
+    nivel: 182,
+    brilho: 'M112 170 A56 56 0 0 1 140 132',
+    bolhasX: [154, 166, 160],
+    furos: [
+      { cx: 130, cy: 236, r: 10 },
+      { cx: 196, cy: 222, r: 8 },
+      { cx: 168, cy: 258, r: 6 },
+      { cx: 150, cy: 204, r: 5 },
+    ],
+    marcas: '',
+  },
+  {
+    // Béquer com bico e graduação
+    corpo: 'M92 34 C100 38 104 46 104 56 V250 C104 264 112 272 126 272 H214 C228 272 236 264 236 250 V34 Z',
+    contorno: 'M92 34 C100 38 104 46 104 56 V250 C104 264 112 272 126 272 H214 C228 272 236 264 236 250 V34',
+    boca: null,
+    nivel: 138,
+    brilho: 'M216 70 V122',
+    bolhasX: [150, 186, 168],
+    furos: [
+      { cx: 140, cy: 226, r: 10 },
+      { cx: 200, cy: 196, r: 8 },
+      { cx: 176, cy: 246, r: 6 },
+      { cx: 128, cy: 172, r: 5 },
+    ],
+    marcas: 'M104 110 H126 M104 150 H118 M104 190 H126 M104 230 H118',
+  },
+] as const;
+
+const f = formas[((forma % formas.length) + formas.length) % formas.length]!;
+const y = f.nivel;
+const onda = `M-40 ${y} Q-20 ${y - 12} 0 ${y} T40 ${y} T80 ${y} T120 ${y} T160 ${y} T200 ${y} T240 ${y} T280 ${y} T320 ${y} T360 ${y}`;
+---
+
+<svg class="frasco" viewBox="0 0 320 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <defs>
+    <clipPath id={`${uid}-dentro`}>
+      <path d={f.corpo}></path>
+    </clipPath>
+    <mask id={`${uid}-furos`}>
+      <rect x="-60" y="-40" width="440" height="400" fill="white"></rect>
+      {f.furos.map((b) => <circle cx={b.cx} cy={b.cy} r={b.r} fill="black" />)}
+    </mask>
+  </defs>
+
+  <path class="frasco__bancada" d="M36 288 H284"></path>
+
+  <g class="frasco__bolhas">
+    {f.bolhasX.map((x, i) => <circle class="frasco__bolha" cx={x} cy="40" r={[8, 5, 10][i]} style={`--i:${i}`} />)}
+  </g>
+
+  <path class="frasco__fundo" d={f.corpo}></path>
+
+  <g clip-path={`url(#${uid}-dentro)`}>
+    <g class="frasco__liquido">
+      <g class="frasco__onda">
+        <path class="frasco__cor" mask={`url(#${uid}-furos)`} d={`${onda} V320 H-40 Z`}></path>
+        <path class="frasco__traco" d={onda}></path>
+      </g>
+    </g>
+  </g>
+
+  {f.marcas && <path class="frasco__marcas" d={f.marcas} />}
+  <path class="frasco__vidro" d={f.contorno}></path>
+  <path class="frasco__brilho" d={f.brilho}></path>
+  {f.boca && <rect class="frasco__vidro" x={f.boca.x} y={f.boca.y} width={f.boca.w} height={f.boca.h} rx="6" />}
+</svg>
+
+<style>
+  .frasco {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .frasco__vidro,
+  .frasco__traco,
+  .frasco__bancada {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 6;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  .frasco__fundo {
+    fill: color-mix(in srgb, var(--surface-raised) 70%, transparent);
+  }
+
+  .frasco__cor {
+    fill: var(--liquido, var(--gosma));
+  }
+
+  .frasco__marcas {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+
+  .frasco__brilho {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 5;
+    stroke-linecap: round;
+    opacity: 0.3;
+  }
+
+  .frasco__bolha {
+    fill: var(--liquido, var(--gosma));
+    stroke: var(--ink);
+    stroke-width: 4;
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* O líquido enche quando a linha do projeto entra na tela. */
+    :global(.js) .frasco__liquido {
+      transform: translateY(170px);
+      transition: transform 1100ms var(--ease-out) 120ms;
+    }
+
+    :global(.js .is-in) .frasco__liquido {
+      transform: none;
+    }
+
+    /* Ferve só com hover/foco (nada de loop parado na tela). */
+    :global(.proj:hover) .frasco__onda,
+    :global(.proj:focus-within) .frasco__onda {
+      animation: frasco-onda 900ms linear infinite;
+    }
+
+    :global(.proj:hover) .frasco__bolha,
+    :global(.proj:focus-within) .frasco__bolha {
+      animation: frasco-bolha 1600ms var(--ease-out) infinite;
+      animation-delay: calc(var(--i) * 420ms);
+    }
+  }
+
+  @keyframes frasco-onda {
+    to {
+      transform: translateX(40px);
+    }
+  }
+
+  @keyframes frasco-bolha {
+    0% {
+      opacity: 0;
+      transform: translateY(16px) scale(0.4);
+    }
+    20% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-70px) scale(1);
+    }
+  }
+</style>

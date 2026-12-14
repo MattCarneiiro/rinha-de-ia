@@ -1,0 +1,61 @@
+---
+/**
+ * Capa provisória de projeto: um gel de eletroforese desenhado a partir do slug.
+ * Cada projeto ganha um padrão de bandas próprio e estável (mesmo slug, mesmo desenho).
+ * Só aparece quando o projeto não tem `capa`.
+ */
+interface Props {
+  semente: string;
+}
+
+const { semente } = Astro.props;
+
+// FNV-1a + mulberry32: pseudoaleatório determinístico a partir do texto.
+let h = 2166136261;
+for (const c of semente) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+let s = h >>> 0;
+const rand = () => {
+  s = (s + 0x6d2b79f5) >>> 0;
+  let t = s;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
+const W = 320;
+const H = 112;
+const lanes = 6;
+const larg = 30;
+const passo = (W - 24 - larg) / (lanes - 1);
+const destaque = 1 + Math.floor(rand() * (lanes - 1));
+
+type Banda = { x: number; y: number; h: number; o: number };
+const colunas = Array.from({ length: lanes }, (_, i) => {
+  const x = 12 + i * passo;
+  const bandas: Banda[] = [];
+  if (i === 0) {
+    // Marcador de peso molecular: várias bandas finas e regulares.
+    for (let y = 30; y < H - 10; y += 9) bandas.push({ x, y, h: 2, o: 0.5 });
+  } else {
+    const n = 2 + Math.floor(rand() * 3);
+    for (let k = 0; k < n; k++) {
+      bandas.push({ x, y: 30 + rand() * (H - 44), h: 3 + Math.round(rand() * 3), o: 0.55 + rand() * 0.45 });
+    }
+  }
+  return { x, bandas, destaque: i === destaque };
+});
+---
+
+<svg class="gel" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+  <rect class="gel__fundo" width={W} height={H}></rect>
+  {
+    colunas.map((c) => (
+      <g class:list={['gel__lane', { 'gel__lane--destaque': c.destaque, 'gel__lane--marcador': c.x === 12 }]}>
+        <rect class="gel__poco" x={c.x + 3} y="12" width={larg - 6} height="6" rx="1.5" />
+        {c.bandas.map((b) => (
+          <rect class="gel__banda" x={b.x} y={b.y.toFixed(1)} width={larg} height={b.h} rx="1.5" opacity={b.o.toFixed(2)} />
+        ))}
+      </g>
+    ))
+  }
+</svg>

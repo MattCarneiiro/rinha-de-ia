@@ -1,0 +1,1793 @@
+---
+/**
+ * Rinha de IA · 04 · gemini-frontend-design (Google)
+ *
+ * Conceito: "tanque de gosma". O hero é um palco vivo (WebGL feito à mão) com a gosma
+ * do laboratório no traço cartoon do site; abaixo, os projetos viram vidrarias com a cor
+ * do status, os artigos um caderno de laboratório e o contato um bloco de gosma.
+ *
+ * Página montada do zero (sem BaseLayout) para seguir a skill: 2 famílias de fonte
+ * (Bricolage + IBM Plex Sans, sem a mono), 3 tamanhos de texto abaixo do hero,
+ * header sem borda sobre o hero que ganha superfície ao rolar.
+ *
+ * Como o registry importa todas as Home.astro em todas as páginas da Rinha, todo CSS
+ * global daqui fica preso à classe `g4-gosma` do <html>, que só existe nesta página.
+ */
+import '@fontsource/bricolage-grotesque/latin-700.css';
+import '@fontsource/bricolage-grotesque/latin-800.css';
+import '@fontsource/ibm-plex-sans/latin-400.css';
+import '@fontsource/ibm-plex-sans/latin-500.css';
+import '@fontsource/ibm-plex-sans/latin-600.css';
+import '@/styles/global.css';
+
+import { Image } from 'astro:assets';
+import Icon, { type IconName } from '@/components/Icon.astro';
+import { site } from '@/config/site';
+import { path } from '@/i18n/routes';
+import { formatarData, useT } from '@/i18n/ui';
+import { dataISO, getArtigos, getMinutosLeitura, getProjetos, slugOf } from '@/lib/content';
+import Frasco from './Frasco.astro';
+
+const lang = 'pt' as const;
+const t = useT(lang);
+const textos = site.textos[lang];
+
+const projetos = await getProjetos(lang);
+const marcados = projetos.filter((p) => p.data.destaque);
+const destaques = (marcados.length ? marcados : projetos).slice(0, 3);
+const artigos = (await getArtigos(lang)).slice(0, 3);
+
+// Título quebrado por palavra para a entrada escalonada. *palavra* = gota de gosma.
+const palavras = t('hero.title')
+  .split(' ')
+  .map((p) => (/^\*.+\*$/.test(p) ? { texto: p.slice(1, -1), gota: true } : { texto: p, gota: false }));
+
+/** Cor do líquido e do texto de cada status (o texto precisa de contraste no tema claro). */
+const corStatus = {
+  'no-ar': { liquido: 'var(--gosma)', tinta: 'var(--gosma-ink)' },
+  'em-andamento': { liquido: 'var(--alerta)', tinta: 'var(--alerta-ink)' },
+  'open-source': { liquido: 'var(--plasma)', tinta: 'var(--plasma-ink)' },
+} as const;
+
+const links = [
+  { href: path(lang, 'projetos'), label: t('nav.projetos') },
+  { href: path(lang, 'artigos'), label: t('nav.artigos') },
+  { href: path(lang, 'sobre'), label: t('nav.sobre') },
+  { href: `#${t('contato.id')}`, label: t('nav.contato') },
+];
+
+const redes: { href: string | undefined; label: string; icon: IconName }[] = [
+  { href: site.redes.github, label: 'GitHub', icon: 'github' },
+  { href: site.redes.linkedin, label: 'LinkedIn', icon: 'linkedin' },
+  { href: site.redes.x, label: 'X', icon: 'x' },
+  { href: site.redes.bluesky, label: 'Bluesky', icon: 'bluesky' },
+];
+const redesVisiveis = redes.filter((r): r is typeof r & { href: string } => Boolean(r.href));
+
+const ano = new Date().getFullYear();
+const titulo = `${site.nome} · ${t('siteTitle')}`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="pt-BR" data-theme="dark" class="g4-gosma">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{titulo}</title>
+    <meta name="description" content={textos.descricao} />
+    <link rel="canonical" href={canonical} />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="generator" content={Astro.generator} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title={`${site.nome} · ${t('artigos.titulo')}`} href={path(lang, 'rss')} />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:site_name" content={site.nome} />
+    <meta property="og:title" content={titulo} />
+    <meta property="og:description" content={textos.descricao} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="theme-color" content="#0F1218" />
+
+    <!-- Tema sem flash: o mesmo script do BaseLayout. -->
+    <script is:inline>
+      (() => {
+        const apply = () => {
+          let theme = null;
+          try {
+            theme = localStorage.getItem('theme');
+          } catch {}
+          const root = document.documentElement;
+          root.dataset.theme = theme === 'light' ? 'light' : 'dark';
+          root.classList.add('js');
+        };
+        apply();
+        if (!window.__labTheme) {
+          window.__labTheme = true;
+          document.addEventListener('astro:after-swap', apply);
+        }
+      })();
+    </script>
+  </head>
+
+  <body>
+    <a href="#conteudo" class="pular">{t('skip')}</a>
+
+    <!-- ============ Barra ============ -->
+    <header class="barra" data-barra>
+      <div class="container barra__linha">
+        <a href={path(lang, 'home')} class="marca" aria-label={`${site.nome}, ${t('logoAria')}`}>
+          {site.nome}<span class="marca__ponto" aria-hidden="true"></span>
+        </a>
+
+        <nav class="nav" aria-label={t('nav.aria')}>
+          <ul role="list" class="nav__lista">
+            {
+              links.map((l) => (
+                <li>
+                  <a href={l.href} class="nav__link">
+                    {l.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+
+        <div class="ferramentas">
+          <div class="idioma" role="group" aria-label={t('lang.aria')}>
+            <a href={Astro.url.pathname} class="idioma__opcao" lang="pt-BR" aria-current="true" data-idioma="pt">
+              <span aria-hidden="true">PT</span><span class="visually-hidden">Português</span>
+            </a>
+            <a href={path('en', 'home')} class="idioma__opcao" lang="en" hreflang="en" data-idioma="en">
+              <span aria-hidden="true">EN</span><span class="visually-hidden">English</span>
+            </a>
+          </div>
+          <button
+            type="button"
+            class="quadrado"
+            data-tema
+            aria-label={t('theme.toLight')}
+            data-label-light={t('theme.toLight')}
+            data-label-dark={t('theme.toDark')}
+          >
+            <Icon name="moon" size={20} class="tema__lua" />
+            <Icon name="sun" size={20} class="tema__sol" />
+          </button>
+          <button
+            type="button"
+            class="quadrado menu-botao"
+            aria-expanded="false"
+            aria-controls="g4-menu"
+            aria-label={t('menu.open')}
+            data-label-open={t('menu.open')}
+            data-label-close={t('menu.close')}
+            data-menu-botao
+          >
+            <Icon name="menu" size={22} class="menu-botao__abrir" />
+            <Icon name="close" size={22} class="menu-botao__fechar" />
+          </button>
+        </div>
+      </div>
+
+      <div id="g4-menu" class="menu grid-bg" hidden data-menu>
+        <nav class="container menu__dentro" aria-label={t('nav.ariaMobile')}>
+          <ul role="list" class="menu__lista">
+            {
+              links.map((l) => (
+                <li>
+                  <a href={l.href} class="menu__link">
+                    {l.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+          <a href={path('en', 'home')} class="link" lang="en" hreflang="en" data-idioma="en">English version</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="conteudo" tabindex="-1">
+      <!-- ============ Hero: tanque de gosma ============ -->
+      <section class="hero grid-bg" aria-labelledby="hero-titulo" data-gosma-host>
+        <div class="hero__sentinela" data-sentinela aria-hidden="true"></div>
+
+        <div class="container hero__texto">
+          <h1 id="hero-titulo" class="hero__titulo">
+            {
+              palavras.map((p, i) => (
+                <>
+                  {p.gota ? (
+                    <span class="hero__palavra hero__gota" style={`--i:${i}`}>
+                      <span class="hero__gota-forma">{p.texto}</span>
+                    </span>
+                  ) : (
+                    <span class="hero__palavra" style={`--i:${i}`}>
+                      {p.texto}
+                    </span>
+                  )}
+                  {i < palavras.length - 1 && ' '}
+                </>
+              ))
+            }
+          </h1>
+          <p class="hero__sub">{textos.descricao}</p>
+          <a href={path(lang, 'projetos')} class="botao botao--gosma hero__cta" data-bubbles>
+            {t('hero.ctaProjetos')}
+            <Icon name="arrow-right" size={20} />
+          </a>
+        </div>
+
+        <div class="hero__palco" data-gosma-stage>
+          <canvas class="hero__canvas" data-gosma aria-hidden="true"></canvas>
+          <!-- Sem WebGL (ou sem JS): tanque estático. -->
+          <svg class="hero__estatico" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <path
+              class="hero__estatico-cor"
+              d="M0 40 Q62 22 125 40 T250 40 T375 40 T500 40 T625 40 T750 40 T875 40 T1000 40 V100 H0 Z"></path>
+            <path
+              class="hero__estatico-traco"
+              d="M0 40 Q62 22 125 40 T250 40 T375 40 T500 40 T625 40 T750 40 T875 40 T1000 40"></path>
+          </svg>
+        </div>
+      </section>
+
+      <div class="fita" aria-hidden="true"></div>
+
+      <!-- ============ Projetos: vidrarias ============ -->
+      <section class="secao" id="projetos" aria-labelledby="projetos-titulo">
+        <div class="container">
+          <div class="topo">
+            <h2 id="projetos-titulo" class="titulo">{t('home.projetosTitulo')}</h2>
+            <p class="topo__texto">{t('projetos.descricao')}</p>
+            <a href={path(lang, 'projetos')} class="link topo__link">{t('home.verTodos')}</a>
+          </div>
+
+          <ul role="list" class="projetos">
+            {
+              destaques.map((p, i) => {
+                const id = slugOf(p);
+                const href = path(lang, 'projetos', id);
+                const cor = corStatus[p.data.status];
+                return (
+                  <li class="proj" data-revela style={`--liquido:${cor.liquido};--tinta:${cor.tinta}`}>
+                    <a href={href} class="proj__amostra" tabindex="-1" aria-hidden="true">
+                      {p.data.capa ? (
+                        <Image
+                          src={p.data.capa}
+                          alt=""
+                          widths={[480, 800, 1200]}
+                          sizes="(min-width: 900px) 520px, 100vw"
+                          class="proj__capa"
+                        />
+                      ) : (
+                        <Frasco forma={i} uid={`g4-frasco-${i}`} />
+                      )}
+                    </a>
+                    <div class="proj__texto">
+                      <h3 class="proj__titulo">
+                        <a href={href}>{p.data.titulo}</a>
+                      </h3>
+                      <p class="proj__desc">{p.data.descricao}</p>
+                      <dl class="ficha">
+                        <div>
+                          <dt>Status</dt>
+                          <dd class="ficha__status">{t(`status.${p.data.status}`)}</dd>
+                        </div>
+                        <div>
+                          <dt>Categoria</dt>
+                          <dd>{p.data.categoria}</dd>
+                        </div>
+                        {p.data.stack.length > 0 && (
+                          <div>
+                            <dt>{t('projetos.stack')}</dt>
+                            <dd>{p.data.stack.join(', ')}</dd>
+                          </div>
+                        )}
+                      </dl>
+                      {(p.data.demo || p.data.codigo) && (
+                        <p class="proj__links">
+                          {p.data.demo && (
+                            <a href={p.data.demo} class="link" target="_blank" rel="noopener noreferrer">
+                              {t('projetos.demo')} <Icon name="arrow-up-right" size={18} />
+                              <span class="visually-hidden">{t('newTab')}</span>
+                            </a>
+                          )}
+                          {p.data.codigo && (
+                            <a href={p.data.codigo} class="link" target="_blank" rel="noopener noreferrer">
+                              {t('projetos.codigo')} <Icon name="github" size={18} />
+                              <span class="visually-hidden">{t('newTab')}</span>
+                            </a>
+                          )}
+                        </p>
+                      )}
+                    </div>
+                  </li>
+                );
+              })
+            }
+          </ul>
+        </div>
+      </section>
+
+      <!-- ============ Artigos: caderno de laboratório ============ -->
+      <section class="secao secao--artigos" id="artigos" aria-labelledby="artigos-titulo">
+        <div class="container artigos">
+          <div class="artigos__lado">
+            <h2 id="artigos-titulo" class="titulo">{t('home.artigosTitulo')}</h2>
+            <p class="topo__texto">{t('home.artigosSub')}</p>
+            <a href={path(lang, 'artigos')} class="link">{t('home.verTodosArtigos')}</a>
+          </div>
+
+          <div class="caderno" data-revela>
+            <ul role="list" class="caderno__lista">
+              {
+                artigos.map((a) => {
+                  const tema = a.data.tags[0];
+                  return (
+                    <li class="nota">
+                      <time class="nota__data" datetime={dataISO(a.data.data)}>
+                        {formatarData(a.data.data, lang)}
+                      </time>
+                      <div class="nota__corpo">
+                        <h3 class="nota__titulo">
+                          <a href={path(lang, 'artigos', slugOf(a))}>
+                            <span class="nota__marca">{a.data.titulo}</span>
+                          </a>
+                        </h3>
+                        <p class="nota__desc">{a.data.descricao}</p>
+                        <p class="nota__meta">
+                          {tema && <span class="nota__tag">{tema}</span>}
+                          {tema && ' · '}
+                          {t('artigos.leitura', { min: getMinutosLeitura(a) })}
+                        </p>
+                      </div>
+                    </li>
+                  );
+                })
+              }
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ Sobre: crachá ============ -->
+      <section class="secao secao--sobre" id="sobre" aria-labelledby="sobre-titulo">
+        <div class="container sobre">
+          <div class="sobre__texto" data-revela>
+            <h2 id="sobre-titulo" class="titulo">{t('sobre.oi', { nome: site.apelido })}</h2>
+            <p>Sou dev {textos.area}. {textos.bioCurta}</p>
+            <p class="sobre__tec">
+              <strong>{t('sobre.tecnologias')}:</strong>{' '}
+              {site.tecnologias.join(', ')}.
+            </p>
+            <a href={textos.curriculo} class="botao" download>
+              {t('sobre.cv')}
+              <Icon name="download" size={20} />
+            </a>
+          </div>
+
+          <div class="cracha-zona" data-cracha-zona>
+            <div class="cracha" data-cracha>
+              <svg class="cracha__cordao" viewBox="0 0 160 120" aria-hidden="true" focusable="false">
+                <path class="cracha__fita-borda" d="M18 -4 L70 104 M142 -4 L90 104"></path>
+                <path class="cracha__fita" d="M18 -4 L70 104 M142 -4 L90 104"></path>
+                <rect class="cracha__presilha" x="64" y="98" width="32" height="22" rx="5"></rect>
+              </svg>
+              <div class="cracha__cartao">
+                <p class="cracha__faixa" aria-hidden="true">
+                  {site.nome}<span class="marca__ponto"></span>
+                </p>
+                <div class="cracha__foto">
+                  {
+                    site.foto ? (
+                      <Image src={site.foto} alt={textos.fotoAlt} width={360} height={360} loading="lazy" decoding="async" />
+                    ) : (
+                      <span aria-hidden="true">MC</span>
+                    )
+                  }
+                </div>
+                <p class="cracha__nome">{site.apelido}</p>
+                <p class="cracha__cargo">{textos.cargo}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ Contato: bloco de gosma ============ -->
+      <section class="contato" id={t('contato.id')} aria-labelledby="contato-titulo">
+        <svg class="contato__superficie" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path
+            class="contato__superficie-cor"
+            d="M0 54 C120 30 210 26 320 46 S520 78 660 52 S880 18 1010 44 S1240 74 1340 48 S1420 40 1440 44 V92 H0 Z"></path>
+          <path
+            class="contato__superficie-traco"
+            d="M0 54 C120 30 210 26 320 46 S520 78 660 52 S880 18 1010 44 S1240 74 1340 48 S1420 40 1440 44"></path>
+        </svg>
+        <span class="contato__bolha contato__bolha--1" aria-hidden="true"></span>
+        <span class="contato__bolha contato__bolha--2" aria-hidden="true"></span>
+        <span class="contato__bolha contato__bolha--3" aria-hidden="true"></span>
+
+        <div class="container contato__dentro" data-revela>
+          <h2 id="contato-titulo" class="titulo">{t('contato.titulo')}</h2>
+          <p class="contato__sub">{t('contato.sub')}</p>
+          <a href={`mailto:${site.email}`} class="botao botao--escuro contato__email" data-bubbles>
+            <Icon name="mail" size={22} />
+            <span>{site.email}</span>
+          </a>
+          <ul role="list" class="contato__redes">
+            {
+              redesVisiveis.map((r) => (
+                <li>
+                  <a href={r.href} target="_blank" rel="noopener noreferrer me">
+                    <Icon name={r.icon} size={20} />
+                    {r.label}
+                    <span class="visually-hidden">{t('newTab')}</span>
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="rodape">
+      <div class="container">
+        <div class="rodape__dentro">
+          <p>© {ano} {site.nome}</p>
+          <p>{t('footer.madeWith')}</p>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      import { bindBubbles } from '@/scripts/animations';
+      import { initGosma } from './gosma';
+
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const root = document.documentElement;
+
+      bindBubbles();
+
+      /* ---------- Tanque de gosma ---------- */
+      const host = document.querySelector<HTMLElement>('[data-gosma-host]');
+      const canvas = document.querySelector<HTMLCanvasElement>('[data-gosma]');
+      const stage = document.querySelector<HTMLElement>('[data-gosma-stage]');
+      if (host && canvas && stage) initGosma(canvas, host, stage);
+
+      /* ---------- Barra ganha superfície ao rolar ---------- */
+      const barra = document.querySelector<HTMLElement>('[data-barra]');
+      const sentinela = document.querySelector<HTMLElement>('[data-sentinela]');
+      if (barra && sentinela) {
+        new IntersectionObserver(([entry]) => {
+          barra.classList.toggle('is-rolada', !entry?.isIntersecting);
+        }).observe(sentinela);
+      }
+
+      /* ---------- Revelar no scroll ---------- */
+      const alvos = [...document.querySelectorAll<HTMLElement>('[data-revela]')];
+      if (reduced || !('IntersectionObserver' in window)) {
+        alvos.forEach((el) => el.classList.add('is-in'));
+      } else {
+        const io = new IntersectionObserver(
+          (entries) => {
+            for (const e of entries) {
+              if (!e.isIntersecting) continue;
+              e.target.classList.add('is-in');
+              io.unobserve(e.target);
+            }
+          },
+          { rootMargin: '0px 0px -12% 0px' },
+        );
+        alvos.forEach((el) => io.observe(el));
+      }
+
+      /* ---------- Tema ---------- */
+      const temaBotao = document.querySelector<HTMLButtonElement>('[data-tema]');
+      const syncTema = () => {
+        if (!temaBotao) return;
+        const claro = root.dataset['theme'] === 'light';
+        temaBotao.setAttribute('aria-label', (claro ? temaBotao.dataset['labelDark'] : temaBotao.dataset['labelLight']) ?? '');
+      };
+      temaBotao?.addEventListener('click', () => {
+        const next = root.dataset['theme'] === 'light' ? 'dark' : 'light';
+        root.dataset['theme'] = next;
+        try {
+          localStorage.setItem('theme', next);
+        } catch {
+          /* sem localStorage: segue sem persistir */
+        }
+        syncTema();
+      });
+      syncTema();
+
+      /* ---------- Idioma: quem escolhe EN volta para /en ao abrir a home ---------- */
+      document.querySelectorAll<HTMLElement>('[data-idioma]').forEach((link) => {
+        link.addEventListener('click', () => {
+          try {
+            localStorage.setItem('lang', link.dataset['idioma'] ?? 'pt');
+          } catch {
+            /* sem localStorage */
+          }
+        });
+      });
+
+      /* ---------- Menu mobile ---------- */
+      const menuBotao = document.querySelector<HTMLButtonElement>('[data-menu-botao]');
+      const menu = document.querySelector<HTMLElement>('[data-menu]');
+      let focoAnterior: HTMLElement | null = null;
+      const menuAberto = () => menuBotao?.getAttribute('aria-expanded') === 'true';
+      const setMenu = (aberto: boolean) => {
+        if (!menuBotao || !menu) return;
+        menu.hidden = !aberto;
+        menuBotao.setAttribute('aria-expanded', String(aberto));
+        menuBotao.setAttribute('aria-label', (aberto ? menuBotao.dataset['labelClose'] : menuBotao.dataset['labelOpen']) ?? '');
+        root.classList.toggle('g4-menu-aberto', aberto);
+        if (aberto) {
+          focoAnterior = document.activeElement as HTMLElement | null;
+          menu.querySelector<HTMLElement>('a')?.focus();
+        } else {
+          (focoAnterior ?? menuBotao).focus();
+        }
+      };
+      menuBotao?.addEventListener('click', () => setMenu(!menuAberto()));
+      menu?.addEventListener('click', (e) => {
+        if ((e.target as Element | null)?.closest('a')) setMenu(false);
+      });
+      document.addEventListener('keydown', (e) => {
+        if (!menuAberto() || !menuBotao || !menu) return;
+        if (e.key === 'Escape') {
+          setMenu(false);
+          return;
+        }
+        if (e.key !== 'Tab') return;
+        const focaveis = [menuBotao, ...menu.querySelectorAll<HTMLElement>('a, button')];
+        const primeiro = focaveis[0];
+        const ultimo = focaveis[focaveis.length - 1];
+        if (e.shiftKey && document.activeElement === primeiro) {
+          e.preventDefault();
+          ultimo?.focus();
+        } else if (!e.shiftKey && document.activeElement === ultimo) {
+          e.preventDefault();
+          primeiro?.focus();
+        }
+      });
+      matchMedia('(min-width: 860px)').addEventListener('change', (e) => {
+        if (e.matches && menuAberto()) setMenu(false);
+      });
+
+      /* ---------- Crachá balança com o movimento do cursor (só enquanto mexe) ---------- */
+      const cracha = document.querySelector<HTMLElement>('[data-cracha]');
+      const zona = document.querySelector<HTMLElement>('[data-cracha-zona]');
+      if (cracha && zona && !reduced) {
+        let ang = 0;
+        let vel = 0;
+        let raf = 0;
+        let ultimoX: number | null = null;
+        let antes = 0;
+        const tick = (agora: number) => {
+          const dt = Math.min(1 / 30, (agora - antes) / 1000);
+          antes = agora;
+          vel += (-38 * ang - 2.6 * vel) * dt;
+          ang = Math.max(-16, Math.min(16, ang + vel * dt));
+          cracha.style.rotate = `${ang.toFixed(2)}deg`;
+          if (Math.abs(ang) > 0.04 || Math.abs(vel) > 0.04) {
+            raf = requestAnimationFrame(tick);
+          } else {
+            cracha.style.rotate = '';
+            ang = 0;
+            vel = 0;
+            raf = 0;
+          }
+        };
+        const empurra = (dv: number) => {
+          vel = Math.max(-120, Math.min(120, vel + dv));
+          if (!raf) {
+            antes = performance.now();
+            raf = requestAnimationFrame(tick);
+          }
+        };
+        zona.addEventListener('pointermove', (e) => {
+          if (ultimoX !== null) empurra((e.clientX - ultimoX) * 1.6);
+          ultimoX = e.clientX;
+        });
+        zona.addEventListener('pointerleave', () => {
+          ultimoX = null;
+        });
+        zona.addEventListener('pointerdown', () => empurra(Math.random() > 0.5 ? 70 : -70));
+      }
+    </script>
+  </body>
+</html>
+
+<style>
+  /* ---------- Escopo da página (o <html> desta página tem a classe g4-gosma) ---------- */
+  :global(html.g4-gosma) {
+    --barra: 80px;
+    /* Só 3 tamanhos abaixo do hero (o h1 e a marca ficam de fora, como manda a skill). */
+    --g-titulo: clamp(2.25rem, 1.15rem + 3.6vw, 4rem);
+    --g-sub: clamp(1.25rem, 1.08rem + 0.6vw, 1.625rem);
+    --g-corpo: 1.0625rem;
+    --alerta-ink: #ffb020;
+    scroll-padding-top: calc(var(--barra) + 16px);
+  }
+
+  :global(html.g4-gosma[data-theme='light']) {
+    --alerta-ink: #8a5a00;
+  }
+
+  :global(html.g4-gosma.g4-menu-aberto) {
+    overflow: hidden;
+  }
+
+  :global(.g4-gosma :focus-visible) {
+    outline: 3px solid var(--gosma-ink);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  :global(.g4-gosma ::selection) {
+    background: var(--gosma);
+    color: var(--on-accent);
+  }
+
+  .pular {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 100;
+    padding: 10px 16px;
+    background: var(--gosma);
+    color: var(--on-accent);
+    border: 3px solid var(--ink);
+    border-radius: var(--radius-md);
+    font-weight: 600;
+    text-decoration: none;
+    transform: translateY(-200%);
+  }
+
+  .pular:focus {
+    transform: none;
+  }
+
+  main:focus {
+    outline: none;
+  }
+
+  /* ---------- Componentes de texto ---------- */
+  .titulo {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--g-titulo);
+    line-height: 1;
+    letter-spacing: -0.035em;
+  }
+
+  .link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--gosma-ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+    transition:
+      color var(--dur-fast) var(--ease-out),
+      text-decoration-color var(--dur-fast) var(--ease-out);
+  }
+
+  .link:hover {
+    color: var(--plasma-ink);
+    text-decoration-color: currentColor;
+  }
+
+  .botao {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 56px;
+    padding: 12px 24px;
+    background: var(--surface-raised);
+    color: var(--ink);
+    border: 3px solid var(--ink);
+    border-radius: var(--radius-md);
+    box-shadow: 4px 4px 0 var(--ink);
+    font-weight: 600;
+    font-size: var(--g-corpo);
+    line-height: 1.2;
+    text-decoration: none;
+    transition:
+      transform var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-out);
+  }
+
+  .botao:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 var(--ink);
+  }
+
+  .botao:active {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+
+  .botao--gosma {
+    background: var(--gosma);
+    color: var(--on-accent);
+  }
+
+  .botao :global(svg) {
+    flex: none;
+  }
+
+  /* ---------- Barra ---------- */
+  .barra {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 50;
+    transition:
+      background-color var(--dur) var(--ease-out),
+      box-shadow var(--dur) var(--ease-out);
+  }
+
+  .barra.is-rolada,
+  :global(.g4-menu-aberto) .barra {
+    background: var(--surface);
+    box-shadow: 0 3px 0 var(--ink);
+  }
+
+  .barra__linha {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    min-height: var(--barra);
+  }
+
+  .marca {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 3px;
+    margin-right: auto;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.75rem;
+    line-height: 1;
+    letter-spacing: -0.035em;
+    text-decoration: none;
+  }
+
+  .marca__ponto {
+    width: 0.32em;
+    height: 0.32em;
+    border-radius: 50%;
+    background: var(--gosma);
+    box-shadow: 0 0 0 2px var(--ink);
+  }
+
+  .nav__lista {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+  }
+
+  .nav__link {
+    padding-block: 8px;
+    font-weight: 500;
+    text-decoration: none;
+    text-underline-offset: 7px;
+    text-decoration-thickness: 2px;
+  }
+
+  .nav__link:hover {
+    color: var(--gosma-ink);
+    text-decoration-line: underline;
+  }
+
+  .ferramentas {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .idioma {
+    display: inline-flex;
+    height: 44px;
+    background: var(--surface-raised);
+    border: 3px solid var(--ink);
+    border-radius: var(--radius-md);
+    box-shadow: 4px 4px 0 var(--ink);
+    overflow: hidden;
+  }
+
+  .idioma__opcao {
+    display: inline-grid;
+    place-items: center;
+    min-width: 44px;
+    padding-inline: 8px;
+    font-weight: 600;
+    font-size: var(--g-corpo);
+    text-decoration: none;
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+
+  .idioma__opcao + .idioma__opcao {
+    border-left: 3px solid var(--ink);
+  }
+
+  .idioma__opcao:hover {
+    background: var(--gosma-soft);
+  }
+
+  .idioma__opcao[aria-current='true'] {
+    background: var(--gosma);
+    color: var(--on-accent);
+  }
+
+  .idioma__opcao:focus-visible {
+    outline-offset: -6px;
+  }
+
+  .quadrado {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    background: var(--surface-raised);
+    color: var(--ink);
+    border: 3px solid var(--ink);
+    border-radius: var(--radius-md);
+    box-shadow: 4px 4px 0 var(--ink);
+    transition:
+      transform var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-out);
+  }
+
+  .quadrado:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 var(--ink);
+  }
+
+  .quadrado:active {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+
+  .quadrado :global(svg) {
+    grid-area: 1 / 1;
+  }
+
+  .quadrado :global(.tema__sol),
+  :global(html[data-theme='light']) .quadrado :global(.tema__lua) {
+    display: none;
+  }
+
+  :global(html[data-theme='light']) .quadrado :global(.tema__sol) {
+    display: block;
+  }
+
+  .menu-botao {
+    display: none;
+  }
+
+  .menu-botao :global(.menu-botao__fechar),
+  .menu-botao[aria-expanded='true'] :global(.menu-botao__abrir) {
+    display: none;
+  }
+
+  .menu-botao[aria-expanded='true'] :global(.menu-botao__fechar) {
+    display: block;
+  }
+
+  .menu {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    padding-top: var(--barra);
+    overflow-y: auto;
+  }
+
+  .menu[hidden] {
+    display: none;
+  }
+
+  .menu__dentro {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-8);
+    min-height: 100%;
+    padding-block: var(--space-8);
+  }
+
+  .menu__lista {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .menu__link {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--g-titulo);
+    line-height: 1.15;
+    letter-spacing: -0.035em;
+    text-decoration: none;
+  }
+
+  .menu__link:hover {
+    color: var(--gosma-ink);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .menu:not([hidden]) {
+      animation: g4-menu 220ms var(--ease-out);
+    }
+  }
+
+  @keyframes g4-menu {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+
+  @media (max-width: 859px) {
+    :global(html.g4-gosma) {
+      --barra: 72px;
+    }
+
+    .nav,
+    .idioma {
+      display: none;
+    }
+
+    .menu-botao {
+      display: inline-grid;
+    }
+
+    .barra__linha {
+      gap: var(--space-4);
+    }
+
+    .marca {
+      font-size: 1.5rem;
+    }
+  }
+
+  @media (min-width: 860px) {
+    .menu {
+      display: none !important;
+    }
+  }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+    padding-top: var(--barra);
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .hero__sentinela {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 24px;
+    pointer-events: none;
+  }
+
+  .hero__texto {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(20px, 3vh, 32px);
+    padding-top: clamp(24px, 7vh, 80px);
+    text-align: center;
+  }
+
+  .hero__titulo {
+    max-width: 15ch;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(2.75rem, 0.35rem + 7.4vw, 7.25rem);
+    line-height: 0.94;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+  }
+
+  .hero__palavra {
+    display: inline-block;
+  }
+
+  .hero__gota {
+    margin-inline: 0.06em;
+  }
+
+  .hero__gota-forma {
+    position: relative;
+    display: inline-block;
+    padding: 0.02em 0.16em 0.06em;
+    color: var(--on-accent);
+    background: var(--gosma);
+    border: 3px solid var(--ink);
+    border-radius: 0.34em 0.46em 0.38em 0.5em / 0.48em 0.36em 0.5em 0.4em;
+    box-shadow: 6px 6px 0 var(--ink);
+    rotate: -3deg;
+    letter-spacing: -0.02em;
+  }
+
+  /* Pingo escorrendo da gota */
+  .hero__gota-forma::after {
+    content: '';
+    position: absolute;
+    left: 24%;
+    top: calc(100% - 3px);
+    width: 0.16em;
+    height: 0.3em;
+    background: var(--gosma);
+    border: 3px solid var(--ink);
+    border-top: 0;
+    border-radius: 0 0 1em 1em;
+  }
+
+  .hero__sub {
+    max-width: 44ch;
+    color: var(--ink-muted);
+    font-size: var(--g-sub);
+    line-height: 1.45;
+  }
+
+  .hero__palco {
+    position: relative;
+    z-index: 1;
+    flex: 1 0 auto;
+    min-height: clamp(180px, 30vh, 340px);
+    margin-top: clamp(24px, 4vh, 48px);
+  }
+
+  .hero__canvas {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: calc(100% + 180px);
+    pointer-events: none;
+  }
+
+  .hero__estatico {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 66%;
+  }
+
+  .hero__estatico-cor {
+    fill: var(--gosma);
+  }
+
+  .hero__estatico-traco {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 3;
+    vector-effect: non-scaling-stroke;
+  }
+
+  :global(.gosma-live) .hero__estatico {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hero__palavra {
+      animation: g4-sobe 700ms var(--ease-out) both;
+      animation-delay: calc(80ms + var(--i) * 55ms);
+    }
+
+    .hero__gota {
+      animation: g4-splat 900ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+      animation-delay: calc(200ms + var(--i) * 55ms);
+    }
+
+    .hero__gota-forma {
+      transition: rotate 240ms var(--ease-out);
+    }
+
+    .hero__gota-forma:hover {
+      animation: g4-treme 600ms var(--ease-out);
+    }
+
+    .hero__sub {
+      animation: g4-sobe 700ms var(--ease-out) 520ms both;
+    }
+
+    .hero__cta {
+      animation: g4-sobe 700ms var(--ease-out) 620ms both;
+    }
+  }
+
+  @keyframes g4-sobe {
+    from {
+      opacity: 0;
+      transform: translateY(0.5em);
+    }
+  }
+
+  @keyframes g4-splat {
+    from {
+      opacity: 0;
+      transform: scale(0.2) rotate(-20deg);
+    }
+    40% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes g4-treme {
+    30% {
+      transform: scale(1.08, 0.92);
+    }
+    60% {
+      transform: scale(0.95, 1.06);
+    }
+  }
+
+  .fita {
+    position: relative;
+    z-index: 2;
+    height: 40px;
+    border-block: 3px solid var(--ink);
+    background: repeating-linear-gradient(-45deg, var(--alerta) 0 20px, var(--surface) 20px 40px);
+  }
+
+  /* ---------- Seções ---------- */
+  .secao {
+    padding-block: clamp(80px, 11vw, 144px);
+  }
+
+  .topo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 16px var(--space-8);
+    margin-bottom: clamp(48px, 7vw, 88px);
+  }
+
+  .topo__texto {
+    max-width: 52ch;
+    color: var(--ink-muted);
+  }
+
+  .topo .titulo,
+  .topo .topo__texto {
+    grid-column: 1;
+  }
+
+  .topo__link {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    padding-bottom: 4px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) [data-revela] {
+      transition:
+        opacity 600ms var(--ease-out),
+        translate 600ms var(--ease-out);
+    }
+
+    :global(.js) [data-revela]:not(.is-in) {
+      opacity: 0;
+      translate: 0 28px;
+    }
+  }
+
+  /* ---------- Projetos ---------- */
+  .projetos {
+    display: grid;
+    gap: clamp(64px, 9vw, 128px);
+  }
+
+  .proj {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: center;
+    gap: clamp(32px, 6vw, 96px);
+  }
+
+  .proj:nth-child(even) .proj__amostra {
+    order: 2;
+  }
+
+  .proj__amostra {
+    display: block;
+    aspect-ratio: 4 / 3;
+    padding: clamp(16px, 2.6vw, 36px);
+    background-color: color-mix(in srgb, var(--liquido) 13%, var(--surface-raised));
+    background-image:
+      linear-gradient(color-mix(in srgb, var(--liquido) 24%, transparent) 1.5px, transparent 1.5px),
+      linear-gradient(90deg, color-mix(in srgb, var(--liquido) 24%, transparent) 1.5px, transparent 1.5px);
+    background-size: 28px 28px;
+    background-position: -1px -1px;
+    border: 3px solid var(--ink);
+    border-radius: var(--radius-blob);
+    box-shadow: 6px 6px 0 var(--ink);
+    overflow: hidden;
+    transition:
+      transform var(--dur) var(--ease-out),
+      box-shadow var(--dur) var(--ease-out);
+  }
+
+  .proj:hover .proj__amostra,
+  .proj:focus-within .proj__amostra {
+    transform: translate(-3px, -3px) rotate(-0.8deg);
+    box-shadow: 9px 9px 0 var(--liquido);
+  }
+
+  .proj:nth-child(even):hover .proj__amostra,
+  .proj:nth-child(even):focus-within .proj__amostra {
+    transform: translate(-3px, -3px) rotate(0.8deg);
+  }
+
+  .proj__amostra :global(.proj__capa) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: calc(var(--radius-blob) - 12px);
+  }
+
+  .proj__texto {
+    max-width: 58ch;
+  }
+
+  .proj__titulo {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--g-sub);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  .proj__titulo a {
+    text-decoration: none;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 6px;
+    text-decoration-color: var(--liquido);
+  }
+
+  .proj__titulo a:hover {
+    text-decoration-line: underline;
+  }
+
+  .proj__desc {
+    margin-top: 12px;
+    color: var(--ink-muted);
+  }
+
+  .ficha {
+    margin-top: var(--space-6);
+    border-top: 2px solid var(--line);
+  }
+
+  .ficha > div {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr);
+    gap: var(--space-4);
+    padding-block: 10px;
+    border-bottom: 2px solid var(--line);
+  }
+
+  .ficha dt {
+    color: var(--ink-muted);
+  }
+
+  .ficha dd {
+    margin: 0;
+  }
+
+  .ficha__status {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--tinta);
+    font-weight: 600;
+  }
+
+  .ficha__status::before {
+    content: '';
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--liquido);
+    border: 2px solid var(--ink);
+  }
+
+  .proj__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-6);
+    margin-top: var(--space-6);
+  }
+
+  /* ---------- Artigos ---------- */
+  .secao--artigos {
+    background: color-mix(in srgb, var(--surface-raised) 55%, var(--surface));
+    border-block: 3px solid var(--ink);
+  }
+
+  .artigos {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    align-items: start;
+    gap: clamp(40px, 6vw, 96px);
+  }
+
+  .artigos__lado {
+    position: sticky;
+    top: calc(var(--barra) + 40px);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+  }
+
+  .caderno {
+    --margem: 9.5rem;
+    position: relative;
+    padding: 44px 0 8px;
+    background-color: var(--surface-raised);
+    background-image: linear-gradient(
+      90deg,
+      transparent calc(var(--margem) - 1.5px),
+      var(--plasma) calc(var(--margem) - 1.5px) calc(var(--margem) + 1.5px),
+      transparent calc(var(--margem) + 1.5px)
+    );
+    border: 3px solid var(--ink);
+    border-radius: var(--radius-blob);
+    box-shadow: 6px 6px 0 var(--plasma);
+  }
+
+  /* Furos de espiral no topo do caderno */
+  .caderno::before {
+    content: '';
+    position: absolute;
+    top: 14px;
+    left: 28px;
+    right: 28px;
+    height: 16px;
+    background: radial-gradient(circle at 8px 8px, var(--surface) 0 4.5px, var(--ink) 5px 8px, transparent 8.5px) 0 0 / 36px 16px
+      repeat-x;
+  }
+
+  .nota {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--margem) minmax(0, 1fr);
+    padding-block: var(--space-6);
+    border-bottom: 2px solid var(--line);
+  }
+
+  .nota:last-child {
+    border-bottom: 0;
+  }
+
+  .nota__data {
+    padding: 4px 20px 0 16px;
+    text-align: right;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .nota__corpo {
+    padding-inline: 28px 32px;
+  }
+
+  .nota__titulo {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--g-sub);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  .nota__titulo a {
+    text-decoration: none;
+  }
+
+  /* A linha inteira é clicável */
+  .nota__titulo a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .nota__marca {
+    padding: 0 0.1em;
+    margin-inline: -0.1em;
+    background: linear-gradient(var(--gosma), var(--gosma)) no-repeat 0 0 / 0% 100%;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    transition:
+      background-size var(--dur) var(--ease-out),
+      color var(--dur) var(--ease-out);
+  }
+
+  .nota:hover .nota__marca,
+  .nota:focus-within .nota__marca {
+    background-size: 100% 100%;
+    color: var(--on-accent);
+  }
+
+  .nota__desc {
+    max-width: 60ch;
+    margin-top: 8px;
+    color: var(--ink-muted);
+  }
+
+  .nota__meta {
+    margin-top: 8px;
+    color: var(--ink-muted);
+  }
+
+  .nota__tag {
+    color: var(--plasma-ink);
+    font-weight: 600;
+  }
+
+  /* ---------- Sobre ---------- */
+  .sobre {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: center;
+    gap: clamp(40px, 6vw, 96px);
+  }
+
+  .sobre__texto {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+    max-width: 60ch;
+  }
+
+  .sobre__texto .botao {
+    margin-top: 8px;
+  }
+
+  .sobre__tec strong {
+    font-weight: 600;
+  }
+
+  .cracha-zona {
+    display: grid;
+    justify-items: center;
+    align-self: start;
+    margin-top: calc(clamp(80px, 11vw, 144px) * -1);
+    touch-action: pan-y;
+  }
+
+  .cracha {
+    width: min(290px, 100%);
+    transform-origin: 50% 0;
+  }
+
+  .cracha__cordao {
+    display: block;
+    width: 150px;
+    height: auto;
+    margin-inline: auto;
+    overflow: visible;
+  }
+
+  .cracha__fita-borda,
+  .cracha__fita {
+    fill: none;
+    stroke-linecap: round;
+  }
+
+  .cracha__fita-borda {
+    stroke: var(--ink);
+    stroke-width: 17;
+  }
+
+  .cracha__fita {
+    stroke: var(--plasma);
+    stroke-width: 11;
+  }
+
+  .cracha__presilha {
+    fill: var(--surface-raised);
+    stroke: var(--ink);
+    stroke-width: 3;
+  }
+
+  .cracha__cartao {
+    margin-top: -4px;
+    padding-bottom: 28px;
+    background: var(--surface-raised);
+    border: 3px solid var(--ink);
+    border-radius: 24px;
+    box-shadow: 6px 6px 0 var(--ink);
+    text-align: center;
+    overflow: hidden;
+  }
+
+  .cracha__faixa {
+    display: flex;
+    justify-content: center;
+    align-items: baseline;
+    gap: 3px;
+    padding: 16px 16px 14px;
+    background: var(--gosma);
+    color: var(--on-accent);
+    border-bottom: 3px solid var(--ink);
+    font-family: var(--font-display);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .cracha__faixa .marca__ponto {
+    background: var(--surface-raised);
+    box-shadow: 0 0 0 2px var(--on-accent);
+  }
+
+  .cracha__foto {
+    display: grid;
+    place-items: center;
+    width: 66%;
+    aspect-ratio: 1;
+    margin: 24px auto 18px;
+    background-color: var(--gosma-soft);
+    background-image:
+      linear-gradient(color-mix(in srgb, var(--gosma-ink) 22%, transparent) 1.5px, transparent 1.5px),
+      linear-gradient(90deg, color-mix(in srgb, var(--gosma-ink) 22%, transparent) 1.5px, transparent 1.5px);
+    background-size: 22px 22px;
+    border: 3px solid var(--ink);
+    border-radius: 18px;
+    color: var(--gosma-ink);
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--g-titulo);
+    letter-spacing: -0.04em;
+    overflow: hidden;
+  }
+
+  .cracha__foto :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .cracha__nome {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--g-sub);
+    line-height: 1.2;
+  }
+
+  .cracha__cargo {
+    color: var(--ink-muted);
+  }
+
+  /* ---------- Contato: bloco de gosma ---------- */
+  .contato {
+    position: relative;
+    margin-top: clamp(96px, 10vw, 140px);
+    padding-block: clamp(40px, 6vw, 72px) clamp(72px, 9vw, 112px);
+    background: var(--gosma);
+    color: var(--on-accent);
+    scroll-margin-top: calc(var(--barra) + 80px);
+  }
+
+  .contato :global(:focus-visible) {
+    outline-color: var(--on-accent);
+  }
+
+  .contato__superficie {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% - 2px);
+    width: 100%;
+    height: 90px;
+  }
+
+  .contato__superficie-cor {
+    fill: var(--gosma);
+  }
+
+  .contato__superficie-traco {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 3;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .contato__bolha {
+    position: absolute;
+    background: var(--gosma);
+    border: 3px solid var(--ink);
+    border-radius: 50%;
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+
+  .contato__bolha--1 {
+    left: 14%;
+    bottom: calc(100% + 92px);
+    width: 30px;
+    height: 30px;
+  }
+
+  .contato__bolha--2 {
+    left: 19%;
+    bottom: calc(100% + 140px);
+    width: 16px;
+    height: 16px;
+  }
+
+  .contato__bolha--3 {
+    right: 22%;
+    bottom: calc(100% + 104px);
+    width: 22px;
+    height: 22px;
+  }
+
+  .contato__dentro {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    text-align: center;
+  }
+
+  .contato__sub {
+    max-width: 46ch;
+  }
+
+  .botao--escuro {
+    margin-top: 12px;
+    max-width: 100%;
+    background: var(--surface);
+    color: var(--ink);
+    border-color: var(--on-accent);
+    box-shadow: 4px 4px 0 var(--on-accent);
+  }
+
+  .botao--escuro:hover {
+    box-shadow: 6px 6px 0 var(--on-accent);
+  }
+
+  .botao--escuro:active {
+    box-shadow: 2px 2px 0 var(--on-accent);
+  }
+
+  .contato__email span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .contato__redes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px 32px;
+    margin-top: 12px;
+  }
+
+  .contato__redes a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding-block: 8px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+  }
+
+  .contato__redes a:hover {
+    text-decoration-thickness: 3px;
+  }
+
+  .rodape {
+    background: var(--gosma);
+    color: var(--on-accent);
+  }
+
+  .rodape :global(:focus-visible) {
+    outline-color: var(--on-accent);
+  }
+
+  .rodape__dentro {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px var(--space-6);
+    padding-block: var(--space-6);
+    border-top: 3px solid var(--on-accent);
+  }
+
+  /* ---------- Responsivo ---------- */
+  @media (max-width: 899px) {
+    .proj,
+    .artigos,
+    .sobre {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .proj:nth-child(even) .proj__amostra {
+      order: 0;
+    }
+
+    .artigos__lado {
+      position: static;
+    }
+
+    .cracha-zona {
+      margin-top: 0;
+    }
+  }
+
+  @media (max-width: 599px) {
+    .topo {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .topo__link {
+      grid-column: 1;
+      grid-row: auto;
+    }
+
+    .caderno {
+      --margem: 22px;
+      padding-top: 40px;
+    }
+
+    .caderno::before {
+      left: 40px;
+      right: 16px;
+    }
+
+    .nota {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .nota__data,
+    .nota__corpo {
+      padding-inline: 44px 20px;
+      text-align: left;
+    }
+
+    .nota__data {
+      padding-bottom: 4px;
+    }
+
+    .ficha > div {
+      grid-template-columns: 6.5rem minmax(0, 1fr);
+    }
+
+    .hero__gota-forma {
+      border-width: 2.5px;
+    }
+
+    .hero__gota-forma::after {
+      border-width: 0 2.5px 2.5px;
+    }
+
+    .hero__gota-forma {
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+  }
+</style>

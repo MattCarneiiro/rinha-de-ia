@@ -1,0 +1,1822 @@
+---
+/*
+ * Rinha de IA · fase 2 · f2-02-impeccable
+ * A home é um aparato só: um béquer do tamanho da tela com o título afundado na gosma e um cano
+ * que leva essa gosma pela página inteira, enchendo projetos (tanques), artigos (pipetas),
+ * o descarte e a cobaia, até inundar o contato.
+ */
+import { Image } from 'astro:assets';
+import HazardTape from '@/components/HazardTape.astro';
+import Icon, { type IconName } from '@/components/Icon.astro';
+import StatusBadge from '@/components/StatusBadge.astro';
+import Tag from '@/components/Tag.astro';
+import { site } from '@/config/site';
+import { path } from '@/i18n/routes';
+import { formatarData, useT } from '@/i18n/ui';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { dataISO, getArtigos, getMinutosLeitura, getProjetos, slugOf } from '@/lib/content';
+import BequerTexto from './BequerTexto.astro';
+import Tanque from './Tanque.astro';
+
+const lang = 'pt' as const;
+const t = useT(lang);
+const textos = site.textos[lang];
+
+const projetos = await getProjetos(lang);
+const marcados = projetos.filter((p) => p.data.destaque);
+const destaques = (marcados.length ? marcados : projetos).slice(0, 3);
+const artigos = (await getArtigos(lang)).slice(0, 3).map((a) => ({ a, min: getMinutosLeitura(a) }));
+
+const codigo = (i: number) => `P-${String(i + 1).padStart(2, '0')}`;
+
+type Status = (typeof projetos)[number]['data']['status'];
+const ordemStatus: Status[] = ['no-ar', 'em-andamento', 'open-source'];
+const legenda = ordemStatus.filter((s) => destaques.some((p) => p.data.status === s));
+const estadoDoTanque: Record<Status, string> = {
+  'no-ar': 'tanque cheio, borbulhando',
+  'em-andamento': 'enchendo pelo cano',
+  'open-source': 'tampa aberta, transbordando',
+};
+
+// Pipetas: escala de 0 até o maior tempo de leitura (mínimo 10 min), marcas a cada 5.
+const escalaMax = Math.max(10, Math.ceil(Math.max(0, ...artigos.map((x) => x.min)) / 5) * 5);
+const marcas = Array.from({ length: escalaMax / 5 + 1 }, (_, k) => k * 5);
+
+// Valores entre colchetes em site.ts são placeholders do próprio repositório.
+const ph = (valor: string, descricao: string) => (/^\[.*\]$/.test(valor.trim()) ? descricao : undefined);
+
+const semSeta = (s: string) => s.replace(/\s*→\s*$/, '');
+
+const redes: { href: string | undefined; label: string; icon: IconName }[] = [
+  { href: site.redes.github, label: 'GitHub', icon: 'github' },
+  { href: site.redes.linkedin, label: 'LinkedIn', icon: 'linkedin' },
+  { href: site.redes.x, label: 'X', icon: 'x' },
+  { href: site.redes.bluesky, label: 'Bluesky', icon: 'bluesky' },
+];
+const redesVisiveis = redes.filter((r): r is typeof r & { href: string } => Boolean(r.href));
+
+const falhas = [1, 2, 3];
+const pares = [1, 2];
+---
+
+<BaseLayout>
+  <div class="lab" data-lab>
+    <svg class="cano" data-cano aria-hidden="true" focusable="false"></svg>
+
+    <!-- ---------- Abertura: o béquer ---------- -->
+    <section class="abertura" aria-labelledby="abertura-titulo">
+      <div class="container">
+        <div class="bequer">
+          <div class="bequer__vidro" data-vidro>
+            <BequerTexto />
+            <div class="bequer__mar" data-mar aria-hidden="true" inert>
+              <span class="bequer__bolhas">
+                {
+                  [
+                    [8, 18, 7.5, 0],
+                    [21, 10, 6.1, 2.2],
+                    [37, 24, 9.2, 4.1],
+                    [52, 12, 6.8, 1.1],
+                    [66, 16, 8.3, 3.3],
+                    [79, 9, 5.9, 0.6],
+                    [88, 20, 8.8, 5.2],
+                  ].map(([x, r, d, a]) => <i style={`--x:${x}%;--r:${r}px;--d:${d}s;--a:${a}s`} />)
+                }
+              </span>
+              <BequerTexto molhado />
+            </div>
+            <svg class="bequer__linha" data-linha aria-hidden="true" focusable="false"><path></path></svg>
+            <span class="bequer__brilho" aria-hidden="true"></span>
+            <p class="bequer__adesivo" aria-hidden="true">
+              <span class="bequer__adesivo-titulo">Agite antes de ler</span>
+              <span class="bequer__adesivo-dica bequer__adesivo-dica--mouse">mexa o mouse · clique para pingar</span>
+              <span class="bequer__adesivo-dica bequer__adesivo-dica--toque">toque para pingar</span>
+            </p>
+          </div>
+          <span class="bequer__saida" data-saida aria-hidden="true"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- Projetos: tanques de espécime ---------- -->
+    <section id="projetos" class="secao" aria-labelledby="projetos-titulo">
+      <div class="container">
+        <div class="trilho">
+          <div class="secao__cabeca">
+            <h2 id="projetos-titulo" class="secao__titulo">{t('home.projetosTitulo')}</h2>
+            <p class="secao__sub">{t('projetos.descricao')}</p>
+            {
+              legenda.length > 0 && (
+                <ul class="legenda" role="list">
+                  {legenda.map((s) => (
+                    <li class:list={['legenda__item', `legenda__item--${s}`]}>
+                      <span class="legenda__cor" aria-hidden="true" />
+                      <span class="legenda__status">{t(`status.${s}`)}</span>
+                      <span class="legenda__estado">{estadoDoTanque[s]}</span>
+                    </li>
+                  ))}
+                </ul>
+              )
+            }
+            <a href={path(lang, 'projetos')} class="link-arrow secao__todos">
+              {t('projetos.todos')}
+              <Icon name="arrow-right" size={16} />
+            </a>
+          </div>
+
+          {
+            destaques.length > 0 ? (
+              <ol class="projetos" role="list">
+                {destaques.map((p, i) => (
+                  <li class:list={['projeto', { 'projeto--inverso': i % 2 === 1 }]}>
+                    <div class="projeto__tanque">
+                      <Tanque status={p.data.status} rotulo={codigo(i)}>
+                        {p.data.capa ? (
+                          <Image src={p.data.capa} alt={p.data.capaAlt ?? ''} width={640} loading="lazy" />
+                        ) : (
+                          <div
+                            class="ph ph--tela"
+                            aria-hidden="true"
+                            data-placeholder={`gravação de tela de ${p.data.titulo}, 16:10, loop mudo`}
+                          >
+                            <span class="ph__oque">Gravação de tela</span>
+                            <span class="ph__como">{p.data.titulo} · 16:10 · loop mudo de 6–10 s</span>
+                          </div>
+                        )}
+                      </Tanque>
+                    </div>
+                    <div class="projeto__ficha">
+                      <h3 class="projeto__titulo">
+                        <a href={path(lang, 'projetos', slugOf(p))}>{p.data.titulo}</a>
+                      </h3>
+                      <p class="projeto__meta">
+                        <span class="projeto__codigo">{codigo(i)}</span>
+                        <StatusBadge status={p.data.status} />
+                        <span>{p.data.categoria}</span>
+                        <time datetime={dataISO(p.data.data)}>{formatarData(p.data.data, lang)}</time>
+                      </p>
+                      <p class="projeto__desc">{p.data.descricao}</p>
+                      <p class="projeto__estado">Estado do tanque: {estadoDoTanque[p.data.status]}.</p>
+                      {p.data.stack.length > 0 && (
+                        <ul class="chip-list" aria-label={t('projetos.stack')}>
+                          {p.data.stack.map((s) => (
+                            <li class="chip">{s}</li>
+                          ))}
+                        </ul>
+                      )}
+                      {(p.data.demo || p.data.codigo) && (
+                        <div class="projeto__links">
+                          {p.data.demo && (
+                            <a href={p.data.demo} class="link-arrow" target="_blank" rel="noopener noreferrer">
+                              {t('projetos.demo')} <Icon name="arrow-up-right" size={16} />
+                              <span class="visually-hidden">{t('newTab')}</span>
+                            </a>
+                          )}
+                          {p.data.codigo && (
+                            <a href={p.data.codigo} class="link-arrow" target="_blank" rel="noopener noreferrer">
+                              {t('projetos.codigo')} <Icon name="arrow-up-right" size={16} />
+                              <span class="visually-hidden">{t('newTab')}</span>
+                            </a>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p class="secao__vazio">Nenhum tanque cheio por enquanto.</p>
+            )
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- Artigos: pipetas graduadas em minutos ---------- -->
+    <section id="artigos" class="secao" aria-labelledby="artigos-titulo">
+      <div class="container">
+        <div class="trilho">
+          <div class="secao__cabeca">
+            <h2 id="artigos-titulo" class="secao__titulo">{t('home.artigosTitulo')}</h2>
+            <p class="secao__sub">{t('home.artigosSub')}</p>
+          </div>
+          <ol class="leituras" role="list" style={`--max:${escalaMax}`}>
+            {
+              artigos.map(({ a, min }) => (
+                <li class="leitura" data-consome="lado" style={`--min:${min}`}>
+                  <div class="pipeta" aria-hidden="true">
+                    <span class="pipeta__boca" data-entrada />
+                    <span class="pipeta__tubo">
+                      <span class="pipeta__liquido" />
+                    </span>
+                    <span class="pipeta__escala">
+                      {marcas.map((m) => (
+                        <span style={`--m:${m}`}>{m}</span>
+                      ))}
+                    </span>
+                  </div>
+                  <div class="leitura__texto">
+                    <h3 class="leitura__titulo">
+                      <a href={path(lang, 'artigos', slugOf(a))}>{a.data.titulo}</a>
+                    </h3>
+                    <p class="leitura__desc">{a.data.descricao}</p>
+                    <p class="leitura__meta">
+                      <time datetime={dataISO(a.data.data)}>{formatarData(a.data.data, lang)}</time>
+                      {a.data.tags[0] && <Tag tag={a.data.tags[0]} />}
+                      <span>{t('artigos.leitura', { min })}</span>
+                    </p>
+                  </div>
+                </li>
+              ))
+            }
+          </ol>
+          <p class="secao__fim">
+            <a href={path(lang, 'artigos')} class="link-arrow">
+              {semSeta(t('home.verTodosArtigos'))}
+              <Icon name="arrow-right" size={16} />
+            </a>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- Descarte: o que não funcionou ---------- -->
+    <section class="secao" aria-labelledby="descarte-titulo">
+      <div class="container">
+        <div class="trilho descarte">
+          <div class="barril" data-consome="topo" aria-hidden="true">
+            <span class="barril__bocal" data-entrada></span>
+            <span class="barril__tampa"></span>
+            <span class="barril__corpo">
+              <span class="barril__fita"></span>
+              <span class="barril__aviso">Não reutilizar</span>
+            </span>
+            <span class="barril__escorrido"></span>
+          </div>
+          <div class="descarte__texto">
+            <h2 id="descarte-titulo" class="secao__titulo">Descarte</h2>
+            <p class="secao__sub">O que não funcionou também entra no relatório.</p>
+            <ol class="descarte__lista" role="list">
+              {
+                falhas.map((n) => (
+                  <li
+                    class="ph ph--texto falha"
+                    data-placeholder="experimento que não funcionou: título, 1–2 frases e link"
+                  >
+                    <p class="falha__titulo">[Experimento {n} que não funcionou]</p>
+                    <p>[1–2 frases: o que tentei com IA, por que deu errado e o que mudei depois.]</p>
+                    <p class="ph__como">[Link para o artigo, o commit ou o print do erro]</p>
+                  </li>
+                ))
+              }
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- Sobre: a cobaia ---------- -->
+    <section class="secao" aria-labelledby="sobre-titulo">
+      <div class="container">
+        <div class="trilho cobaia">
+          <div class="cobaia__tanque">
+            <Tanque status="no-ar" rotulo="COBAIA">
+              {
+                site.foto ? (
+                  <Image src={site.foto} alt={textos.fotoAlt} width={480} loading="lazy" />
+                ) : (
+                  <div class="ph ph--foto" data-placeholder="foto do Matt, recorte de meio corpo, 4:5">
+                    <span class="ph__oque">Foto do Matt</span>
+                    <span class="ph__como">meio corpo, recortada (fundo transparente) · 4:5 · mín. 960×1200</span>
+                  </div>
+                )
+              }
+            </Tanque>
+          </div>
+          <div class="cobaia__ficha">
+            <h2 id="sobre-titulo" class="secao__titulo">{t('sobre.oi', { nome: site.apelido })}</h2>
+            <p class="cobaia__cargo" data-placeholder={ph(textos.cargo, 'cargo atual')}>{textos.cargo}</p>
+            <p class="cobaia__bio" data-placeholder={ph(textos.bioCurta, 'bio curta, 2–3 frases')}>{textos.bioCurta}</p>
+            <ul class="chip-list" aria-label={t('sobre.tecnologias')}>
+              {
+                site.tecnologias.map((tec) => (
+                  <li class="chip" data-placeholder={ph(tec, 'tecnologia')}>
+                    {tec}
+                  </li>
+                ))
+              }
+            </ul>
+            <a href={textos.curriculo} class="btn btn--outline cobaia__cv" download>
+              {t('sobre.cv')}
+              <Icon name="download" size={18} />
+            </a>
+
+            <div class="pares">
+              <h3 class="pares__titulo">Revisão por pares</h3>
+              <ul class="pares__lista" role="list">
+                {
+                  pares.map((n) => (
+                    <li class="ph ph--texto par" data-placeholder="depoimento real com nome, cargo e empresa">
+                      <blockquote>
+                        <p>“[Depoimento {n}: uma ou duas frases de alguém que trabalhou com você, com autorização.]”</p>
+                      </blockquote>
+                      <p class="ph__como">[Nome] · [cargo] · [empresa]</p>
+                    </li>
+                  ))
+                }
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- Contato: a inundação ---------- -->
+    <section id="contato" class="inundacao" data-inundacao aria-labelledby="contato-titulo">
+      <HazardTape />
+      <div class="inundacao__tanque" data-tanque-inundacao>
+        <div class="container inundacao__bicos">
+          <span class="inundacao__foz" data-foz aria-hidden="true"></span>
+        </div>
+        <div class="container inundacao__seco">
+          <div class="trilho">
+            <h2 id="contato-titulo" class="inundacao__titulo">{t('contato.titulo')}</h2>
+            <p class="inundacao__sub">{t('contato.sub')}</p>
+            <div class="inundacao__acoes">
+              <a
+                href={`mailto:${site.email}`}
+                class="btn btn--lg inundacao__mail"
+                data-bubbles
+                data-placeholder={ph(site.email, 'e-mail de contato')}
+              >
+                <Icon name="mail" size={22} />
+                <span class="inundacao__email">{site.email}</span>
+              </a>
+              <ul role="list" class="inundacao__redes">
+                {
+                  redesVisiveis.map((r) => (
+                    <li>
+                      <a href={r.href} target="_blank" rel="noopener noreferrer me">
+                        <Icon name={r.icon} size={18} />
+                        {r.label}
+                        <span class="visually-hidden">{t('newTab')}</span>
+                      </a>
+                    </li>
+                  ))
+                }
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="inundacao__mar" aria-hidden="true" inert>
+          <span class="bequer__bolhas inundacao__bolhas">
+            {
+              [
+                [6, 14, 6.4, 0],
+                [18, 22, 8.1, 1.7],
+                [44, 12, 5.6, 3.1],
+                [61, 26, 9.4, 0.9],
+                [77, 10, 6.2, 2.4],
+                [93, 18, 7.7, 4.4],
+              ].map(([x, r, d, a]) => <i style={`--x:${x}%;--r:${r}px;--d:${d}s;--a:${a}s`} />)
+            }
+          </span>
+          <div class="container inundacao__seco inundacao__seco--molhado">
+            <div class="trilho">
+              <p class="inundacao__titulo">{t('contato.titulo')}</p>
+              <p class="inundacao__sub">{t('contato.sub')}</p>
+            </div>
+          </div>
+        </div>
+        <span class="inundacao__onda" aria-hidden="true"></span>
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<style is:global>
+  html {
+    scrollbar-color: var(--ink-muted) var(--surface);
+  }
+</style>
+
+<style>
+  /* ---------- O laboratório e o cano ---------- */
+  .lab {
+    --lane: 72px;
+    --lane-gap: clamp(20px, 3vw, 48px);
+    --cano-x: 36px;
+    --cano-w: 26px;
+    --onda: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='16'%3E%3Cpath d='M0 8 Q20 0 40 8 T80 8 V16 H0Z'/%3E%3C/svg%3E");
+    position: relative;
+    isolation: isolate;
+  }
+
+  .lab > section {
+    position: relative;
+    z-index: 2;
+  }
+
+  /* A parede da abertura fica atrás do cano; o resto da página fica na frente dele */
+  .lab > .abertura {
+    z-index: 0;
+  }
+
+  .cano {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .cano :global(path) {
+    fill: none;
+  }
+
+  .cano :global(.cano__casca) {
+    stroke: var(--ink);
+    stroke-linejoin: round;
+  }
+
+  .cano :global(.cano__vidro) {
+    stroke: var(--surface-raised);
+    stroke-linejoin: round;
+  }
+
+  .cano :global(.cano__gosma) {
+    stroke: var(--gosma);
+    stroke-linejoin: round;
+  }
+
+  .cano :global(.cano__ramal .cano__gosma) {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 600ms cubic-bezier(0.5, 0, 0.75, 0);
+  }
+
+  .cano :global(.cano__ramal.cheio .cano__gosma) {
+    stroke-dashoffset: 0;
+  }
+
+  .cano :global(.cano__junta) {
+    fill: var(--surface-raised);
+    stroke: var(--ink);
+    stroke-width: 4;
+  }
+
+  .cano :global(.cano__abracadeira) {
+    stroke: var(--ink);
+    stroke-width: 8;
+    stroke-linecap: round;
+  }
+
+  .trilho {
+    padding-left: calc(var(--lane) + var(--lane-gap));
+  }
+
+  /* Com movimento, tudo começa vazio e enche quando a gosma do cano chega (.cheio) */
+  :global(.lab--animado .tanque:not(.cheio)) {
+    --enchido: 0.03;
+  }
+
+  :global(.lab--animado) .leitura:not(.cheio),
+  :global(.lab--animado) .barril:not(.cheio) {
+    --enchido: 0;
+  }
+
+  /* ---------- Abertura: béquer ---------- */
+  .abertura {
+    padding-block: clamp(8px, 1.5vw, 20px) clamp(64px, 8vw, 112px);
+    background-color: var(--surface);
+    background-image:
+      linear-gradient(var(--grid) 2px, transparent 2px),
+      linear-gradient(90deg, var(--grid) 2px, transparent 2px);
+    background-size: 64px 64px;
+    background-position: 50% -2px;
+  }
+
+  .bequer {
+    --bq-borda: 6px;
+    --bq-raio: 64px;
+    position: relative;
+  }
+
+  /* Lábio do béquer */
+  .bequer::before,
+  .bequer::after {
+    content: '';
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    width: 34px;
+    height: calc(var(--bq-borda) + 4px);
+    background: var(--ink);
+    border-radius: 6px;
+  }
+
+  .bequer::before {
+    left: -14px;
+  }
+
+  .bequer::after {
+    right: -14px;
+  }
+
+  .bequer__vidro {
+    --bequer-h: 720px;
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    min-height: clamp(540px, calc(100svh - 132px), 860px);
+    overflow: hidden;
+    background: color-mix(in srgb, var(--ink) 4%, var(--surface));
+    border: var(--bq-borda) solid var(--ink);
+    border-top: 0;
+    border-radius: 0 0 var(--bq-raio) var(--bq-raio);
+    box-shadow: 8px 8px 0 var(--ink);
+    touch-action: pan-y;
+  }
+
+  .bequer__mar {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: var(--gosma);
+    pointer-events: none;
+    clip-path: inset(48% 0 0 0);
+  }
+
+  .bequer__linha {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .bequer__linha path {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 5;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  :global(html:not(.js)) .bequer__linha {
+    display: none;
+  }
+
+  .bequer__brilho {
+    position: absolute;
+    z-index: 2;
+    top: 6%;
+    left: 1.6%;
+    width: 8px;
+    height: 46%;
+    background: var(--ink);
+    border-radius: 4px;
+    opacity: 0.22;
+    pointer-events: none;
+  }
+
+  .bequer__bolhas i {
+    position: absolute;
+    left: var(--x);
+    bottom: calc(6% + var(--r) * 3);
+    width: var(--r);
+    height: var(--r);
+    border: 3px solid var(--on-accent);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--on-accent) 10%, var(--gosma));
+  }
+
+  /* Adesivo colado no vidro: instrução da interação */
+  .bequer__adesivo {
+    position: absolute;
+    z-index: 3;
+    right: clamp(110px, 10vw, 150px);
+    top: 58%;
+    display: grid;
+    gap: 4px;
+    padding: 12px 16px 14px;
+    background: var(--surface-raised);
+    border: 3px solid var(--ink);
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+    rotate: 4deg;
+    pointer-events: none;
+  }
+
+  .bequer__adesivo-titulo {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    line-height: 1.1;
+    font-weight: 800;
+  }
+
+  .bequer__adesivo-dica {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 14px;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+  }
+
+  .bequer__adesivo-dica--toque {
+    display: none;
+  }
+
+  @media (hover: none) {
+    .bequer__adesivo-dica--mouse {
+      display: none;
+    }
+
+    .bequer__adesivo-dica--toque {
+      display: block;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .bequer__adesivo {
+      display: none;
+    }
+  }
+
+  /* Bico de saída no fundo do béquer: o cano começa aqui */
+  .bequer__saida {
+    position: absolute;
+    z-index: 2;
+    top: 100%;
+    left: var(--cano-x);
+    width: calc(var(--cano-w) + 12px);
+    height: 22px;
+    translate: -50% calc(-1 * var(--bq-borda) + 2px);
+    background: var(--surface-raised);
+    border: 4px solid var(--ink);
+    border-radius: 0 0 8px 8px;
+  }
+
+  /* ---------- Seções ---------- */
+  .secao {
+    padding-top: clamp(88px, 11vw, 168px);
+    scroll-margin-top: var(--space-8);
+  }
+
+  .secao__cabeca {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: var(--space-6) var(--space-8);
+  }
+
+  .secao__titulo {
+    grid-column: 1 / -1;
+    font-size: clamp(3rem, 1.2rem + 5.4vw, 5.75rem);
+    line-height: 0.95;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  .secao__sub {
+    max-width: 56ch;
+    font-size: 1.125rem;
+    line-height: 1.7;
+    color: var(--ink-muted);
+  }
+
+  .secao__todos,
+  .secao__fim a {
+    padding-block: var(--space-2);
+  }
+
+  .secao__todos {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .secao__fim {
+    padding-top: var(--space-8);
+  }
+
+  .secao__vazio {
+    margin-top: var(--space-8);
+    color: var(--ink-muted);
+  }
+
+  .legenda {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-8);
+    padding: 0;
+    list-style: none;
+  }
+
+  .legenda__item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+  }
+
+  .legenda__cor {
+    width: 16px;
+    height: 16px;
+    background: var(--cor);
+    border: 3px solid var(--ink);
+    border-radius: 50%;
+  }
+
+  .legenda__item--no-ar {
+    --cor: var(--gosma);
+  }
+
+  .legenda__item--em-andamento {
+    --cor: var(--alerta);
+  }
+
+  .legenda__item--open-source {
+    --cor: var(--plasma);
+  }
+
+  .legenda__status {
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .legenda__estado {
+    color: var(--ink-muted);
+  }
+
+  /* ---------- Placeholders ---------- */
+  .ph {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: 40px 16px 16px;
+    background-color: var(--gosma-soft);
+    background-image:
+      linear-gradient(color-mix(in srgb, var(--gosma-ink) 20%, transparent) 1.5px, transparent 1.5px),
+      linear-gradient(90deg, color-mix(in srgb, var(--gosma-ink) 20%, transparent) 1.5px, transparent 1.5px);
+    background-size: 24px 24px;
+    border: 3px dashed var(--ink);
+    border-radius: 10px;
+    color: var(--ink);
+  }
+
+  .ph::before {
+    content: 'Placeholder';
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    padding: 1px 7px;
+    background: var(--alerta);
+    border: 2px solid var(--ink);
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    line-height: 14px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--on-accent);
+  }
+
+  .ph__oque {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    line-height: 1.1;
+    font-weight: 800;
+  }
+
+  .ph__como {
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    color: var(--ink-muted);
+  }
+
+  .ph--tela {
+    aspect-ratio: 16 / 10;
+    justify-content: flex-end;
+  }
+
+  .ph--foto {
+    aspect-ratio: 4 / 5;
+    justify-content: flex-end;
+  }
+
+  .ph--texto {
+    padding: 44px 20px 20px;
+  }
+
+  /* ---------- Projetos: tanques ---------- */
+  .projetos {
+    padding: 0;
+  }
+
+  .projeto {
+    --tanque-h: clamp(440px, 68vh, 620px);
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: center;
+    gap: var(--space-8) clamp(32px, 6vw, 96px);
+    padding-top: clamp(72px, 9vw, 128px);
+  }
+
+  .projeto__tanque {
+    display: flex;
+    justify-content: center;
+  }
+
+  .projeto--inverso .projeto__tanque {
+    order: 2;
+  }
+
+  .projeto:is(:hover, :focus-within) :global(.tanque) {
+    --agita: 1;
+  }
+
+  .projeto__ficha {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+  }
+
+  .projeto__titulo {
+    font-size: clamp(2rem, 1.1rem + 2.8vw, 3.5rem);
+    line-height: 1;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+
+  .projeto__titulo a,
+  .leitura__titulo a {
+    text-decoration: none;
+  }
+
+  .projeto__titulo a:hover {
+    color: var(--gosma-ink);
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 6px;
+  }
+
+  .projeto__meta,
+  .leitura__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-muted);
+  }
+
+  .projeto__codigo {
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--ink);
+  }
+
+  .projeto__desc {
+    max-width: 50ch;
+    font-size: 1.125rem;
+    line-height: 1.7;
+  }
+
+  .projeto__estado {
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    color: var(--ink-muted);
+  }
+
+  .projeto__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-8);
+  }
+
+  .projeto__links a {
+    padding-block: var(--space-2);
+  }
+
+  /* ---------- Artigos: pipetas ---------- */
+  .leituras {
+    margin-top: clamp(48px, 6vw, 80px);
+    padding: 0;
+  }
+
+  .leitura {
+    --enchido: 1;
+    position: relative;
+    display: grid;
+    gap: var(--space-6);
+    padding-block: var(--space-8) clamp(40px, 5vw, 64px);
+  }
+
+  .pipeta {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 46px;
+    margin-bottom: 18px;
+  }
+
+  .pipeta__boca {
+    flex: none;
+    width: 16px;
+    height: 46px;
+    margin-right: -4px;
+    background: var(--surface-raised);
+    border: 4px solid var(--ink);
+    border-radius: 6px;
+  }
+
+  .pipeta__tubo {
+    position: relative;
+    flex: 1;
+    height: 34px;
+    overflow: hidden;
+    background-color: color-mix(in srgb, var(--ink) 5%, var(--surface));
+    background-image: linear-gradient(90deg, color-mix(in srgb, var(--ink) 50%, transparent) 2px, transparent 2px);
+    background-size: calc(100% / var(--max)) 38%;
+    background-repeat: repeat-x;
+    background-position: 0 100%;
+    border: 4px solid var(--ink);
+    border-left: 0;
+    border-radius: 0 17px 17px 0;
+  }
+
+  .pipeta__liquido {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: calc(var(--min) / var(--max) * 100% * var(--enchido));
+    background: var(--gosma);
+    border-right: 4px solid var(--ink);
+    border-radius: 0 10px 10px 0;
+    transition: width 1300ms cubic-bezier(0.16, 1, 0.3, 1) 450ms;
+  }
+
+  .pipeta__escala {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 12px;
+    right: 17px;
+    height: 14px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 14px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-muted);
+  }
+
+  .pipeta__escala span {
+    position: absolute;
+    left: calc(var(--m) / var(--max) * 100%);
+    translate: -50% 0;
+  }
+
+  .leitura__texto {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .leitura__titulo {
+    max-width: 24ch;
+    font-size: clamp(1.75rem, 1.1rem + 1.9vw, 2.75rem);
+    line-height: 1.05;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+  }
+
+  .leitura__titulo a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .leitura:hover .leitura__titulo a {
+    color: var(--gosma-ink);
+  }
+
+  .leitura__desc {
+    max-width: 62ch;
+    color: var(--ink-muted);
+  }
+
+  .leitura + .leitura {
+    border-top: 3px solid var(--line);
+  }
+
+  /* ---------- Descarte ---------- */
+  .descarte {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-8) clamp(40px, 7vw, 112px);
+  }
+
+  .barril {
+    --enchido: 1;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: clamp(150px, 17vw, 220px);
+    height: clamp(230px, 26vw, 320px);
+    margin-top: clamp(24px, 4vw, 48px);
+  }
+
+  .barril__bocal {
+    position: relative;
+    z-index: 3;
+    width: 30px;
+    height: 20px;
+    margin-bottom: -5px;
+    background: var(--surface-raised);
+    border: 4px solid var(--ink);
+    border-bottom: 0;
+    border-radius: 6px 6px 0 0;
+  }
+
+  .barril__tampa {
+    position: relative;
+    z-index: 2;
+    width: 94%;
+    height: 28px;
+    background: var(--surface-raised);
+    border: 5px solid var(--ink);
+    border-radius: 999px;
+  }
+
+  .barril__corpo {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    margin-top: -12px;
+    overflow: hidden;
+    background: var(--alerta);
+    border: 5px solid var(--ink);
+    border-radius: 24px;
+    box-shadow: var(--shadow);
+  }
+
+  /* Aros do barril */
+  .barril__corpo::before,
+  .barril__corpo::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 6px;
+    background: var(--ink);
+  }
+
+  .barril__corpo::before {
+    top: 18%;
+  }
+
+  .barril__corpo::after {
+    bottom: 18%;
+  }
+
+  .barril__fita {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 34px;
+    translate: 0 -50%;
+    background: repeating-linear-gradient(-45deg, var(--ink) 0 11px, transparent 11px 22px);
+    border-block: 4px solid var(--ink);
+  }
+
+  .barril__aviso {
+    position: absolute;
+    left: 50%;
+    bottom: 24%;
+    translate: -50% 50%;
+    padding: 1px 8px;
+    background: var(--surface-raised);
+    border: 3px solid var(--ink);
+    border-radius: 5px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    line-height: 14px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .barril__escorrido {
+    position: absolute;
+    z-index: 3;
+    top: 30px;
+    left: 18%;
+    width: 22px;
+    height: calc(46% * var(--enchido));
+    background: var(--gosma);
+    border: 4px solid var(--ink);
+    border-top: 0;
+    border-radius: 0 0 12px 12px;
+    transition: height 1400ms cubic-bezier(0.16, 1, 0.3, 1) 500ms;
+  }
+
+  .descarte__texto {
+    display: grid;
+    gap: var(--space-6);
+  }
+
+  .descarte__lista {
+    display: grid;
+    gap: var(--space-4);
+    margin-top: var(--space-4);
+    padding: 0;
+  }
+
+  .falha:nth-child(odd) {
+    rotate: -0.6deg;
+  }
+
+  .falha:nth-child(even) {
+    rotate: 0.5deg;
+  }
+
+  .falha__titulo {
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    line-height: 1.15;
+    font-weight: 800;
+  }
+
+  /* ---------- Sobre: cobaia ---------- */
+  .cobaia {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: start;
+    gap: var(--space-8) clamp(32px, 6vw, 96px);
+  }
+
+  .cobaia__tanque {
+    --tanque-h: clamp(440px, 64vh, 560px);
+    display: flex;
+    justify-content: center;
+    position: sticky;
+    top: var(--space-8);
+  }
+
+  .cobaia__ficha {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+  }
+
+  .cobaia__cargo {
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--plasma-ink);
+  }
+
+  .cobaia__bio {
+    max-width: 58ch;
+    font-size: 1.125rem;
+    line-height: 1.7;
+  }
+
+  .cobaia__cv {
+    margin-top: var(--space-2);
+  }
+
+  .pares {
+    display: grid;
+    gap: var(--space-4);
+    width: 100%;
+    margin-top: clamp(32px, 5vw, 56px);
+  }
+
+  .pares__titulo {
+    font-size: 1.75rem;
+    line-height: 1.1;
+    font-weight: 800;
+  }
+
+  .pares__lista {
+    display: grid;
+    gap: var(--space-4);
+    padding: 0;
+  }
+
+  .par blockquote p {
+    font-size: 1.125rem;
+    line-height: 1.6;
+  }
+
+  /* ---------- Contato: inundação ---------- */
+  .inundacao {
+    margin-top: clamp(96px, 12vw, 176px);
+    scroll-margin-top: var(--space-8);
+  }
+
+  .inundacao__tanque {
+    --seco: 72px;
+    --vazio: 0;
+    position: relative;
+    isolation: isolate;
+    border-bottom: var(--border);
+  }
+
+  :global(.lab--animado) .inundacao__tanque {
+    --vazio: 1;
+  }
+
+  .inundacao__bicos {
+    position: relative;
+    height: 0;
+  }
+
+  .inundacao__foz {
+    position: absolute;
+    z-index: 3;
+    top: 0;
+    left: calc(var(--gutter) + var(--cano-x));
+    width: calc(var(--cano-w) + 12px);
+    height: 26px;
+    translate: -50% 0;
+    background: var(--surface-raised);
+    border: 4px solid var(--ink);
+    border-top: 0;
+    border-radius: 0 0 8px 8px;
+  }
+
+  .inundacao__seco {
+    position: relative;
+    padding-block: calc(var(--seco) + clamp(40px, 6vw, 88px)) clamp(80px, 10vw, 144px);
+  }
+
+  .inundacao__seco--molhado {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    color: var(--on-accent);
+  }
+
+  .inundacao__titulo {
+    max-width: 9ch;
+    font-family: var(--font-display);
+    font-size: clamp(3rem, 0.6rem + 9vw, 8.5rem);
+    line-height: 0.92;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+  }
+
+  .inundacao__sub {
+    max-width: 40ch;
+    margin-top: var(--space-6);
+    font-size: 1.25rem;
+    line-height: 1.6;
+    color: var(--ink-muted);
+  }
+
+  .inundacao__seco--molhado .inundacao__sub {
+    color: var(--on-accent);
+  }
+
+  .inundacao__acoes {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-6) var(--space-8);
+    margin-top: clamp(32px, 4vw, 48px);
+  }
+
+  .inundacao__mail {
+    --btn-bg: var(--on-accent);
+    --btn-fg: var(--gosma);
+    max-width: 100%;
+    border-color: var(--on-accent);
+    box-shadow: 4px 4px 0 color-mix(in srgb, var(--on-accent) 40%, var(--gosma));
+  }
+
+  .inundacao__mail:hover {
+    box-shadow: 6px 6px 0 color-mix(in srgb, var(--on-accent) 40%, var(--gosma));
+  }
+
+  .inundacao__email {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .inundacao__redes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    padding: 0;
+    list-style: none;
+  }
+
+  .inundacao__redes a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding-block: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--on-accent);
+  }
+
+  .inundacao__redes a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  .inundacao__acoes :focus-visible {
+    outline-color: var(--on-accent);
+    outline-width: 3px;
+  }
+
+  .inundacao__mar {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    background: var(--gosma);
+    pointer-events: none;
+    clip-path: inset(calc(var(--seco) + var(--vazio) * (100% - var(--seco))) 0 0 0);
+  }
+
+  .inundacao__onda {
+    position: absolute;
+    z-index: 2;
+    left: 0;
+    right: 0;
+    top: calc(var(--seco) + var(--vazio) * (100% - var(--seco)));
+    height: 18px;
+    overflow: hidden;
+    translate: 0 -17px;
+    pointer-events: none;
+  }
+
+  .inundacao__onda::before,
+  .inundacao__onda::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    bottom: 0;
+    left: -80px;
+    right: 0;
+    mask: var(--onda) 0 0 / 80px 16px repeat-x;
+  }
+
+  .inundacao__onda::before {
+    background: var(--ink);
+    translate: 0 -4px;
+  }
+
+  .inundacao__onda::after {
+    background: var(--gosma);
+  }
+
+  /* ---------- Movimento ---------- */
+  @media (prefers-reduced-motion: no-preference) {
+    .bequer__bolhas i {
+      bottom: -30px;
+      animation: bolha-sobe var(--d) cubic-bezier(0.55, 0, 0.9, 0.5) var(--a) infinite backwards;
+    }
+
+    .inundacao__onda::before,
+    .inundacao__onda::after {
+      animation: onda-corre 3.6s linear infinite;
+    }
+  }
+
+  @keyframes bolha-sobe {
+    0% {
+      translate: 0 0;
+    }
+    50% {
+      translate: 8px calc(var(--bequer-h, 720px) * -0.5);
+    }
+    100% {
+      translate: -4px calc(var(--bequer-h, 720px) * -1);
+    }
+  }
+
+  @keyframes onda-corre {
+    to {
+      translate: 80px 0;
+    }
+  }
+
+  /* ---------- Responsivo ---------- */
+  @media (max-width: 899px) {
+    .projeto,
+    .cobaia {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .projeto--inverso .projeto__tanque {
+      order: 0;
+    }
+
+    .projeto__tanque,
+    .cobaia__tanque {
+      justify-content: flex-start;
+      position: static;
+    }
+
+    .projeto {
+      --tanque-h: clamp(380px, 58svh, 520px);
+    }
+
+    .cobaia__tanque {
+      --tanque-h: clamp(380px, 58svh, 480px);
+    }
+  }
+
+  @media (max-width: 767px) {
+    .lab {
+      --lane: 0px;
+      --lane-gap: 8px;
+      --cano-x: -12px;
+      --cano-w: 16px;
+    }
+
+    .bequer {
+      --bq-borda: 5px;
+      --bq-raio: 36px;
+    }
+
+    .bequer__vidro {
+      min-height: clamp(540px, calc(100svh - 112px), 760px);
+      box-shadow: 5px 5px 0 var(--ink);
+    }
+
+    .bequer::before {
+      left: -10px;
+      width: 24px;
+    }
+
+    .bequer::after {
+      right: -10px;
+      width: 24px;
+    }
+
+    /* No celular o cano corre na margem: o bico sai pela parede esquerda */
+    .bequer__saida {
+      top: auto;
+      bottom: 56px;
+      left: -22px;
+      width: 28px;
+      height: 18px;
+      translate: 0 0;
+      border-radius: 6px 0 0 6px;
+      border-right: 0;
+    }
+
+    .secao__cabeca {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .secao__todos {
+      grid-column: 1;
+      grid-row: auto;
+    }
+
+    .legenda {
+      flex-direction: column;
+    }
+
+    .descarte {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .barril {
+      width: 150px;
+      height: 220px;
+      margin-top: 0;
+    }
+
+    .inundacao__tanque {
+      --seco: 52px;
+    }
+
+    .inundacao__sub {
+      font-size: 1.125rem;
+    }
+
+    .inundacao__mail {
+      width: 100%;
+      font-size: 0.9375rem;
+    }
+  }
+</style>
+
+<script>
+  type Limpeza = () => void;
+  let limpezas: Limpeza[] = [];
+  const NS = 'http://www.w3.org/2000/svg';
+  const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const limita = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+
+  /* Béquer da abertura: superfície da gosma com mola, segue o cursor, clique pinga uma gota. */
+  function iniciarBequer(): Limpeza {
+    const vidro = document.querySelector<HTMLElement>('[data-vidro]');
+    const mar = vidro?.querySelector<HTMLElement>('[data-mar]');
+    const linha = vidro?.querySelector<SVGSVGElement>('[data-linha]');
+    const traco = linha?.querySelector('path');
+    const titulo = vidro?.querySelector<HTMLElement>('h1');
+    if (!vidro || !mar || !linha || !traco || !titulo) return () => {};
+
+    const parado = quieto();
+    let W = 0;
+    let H = 0;
+    let nivel = 0;
+    let passo = 12;
+    let amp = 7;
+    let incl = 0;
+    let inclV = 0;
+    let alvo = 0;
+    let bal = 0;
+    let balV = 0;
+    let t = 0;
+    let raf = 0;
+    let ultimo = 0;
+    let visivel = true;
+    let ultimoY = scrollY;
+    const gotas: { x: number; t: number }[] = [];
+
+    const medir = () => {
+      W = vidro.clientWidth;
+      H = vidro.clientHeight;
+      const rv = vidro.getBoundingClientRect();
+      const rt = titulo.getBoundingClientRect();
+      const lh = parseFloat(getComputedStyle(titulo).lineHeight) || 60;
+      nivel = rt.bottom - rv.top - lh * 0.42; // a superfície corta a última linha do título
+      linha.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      vidro.style.setProperty('--bequer-h', `${H}px`);
+      passo = W < 600 ? 8 : 12;
+      amp = W < 600 ? 4 : 7;
+    };
+
+    const desenhar = () => {
+      let d = '';
+      for (let x = 0; ; x += passo) {
+        const xx = Math.min(x, W);
+        let y =
+          nivel +
+          bal +
+          incl * (xx / W - 0.5) +
+          Math.sin(xx / 70 + t * 1.6) * amp * 0.6 +
+          Math.sin(xx / 29 - t * 2.4) * amp * 0.4;
+        for (const g of gotas) {
+          const idade = t - g.t;
+          const dist = Math.abs(xx - g.x);
+          y += Math.sin(dist / 20 - idade * 10) * 18 * Math.exp(-idade * 1.7) * Math.exp(-dist / 170);
+        }
+        d += `${x ? 'L' : 'M'}${xx.toFixed(1)} ${y.toFixed(1)}`;
+        if (xx >= W) break;
+      }
+      traco.setAttribute('d', d);
+      mar.style.clipPath = `path('${d}L${W} ${H + 4}L0 ${H + 4}Z')`;
+    };
+
+    const quadro = (agora: number) => {
+      const dt = ultimo ? Math.min(0.04, (agora - ultimo) / 1000) : 0.016;
+      ultimo = agora;
+      t += dt;
+      inclV += ((alvo - incl) * 24 - inclV * 3.6) * dt;
+      incl += inclV * dt;
+      balV += (-bal * 28 - balV * 3.2) * dt;
+      bal += balV * dt;
+      while (gotas.length && t - gotas[0]!.t > 3) gotas.shift();
+      desenhar();
+      raf = visivel ? requestAnimationFrame(quadro) : 0;
+    };
+
+    const ro = new ResizeObserver(() => {
+      medir();
+      desenhar();
+    });
+    ro.observe(vidro);
+    ro.observe(titulo);
+    medir();
+    desenhar();
+    if (parado) return () => ro.disconnect();
+
+    // O momento de entrada: a gosma chega balançando e assenta no nível.
+    bal = (H - nivel) * 0.5;
+    inclV = -320;
+
+    const mover = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
+      const r = vidro.getBoundingClientRect();
+      alvo = -((e.clientX - r.left) / r.width - 0.5) * Math.min(260, W * 0.22);
+    };
+    const sair = () => {
+      alvo = 0;
+    };
+    const pingar = (e: PointerEvent) => {
+      if ((e.target as Element).closest('a, button')) return;
+      const r = vidro.getBoundingClientRect();
+      gotas.push({ x: e.clientX - r.left, t });
+      balV += 30;
+    };
+    const rolar = () => {
+      const d = scrollY - ultimoY;
+      ultimoY = scrollY;
+      balV += limita(d, -60, 60) * 0.9;
+    };
+    const io = new IntersectionObserver(([e]) => {
+      visivel = Boolean(e?.isIntersecting);
+      if (visivel && !raf) {
+        ultimo = 0;
+        raf = requestAnimationFrame(quadro);
+      }
+    });
+    io.observe(vidro);
+    vidro.addEventListener('pointermove', mover);
+    vidro.addEventListener('pointerleave', sair);
+    vidro.addEventListener('pointerdown', pingar);
+    addEventListener('scroll', rolar, { passive: true });
+    raf = requestAnimationFrame(quadro);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      io.disconnect();
+      vidro.removeEventListener('pointermove', mover);
+      vidro.removeEventListener('pointerleave', sair);
+      vidro.removeEventListener('pointerdown', pingar);
+      removeEventListener('scroll', rolar);
+    };
+  }
+
+  /* O cano: desce do béquer até a inundação; a gosma corre com a rolagem e enche quem estiver ligado. */
+  function iniciarCano(): Limpeza {
+    const lab = document.querySelector<HTMLElement>('[data-lab]');
+    const svg = lab?.querySelector<SVGSVGElement>('[data-cano]');
+    const vidro = lab?.querySelector<HTMLElement>('[data-vidro]');
+    const saida = lab?.querySelector<HTMLElement>('[data-saida]');
+    const foz = lab?.querySelector<HTMLElement>('[data-foz]');
+    const inund = lab?.querySelector<HTMLElement>('[data-tanque-inundacao]');
+    if (!lab || !svg || !vidro || !saida || !foz || !inund) return () => {};
+
+    const parado = quieto();
+    lab.classList.toggle('lab--animado', !parado);
+    let x = 0;
+    let y0 = 0;
+    let L = 0;
+    let maxCheio = parado ? Infinity : -Infinity;
+    let maxP = parado ? 1 : 0;
+    let gosma: SVGPathElement | null = null;
+    let jorro: SVGGElement | null = null;
+    let ramais: { el: Element; y: number; g: SVGGElement }[] = [];
+    let raf = 0;
+
+    const novo = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, pai: Element) => {
+      const n = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+      pai.appendChild(n);
+      return n;
+    };
+    const tubo = (pai: Element, d: string, w: number) => {
+      novo('path', { d, class: 'cano__casca', 'stroke-width': w }, pai);
+      novo('path', { d, class: 'cano__vidro', 'stroke-width': w - 6 }, pai);
+      return novo('path', { d, class: 'cano__gosma', 'stroke-width': Math.max(4, w - (w > 20 ? 14 : 10)) }, pai);
+    };
+
+    const atualizar = () => {
+      raf = 0;
+      const rl = lab.getBoundingClientRect();
+      maxCheio = Math.max(maxCheio, innerHeight * 0.72 - rl.top - y0);
+      const cheio = limita(maxCheio, 0, L);
+      gosma?.setAttribute('stroke-dasharray', `${cheio} ${L + 80}`);
+      for (const r of ramais) {
+        const ligado = y0 + maxCheio >= r.y;
+        r.el.classList.toggle('cheio', ligado);
+        r.g.classList.toggle('cheio', ligado);
+      }
+      const ri = inund.getBoundingClientRect();
+      const noFim = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+      const p = noFim ? 1 : (innerHeight - ri.top) / Math.min(innerHeight * 0.6, ri.height * 0.8);
+      maxP = Math.max(maxP, limita(p, 0, 1));
+      inund.style.setProperty('--vazio', String(1 - maxP));
+      if (jorro) {
+        const seco = parseFloat(getComputedStyle(inund).getPropertyValue('--seco')) || 72;
+        const sup = ri.top - rl.top + seco + (1 - maxP) * (ri.height - seco);
+        const topo = foz.getBoundingClientRect().bottom - rl.top - 2;
+        const d = cheio >= L - 1 && sup > topo ? `M${x} ${topo}V${sup + 8}` : '';
+        jorro.querySelectorAll('path').forEach((p) => p.setAttribute('d', d));
+      }
+    };
+    const agendar = () => {
+      if (!raf) raf = requestAnimationFrame(atualizar);
+    };
+
+    const montar = () => {
+      svg.replaceChildren();
+      const rl = lab.getBoundingClientRect();
+      const W = lab.clientWidth;
+      const H = lab.scrollHeight;
+      svg.setAttribute('width', String(W));
+      svg.setAttribute('height', String(H));
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      const cs = getComputedStyle(lab);
+      const w = parseFloat(cs.getPropertyValue('--cano-w')) || 26;
+      const canoX = parseFloat(cs.getPropertyValue('--cano-x')) || 0;
+      x = vidro.getBoundingClientRect().left - rl.left + canoX;
+      y0 = saida.getBoundingClientRect().bottom - rl.top - 3;
+      const y1 = foz.getBoundingClientRect().top - rl.top + 3;
+      L = Math.max(0, y1 - y0);
+
+      const gRamais = novo('g', {}, svg);
+      const gPrincipal = novo('g', {}, svg);
+      jorro = novo('g', {}, svg);
+      novo('path', { d: '', class: 'cano__casca', 'stroke-width': w - 6 }, jorro);
+      novo('path', { d: '', class: 'cano__gosma', 'stroke-width': w - 12 }, jorro);
+      gosma = tubo(gPrincipal, `M${x} ${y0}V${y1}`, w);
+      for (let y = y0 + 150; y < y1 - 80; y += 320) {
+        novo('path', { d: `M${x - w / 2 - 3} ${y}H${x + w / 2 + 3}`, class: 'cano__abracadeira' }, gPrincipal);
+      }
+
+      ramais = [];
+      lab.querySelectorAll<HTMLElement>('[data-consome]').forEach((c) => {
+        const re = (c.querySelector('[data-entrada]') ?? c).getBoundingClientRect();
+        let d: string;
+        let y: number;
+        if (c.dataset.consome === 'lado') {
+          y = re.top + re.height / 2 - rl.top;
+          d = `M${x} ${y}H${re.left - rl.left + 3}`;
+        } else {
+          const ex = re.left + re.width / 2 - rl.left;
+          const ey = re.top - rl.top + 3;
+          y = ey - 34;
+          const r = Math.min(22, Math.abs(ex - x) / 2);
+          d = `M${x} ${y}H${ex - r}Q${ex} ${y} ${ex} ${y + r}V${ey}`;
+        }
+        if (y < y0 || y > y1) return;
+        const g = novo('g', { class: 'cano__ramal' }, gRamais);
+        tubo(g, d, Math.round(w * 0.8)).setAttribute('pathLength', '1');
+        novo('circle', { cx: x, cy: y, r: w * 0.62, class: 'cano__junta' }, gPrincipal);
+        ramais.push({ el: c, y, g });
+      });
+      atualizar();
+    };
+
+    const ro = new ResizeObserver(montar);
+    ro.observe(lab);
+    void document.fonts?.ready.then(montar);
+    addEventListener('scroll', agendar, { passive: true });
+    addEventListener('resize', agendar);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      removeEventListener('scroll', agendar);
+      removeEventListener('resize', agendar);
+      svg.replaceChildren();
+      lab.classList.remove('lab--animado');
+    };
+  }
+
+  const limpar = () => {
+    limpezas.forEach((f) => f());
+    limpezas = [];
+  };
+
+  document.addEventListener('astro:page-load', () => {
+    limpar();
+    if (document.querySelector('[data-lab]')) limpezas = [iniciarBequer(), iniciarCano()];
+  });
+  document.addEventListener('astro:before-swap', limpar);
+</script>

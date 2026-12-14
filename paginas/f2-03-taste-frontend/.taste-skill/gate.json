@@ -1,0 +1,1993 @@
+{
+ "start": "2026-12-02T22:04:14.098Z",
+ "round": 2,
+ "idle": 0,
+ "errors": 0,
+ "status": "fail",
+ "history": [
+  {
+   "at": "2026-12-03T12:00:36.299Z",
+   "mode": "manual",
+   "status": "fail",
+   "fails": 47,
+   "round": 1,
+   "reused": false,
+   "stopHookActive": false
+  },
+  {
+   "at": "2026-12-03T12:02:20.997Z",
+   "mode": "manual",
+   "status": "fail",
+   "fails": 42,
+   "round": 2,
+   "reused": true,
+   "stopHookActive": false
+  }
+ ],
+ "max": 3,
+ "marker": {
+  "page": null,
+  "dir": "<site>\\src\\rinha\\f2-03-taste-frontend",
+  "kind": "software",
+  "start": "2026-12-02T22:04:14.098Z",
+  "by": "start.mjs",
+  "url": "http://localhost:4330/rinha/f2-03-taste-frontend",
+  "category": "projetos e artigos sobre IA no desenvolvimento",
+  "primary": "Mandar um e-mail"
+ },
+ "manual": true,
+ "roundKey": "70e7cf874a1c0698:3ead8ec5",
+ "roundFree": false,
+ "idleFree": false,
+ "blockKey": null,
+ "fp": "70e7cf874a1c0698",
+ "page": "http://localhost:4330/rinha/f2-03-taste-frontend",
+ "found": {
+  "fails": [
+   {
+    "check": "placeholder",
+    "where": "div.nb__main > div.nb__cols > div.nb__col:nth-of-type(1) > p.nb__k:nth-of-type(3) \"MÉTODO\"",
+    "msg": "\"TODO\" is a placeholder left on the page (in a drawn mock)",
+    "fix": "write the real words: take the name or figure from the brief, or remove the claim; no bracketed placeholder ships",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "placeholder"
+    ],
+    "wheres": [
+     "div.nb__main > div.nb__cols > div.nb__col:nth-of-type(1) > p.nb__k:nth-of-type(3) \"MÉTODO\""
+    ]
+   },
+   {
+    "check": "placeholder",
+    "where": "article#ficha-projeto-exemplo-1 > div.ficha__media > div.ph.ph--video > span.ph__tag \"PLACEHOLDER · VÍDEO 16:9\"",
+    "msg": "\"PLACEHOLDER\" is a placeholder left on the page (and 11 more like it: \"PLACEHOLDER · ÁUDIO\", \"PLACEHOLDER · FOTO 4:5\", \"PLACEHOLDER\", \"PLACEHOLDER\", ...)",
+    "fix": "write the real words: take the name or figure from the brief, or remove the claim; no bracketed placeholder ships",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "placeholder"
+    ],
+    "wheres": [
+     "article#ficha-projeto-exemplo-1 > div.ficha__media > div.ph.ph--video > span.ph__tag \"PLACEHOLDER · VÍDEO 16:9\""
+    ]
+   },
+   {
+    "check": "spill",
+    "where": "div.wrap.saida__in > a.emerg > span.emerg__caixa > span.emerg__tampa",
+    "msg": "runs 14px past the top edge of the panel it sits on (div.wrap.saida__in > a.emerg > span.emerg__caixa > span.emerg__anel)",
+    "fix": "keep the box inside the panel it starts on: shrink it, or grow the panel to hold it",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "spill"
+    ],
+    "wheres": [
+     "div.wrap.saida__in > a.emerg > span.emerg__caixa > span.emerg__tampa"
+    ]
+   },
+   {
+    "check": "no-visual",
+    "where": "section#artigos \"Relatórios do laboratório. Testes, compa\"",
+    "msg": "pictures, effects and mocks cover 14% of this section; a feature section needs a visual (about 25% or more)",
+    "fix": "give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "no-visual"
+    ],
+    "wheres": [
+     "section#artigos \"Relatórios do laboratório. Testes, compa\""
+    ]
+   },
+   {
+    "check": "no-visual",
+    "where": "section#contato \"Botão de emergência para vagas, freelas \"",
+    "msg": "pictures, effects and mocks cover 8% of this section; a feature section needs a visual (about 25% or more)",
+    "fix": "give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "no-visual"
+    ],
+    "wheres": [
+     "section#contato \"Botão de emergência para vagas, freelas \""
+    ]
+   },
+   {
+    "check": "cta",
+    "where": "section#contato \"Botão de emergência para vagas, freelas \"",
+    "msg": "the last section before the footer ends with no button",
+    "fix": "add the action: a button in the hero, one on every priced item, one in the closing section",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "cta"
+    ],
+    "wheres": [
+     "section#contato \"Botão de emergência para vagas, freelas \""
+    ]
+   },
+   {
+    "check": "copy-headline",
+    "where": "h1#hero-h \"Laboratório de IA aberto à visitação\"",
+    "msg": "\"Laboratório de IA aberto à visitação\" does not name what is sold (projetos e artigos sobre ia no desenvolvimento, projetos, artigos, sobre, from flags); only the line under it does",
+    "fix": "put the category noun in the h1 (and who it is for, or where), in 2 to 8 words",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "copy-headline"
+    ],
+    "wheres": [
+     "h1#hero-h \"Laboratório de IA aberto à visitação\""
+    ]
+   },
+   {
+    "check": "copy-headings",
+    "where": "h2#sobre-h \"Oi, eu sou o Matt. Sob a lente: quem esc\"",
+    "msg": "\"Oi, eu sou o Matt. Sob a lente: quem escreve os relatórios.\" names no product, part, place or section (3 headings like it; at most one brand line per page) (and 2 more like it: \"Quadro de instrumentos. \", \"TESTEMUNHAS DO EXPERIMEN\")",
+    "fix": "name the thing in every heading: the product, a part, the place or a section noun",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "copy-headings"
+    ],
+    "wheres": [
+     "h2#sobre-h \"Oi, eu sou o Matt. Sob a lente: quem esc\""
+    ]
+   },
+   {
+    "check": "heading-scale",
+    "where": "article#ficha-projeto-exemplo-1 > div.ficha__text > h3.ficha__t \"[Nome do projeto 1]\"",
+    "msg": "h3 headings in 2 sizes, 13px (\"TESTEMUNHAS DO EXPERIMEN\") to 28px (x2.15)",
+    "fix": "size headings by level: the h1 largest, one size per level, each level below the one above",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "heading-scale"
+    ],
+    "wheres": [
+     "article#ficha-projeto-exemplo-1 > div.ficha__text > h3.ficha__t \"[Nome do projeto 1]\""
+    ]
+   },
+   {
+    "check": "heading-scale",
+    "where": "div.biblioteca__head > div.placa > p.placa__num > span.flap:nth-of-type(1) \"1\"",
+    "msg": "the figure \"1\" is set at 86.4px, larger than the h1 (72px) (and 1 more like it: \"3\")",
+    "fix": "set figures below the h1: a stat reads as data, not as the headline",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "heading-scale"
+    ],
+    "wheres": [
+     "div.biblioteca__head > div.placa > p.placa__num > span.flap:nth-of-type(1) \"1\""
+    ]
+   },
+   {
+    "check": "heading-scale",
+    "where": "div.micro__text > dl.medidas > div:nth-of-type(1) > dd \"3\"",
+    "msg": "the figure \"3\" is set at 57.6px, larger than the section headings (h2 48px); 1 more like it",
+    "fix": "set figures at the h2 size or under: a stat reads as data, not as the heading",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "heading-scale"
+    ],
+    "wheres": [
+     "div.micro__text > dl.medidas > div:nth-of-type(1) > dd \"3\""
+    ]
+   },
+   {
+    "check": "off-grid",
+    "where": "section#artigos > div.wrap.biblioteca__grid > div.biblioteca__list > div.ph.ph--audio \"PLACEHOLDER · ÁUDIO O relatório mais nov\"",
+    "msg": "left edge at 732px, 4px off a common edge of its section at 736px (3 elements, like span.rep__n.lbl); 1 more in this section off the grid too (a.link at 732px)",
+    "fix": "move it onto the page margin, or the column edge its section uses",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "off-grid"
+    ],
+    "wheres": [
+     "section#artigos > div.wrap.biblioteca__grid > div.biblioteca__list > div.ph.ph--audio \"PLACEHOLDER · ÁUDIO O relatório mais nov\""
+    ]
+   },
+   {
+    "check": "text-contrast",
+    "where": "article#ficha-projeto-exemplo-1 > div.ficha__text > p.ficha__d \"[Descrição curta do projeto em até duas \"",
+    "msg": "body text in #9aa0ae on #181c25 reads 6.51:1 (needs 7:1)",
+    "fix": "body text in the ink at 7:1 or more; grey (4.5:1 or more) only for captions and labels",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "text-contrast"
+    ],
+    "wheres": [
+     "article#ficha-projeto-exemplo-1 > div.ficha__text > p.ficha__d \"[Descrição curta do projeto em até duas \""
+    ]
+   },
+   {
+    "check": "motion-layer",
+    "where": "html[data-motion]",
+    "msg": "the page marks <html data-motion> but motion.css is not loaded: buttons, links, cards and photos answer nothing on hover",
+    "fix": "link assets/motion/motion.css after cards.css and keep data-motion on <html> (both, or neither)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "motion-layer"
+    ],
+    "wheres": [
+     "html[data-motion]"
+    ]
+   },
+   {
+    "check": "empty-area",
+    "where": "section#contato \"Botão de emergência para vagas, freelas \"",
+    "msg": "54% of the section is empty: 32px above its first content, 16px under its last (p.ph-inline.saida__status), 47% beside content that covers under half the container, in its 720px of rows (WARN over 35%, FAIL over 50%)",
+    "fix": "fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "empty-area"
+    ],
+    "wheres": [
+     "section#contato \"Botão de emergência para vagas, freelas \""
+    ]
+   },
+   {
+    "check": "focus-ring",
+    "where": "main[data-astro-cid-7fvn7ljf]:focus",
+    "msg": "\"main[data-astro-cid-7fvn7ljf]:focus\" in the page removes the focus outline and sets nothing in its place",
+    "fix": "keep the kit's :focus-visible ring, or put a change of the same strength (a 2px line in --action) in the rule that removes it",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "focus-ring"
+    ],
+    "wheres": [
+     "main[data-astro-cid-7fvn7ljf]:focus"
+    ]
+   },
+   {
+    "check": "run-on",
+    "where": "h1#hero-h \"Laboratório de IA aberto à visitação\"",
+    "msg": "\"Laboratório de | IA\": the heading runs its first sentence into the grey second one with no stop",
+    "fix": "end the heading's first sentence with a full stop before its grey second one (\"Rooms and prices. Breakfast included.\")",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "run-on"
+    ],
+    "wheres": [
+     "h1#hero-h \"Laboratório de IA aberto à visitação\""
+    ]
+   },
+   {
+    "check": "section-height",
+    "where": "footer.foot \"MattCarneiiroProjetos e artigos sobre IA\"",
+    "msg": "the section is 591px tall (0.7 screens), 309px short of one screen (900px): every section after the hero is one screen or two, 2px either way (SR-2)",
+    "fix": "set the section to one screen or two (height: calc(var(--h,1) * 100vh), --h 1 or 2) and cut or split its content to fit",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "section-height"
+    ],
+    "wheres": [
+     "footer.foot \"MattCarneiiroProjetos e artigos sobre IA\""
+    ]
+   },
+   {
+    "check": "section-height",
+    "where": "section#instrumentos \"Sala 06 · InstrumentosQuadro de instrume\"",
+    "msg": "the section is 912px tall (1 screens), 12px over one screen (900px): every section after the hero is one screen or two, 2px either way (SR-2)",
+    "fix": "set the section to one screen or two (height: calc(var(--h,1) * 100vh), --h 1 or 2) and cut or split its content to fit",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "section-height",
+     "screen-height"
+    ],
+    "wheres": [
+     "section#instrumentos \"Sala 06 · InstrumentosQuadro de instrume\"",
+     "#instrumentos section.sec.instrumentos \"Sala 06 · InstrumentosQuadro de \""
+    ]
+   },
+   {
+    "check": "section-height",
+    "where": "section#contato \"Saída de emergênciaBotão de emergência p\"",
+    "msg": "the section starts at 6312px, 12px below the screen grid (7 x 900px): sections start on whole screens (SR-2)",
+    "fix": "make every section above it exactly one or two screens tall, so this one starts on a whole screen",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "section-height"
+    ],
+    "wheres": [
+     "section#contato \"Saída de emergênciaBotão de emergência p\""
+    ]
+   },
+   {
+    "check": "one-section",
+    "where": "section#contato \"Saída de emergênciaBotão de emergência p\"",
+    "msg": "the screen at scroll 6903px (the top of section 9) shows 237px of section 8 and the content of 2 sections, over 24px each beside section 9: a screen shows one section (another may peek 8px, 24px WARN) (SR-4)",
+    "fix": "make each section exactly one screen or two, so a screen shows one section and no neighbour peeks",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "one-section"
+    ],
+    "wheres": [
+     "section#contato \"Saída de emergênciaBotão de emergência p\""
+    ]
+   },
+   {
+    "check": "one-heading",
+    "where": "div.wrap > div.foot__grid > div.foot__col:nth-of-type(1) > h2.lbl.muted \"Redes\"",
+    "msg": "the section holds 3 h2 headings: one per section, first in its .wrap (SR-5)",
+    "fix": "give each section one h2, first in its .wrap, and the hero only its h1",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "one-heading"
+    ],
+    "wheres": [
+     "div.wrap > div.foot__grid > div.foot__col:nth-of-type(1) > h2.lbl.muted \"Redes\""
+    ]
+   },
+   {
+    "check": "one-heading",
+    "where": "h2#biblioteca-h \"Relatórios do laboratório. Testes, compa\"",
+    "msg": "headings of two sections show whole on one screen at 7 of 139 scroll positions (5%; at scroll 3050, 3100, 3150, 3200px), here with \"relatório,\": at most 3% on a desktop (SR-5)",
+    "fix": "make the sections one screen tall so their headings sit a screen apart and two never share one",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "one-heading"
+    ],
+    "wheres": [
+     "h2#biblioteca-h \"Relatórios do laboratório. Testes, compa\""
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "a.skip-link \"Pular para o conteúdo\"",
+    "msg": "a <a> at the top of the page, outside header.nav, main, footer.closing and nav.actionbar (SR-6)",
+    "fix": "build the page as header.nav, a main of sections (each one in-flow .wrap plus background layers) and footer.closing",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "a.skip-link \"Pular para o conteúdo\""
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "footer.foot \"MattCarneiiroProjetos e artigos sobre IA\"",
+    "msg": "a <footer> at the top of the page, outside header.nav, main, footer.closing and nav.actionbar (and 4 more like it: \"Laboratório de IA aberto\", \"Sala 01 · BancadaCada pr\", section#normas > div.tape) (SR-6)",
+    "fix": "build the page as header.nav, a main of sections (each one in-flow .wrap plus background layers) and footer.closing",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "footer.foot \"MattCarneiiroProjetos e artigos sobre IA\""
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "section#contato > div.tape",
+    "msg": "a box runs 0-1440px, outside the container lines of section 8 at 80-1360px: full width is for background layers and grounds only (SR-6)",
+    "fix": "keep it inside the container lines (.wrap): full width is for background layers and grounds only",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "section#contato > div.tape"
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "div.wrap > div.foot__grid > div.foot__col:nth-of-type(2) > h2.lbl.muted \"Arquivos\"",
+    "msg": "the h2 starts 1038px right of the container's left: every h1 and h2 starts on it, 2px either way (SR-6)",
+    "fix": "start the text on the container's left, or on the one split line every split shares",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "div.wrap > div.foot__grid > div.foot__col:nth-of-type(2) > h2.lbl.muted \"Arquivos\""
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "div.wrap > div.foot__grid > div.foot__col:nth-of-type(1) > h2.lbl.muted \"Redes\"",
+    "msg": "the h2 starts 773px right of the container's left: every h1 and h2 starts on it, 2px either way (and 13 more like it: x 618, \"Páginas\", x 509) (SR-6)",
+    "fix": "start the text on the container's left, or on the one split line every split shares",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "div.wrap > div.foot__grid > div.foot__col:nth-of-type(1) > h2.lbl.muted \"Redes\""
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "h2#contato-h \"Botão de emergência para vagas, freelas \"",
+    "msg": "\"Botão de emergência para vagas, \" is set centred across 749px, over half the 1280px container: text that wide is set left (SR-6)",
+    "fix": "set the text left (text-align: start)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "h2#contato-h \"Botão de emergência para vagas, freelas \""
+    ]
+   },
+   {
+    "check": "row-lines",
+    "where": "section#instrumentos > div.wrap > div.inst__body > ul.inst \"logoSVGPlaceholder[Ferramenta 1][Para qu\"",
+    "msg": "a row of 2 items: its first item starts at 111px, the container's left line at 80px; its last item ends at 786px, the container's right line at 1360px (2px either way) (SR-7)",
+    "fix": "start the row's first item on the container's left line and end its last on the right line, every item one height",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "row-lines"
+    ],
+    "wheres": [
+     "section#instrumentos > div.wrap > div.inst__body > ul.inst \"logoSVGPlaceholder[Ferramenta 1][Para qu\""
+    ]
+   },
+   {
+    "check": "split-pair",
+    "where": "main#conteudo > section.sec.hero > div.wrap.hero__in > div.hero__head \"Laboratório de IA aberto à visitaçãoSou \"",
+    "msg": "the two columns of the split start 9px apart at the top: a split's columns are top-aligned, 8px either way (SR-8)",
+    "fix": "top-align both columns of the split (align-items: start)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "split-pair"
+    ],
+    "wheres": [
+     "main#conteudo > section.sec.hero > div.wrap.hero__in > div.hero__head \"Laboratório de IA aberto à visitaçãoSou \""
+    ]
+   },
+   {
+    "check": "split-pair",
+    "where": "section#artigos > div.wrap.biblioteca__grid \"Sala 04 · BibliotecaRelatórios do labora\"",
+    "msg": "the split's columns are off the page's one pair of lines: its right column starts at x 732, the first split's at 841 (SR-8)",
+    "fix": "start every split's right column on one shared line (wrap.left + k x (width + 24) / 12, k 5, 6 or 7; 6 on a place page) and end the left one 24px before it",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "split-pair"
+    ],
+    "wheres": [
+     "section#artigos > div.wrap.biblioteca__grid \"Sala 04 · BibliotecaRelatórios do labora\""
+    ]
+   },
+   {
+    "check": "tap-size",
+    "where": "div.foot__col:nth-of-type(1) > ul > li:nth-of-type(3) > a \"X (abre em nova aba)\"",
+    "msg": "a 10x44px tap target: 0px from the next one (\"LinkedIn (abre em nova a\"), so a thumb lands on the wrong one",
+    "fix": "make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box",
+    "widths": [
+     390,
+     320
+    ],
+    "from": "consistency",
+    "ids": [
+     "tap-size"
+    ],
+    "wheres": [
+     "div.foot__col:nth-of-type(1) > ul > li:nth-of-type(3) > a \"X (abre em nova aba)\""
+    ]
+   },
+   {
+    "check": "scroll-reveal",
+    "where": "section#normas > div.wrap.normas__in > p.mo-wh__text.normas__text \"Norma 1: a IA escreve, eu reviso. Norma \"",
+    "msg": "starts \"color\" (0.2 s) the moment it is scrolled into view (an IntersectionObserver) on span.mo-w:nth-of-type(1)",
+    "fix": "show it at rest: no fade, rise or unmask when it is scrolled into view",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "scroll-reveal"
+    ],
+    "wheres": [
+     "section#normas > div.wrap.normas__in > p.mo-wh__text.normas__text \"Norma 1: a IA escreve, eu reviso. Norma \""
+    ]
+   },
+   {
+    "check": "ui-fit",
+    "where": "div.sc__stage > div.pb__device > div.pb__screen > div.nb \"caderno-de-bancada / exp. 01 IA · em rev\"",
+    "msg": "its \"IA · em revisão\" runs 23px past the fragment's own edge: the fragment is narrower than its content",
+    "fix": "give the fragment the width it needs (its meta.json size), or use a smaller fragment",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "ui-fit"
+    ],
+    "wheres": [
+     "div.sc__stage > div.pb__device > div.pb__screen > div.nb \"caderno-de-bancada / exp. 01 IA · em rev\""
+    ]
+   },
+   {
+    "check": "button-styles",
+    "where": "(the page)",
+    "msg": "3 button styles on the page: soft, fill #b6ff3b, outline #edefe6 x1 (\"MANDAR UM E-MAIL\"); soft, outline #edefe6 x2 (\"COMEÇAR A VISITA\"); soft, outline #0f1218 x1 (\"BAIXAR O CURRÍCULO (PDF)\")",
+    "fix": "one primary and one secondary button: one shape, one height per size, one label size",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "button-styles"
+    ],
+    "wheres": [
+     "(the page)"
+    ]
+   },
+   {
+    "check": "off-grid",
+    "where": "ol.reps > li:nth-of-type(1) > a.rep > span.rep__n.lbl \"Nº 03\"",
+    "msg": "left edge at 24px, 4px off the page margin at 20px (36 elements, like div.placa); 2 more in this section off the grid too (span.rep__n.lbl at 24px, span.rep__n.lbl at 24px)",
+    "fix": "move it onto the page margin, or the column edge its section uses",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "off-grid"
+    ],
+    "wheres": [
+     "ol.reps > li:nth-of-type(1) > a.rep > span.rep__n.lbl \"Nº 03\""
+    ]
+   },
+   {
+    "check": "off-grid",
+    "where": "section#sobre > div.wrap.micro__grid > div.micro__text > p.micro__bio.ph-inline \"[Bio curta: 2 ou 3 frases sobre quem voc\"",
+    "msg": "left edge at 26px, 6px off the page margin at 20px (36 elements)",
+    "fix": "move it onto the page margin, or the column edge its section uses",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "off-grid"
+    ],
+    "wheres": [
+     "section#sobre > div.wrap.micro__grid > div.micro__text > p.micro__bio.ph-inline \"[Bio curta: 2 ou 3 frases sobre quem voc\""
+    ]
+   },
+   {
+    "check": "tilt",
+    "where": "div.wrap.saida__in > a.emerg > span.emerg__caixa > span.emerg__tampa",
+    "msg": "turned in 3D",
+    "fix": "set it straight",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "tilt"
+    ],
+    "wheres": [
+     "div.wrap.saida__in > a.emerg > span.emerg__caixa > span.emerg__tampa"
+    ]
+   },
+   {
+    "check": "off-viewport",
+    "where": "div.ap-wrap > svg.ap > rect.s.f-raised",
+    "msg": "at 320px wide it runs 292px past the screen's right edge (cut there: the page clips what runs past it)",
+    "fix": "keep it inside the screen at this width: let it shrink, wrap or stack",
+    "widths": [
+     320
+    ],
+    "from": "consistency",
+    "ids": [
+     "off-viewport"
+    ],
+    "wheres": [
+     "div.ap-wrap > svg.ap > rect.s.f-raised"
+    ]
+   },
+   {
+    "check": "off-viewport",
+    "where": "div.ap-wrap > svg.ap > path.s2.hatch",
+    "msg": "at 320px wide it runs 260px past the screen's right edge (cut there: the page clips what runs past it)",
+    "fix": "keep it inside the screen at this width: let it shrink, wrap or stack",
+    "widths": [
+     320
+    ],
+    "from": "consistency",
+    "ids": [
+     "off-viewport"
+    ],
+    "wheres": [
+     "div.ap-wrap > svg.ap > path.s2.hatch"
+    ]
+   },
+   {
+    "check": "off-viewport",
+    "where": "div.ap-wrap > svg.ap > path.tube-o",
+    "msg": "at 320px wide it runs 97px past the screen's right edge (cut there: the page clips what runs past it)",
+    "fix": "keep it inside the screen at this width: let it shrink, wrap or stack",
+    "widths": [
+     320
+    ],
+    "from": "consistency",
+    "ids": [
+     "off-viewport"
+    ],
+    "wheres": [
+     "div.ap-wrap > svg.ap > path.tube-o"
+    ]
+   },
+   {
+    "check": "off-viewport",
+    "where": "div.ap-wrap > svg.ap > g",
+    "msg": "at 320px wide it runs 52px past the screen's right edge (cut there: the page clips what runs past it)",
+    "fix": "keep it inside the screen at this width: let it shrink, wrap or stack",
+    "widths": [
+     320
+    ],
+    "from": "consistency",
+    "ids": [
+     "off-viewport"
+    ],
+    "wheres": [
+     "div.ap-wrap > svg.ap > g"
+    ]
+   },
+   {
+    "check": "off-viewport",
+    "where": "div.ap-wrap > svg.ap > path.tube-i",
+    "msg": "at 320px wide it runs 97px past the screen's right edge (cut there: the page clips what runs past it)",
+    "fix": "keep it inside the screen at this width: let it shrink, wrap or stack",
+    "widths": [
+     320
+    ],
+    "from": "consistency",
+    "ids": [
+     "off-viewport"
+    ],
+    "wheres": [
+     "div.ap-wrap > svg.ap > path.tube-i"
+    ]
+   },
+   {
+    "check": "off-viewport",
+    "where": "div.ap-wrap > svg.ap > path.f-gosma",
+    "msg": "at 320px wide it runs 120px past the screen's right edge (cut there: the page clips what runs past it)",
+    "fix": "keep it inside the screen at this width: let it shrink, wrap or stack",
+    "widths": [
+     320
+    ],
+    "from": "consistency",
+    "ids": [
+     "off-viewport"
+    ],
+    "wheres": [
+     "div.ap-wrap > svg.ap > path.f-gosma"
+    ]
+   },
+   {
+    "check": "off-viewport",
+    "where": "div.ap-wrap > svg.ap > path.s.f-glass",
+    "msg": "at 320px wide it runs 126px past the screen's right edge (cut there: the page clips what runs past it)",
+    "fix": "keep it inside the screen at this width: let it shrink, wrap or stack",
+    "widths": [
+     320
+    ],
+    "from": "consistency",
+    "ids": [
+     "off-viewport"
+    ],
+    "wheres": [
+     "div.ap-wrap > svg.ap > path.s.f-glass"
+    ]
+   },
+   {
+    "check": "off-viewport",
+    "where": "div.ap-wrap > svg.ap > path.s2",
+    "msg": "at 320px wide it runs 118px past the screen's right edge (cut there: the page clips what runs past it)",
+    "fix": "keep it inside the screen at this width: let it shrink, wrap or stack",
+    "widths": [
+     320
+    ],
+    "from": "consistency",
+    "ids": [
+     "off-viewport"
+    ],
+    "wheres": [
+     "div.ap-wrap > svg.ap > path.s2"
+    ]
+   }
+  ],
+  "warns": [
+   {
+    "check": "flush",
+    "where": "section#sobre > div.mo-io__stage > div.mo-io__cover",
+    "msg": "its first line sits 17px under the top edge of section#sobre, where the ground changes",
+    "fix": "give the section its padding at the edge where the ground changes (the closing call keeps a clear gap above the footer)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "placeholder",
+    "where": "article#ficha-projeto-exemplo-1 > div.ficha__text > div.ficha__acts > a.link:nth-of-type(2) \"VER A DEMO (ABRE EM NOVA ABA)\"",
+    "msg": "2 links go to a stand-in address (https://example.com)",
+    "fix": "put in the real address, domain and number before the page ships",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "cut-text",
+    "where": "div.nb__body > div.nb__side > p.nb__item:nth-of-type(2) > b \"[Nome do projeto 1]\"",
+    "msg": "shortened with an ellipsis (inside a held section or scroll scene, whose motion --quick does not check) (and 3 more like it: \"[Nome do projeto 2]\", \"[Nome do projeto 3]\", \"const texto = (artigo.bo\")",
+    "fix": "give the text room: no overflow clipping a line, no line past its box",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "cut-text",
+    "where": "div.nb__cols > div.nb__col:nth-of-type(2) > div.nb__diff > code:nth-of-type(3) \"+ .replace(/```[\\s\\S]*?```/g, ' ')\"",
+    "msg": "cut 16px at the right by the overflow of div.nb__main > div.nb__cols > div.nb__col:nth-of-type(2) > div.nb__diff (inside a held section or scroll scene, whose motion --quick does not check) (and 1 more like it: \"// código fora da conta \")",
+    "fix": "give the text room: no overflow clipping a line, no line past its box",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "scroll-reveal",
+    "where": "section#normas > div.wrap.normas__in > p.mo-wh__text.normas__text \"Norma 1: a IA escreve, eu reviso. Norma \"",
+    "msg": "starts \"color\" (0.2 s) the moment it is scrolled into view (an IntersectionObserver) on span.mo-w:nth-of-type(1) (inside a dealt moment's section, [data-moment]: an enter moment is expected on every kind; its still is judged under reduced motion)",
+    "fix": "show it at rest: no fade, rise or unmask when it is scrolled into view",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "button-styles",
+    "where": "(the page)",
+    "msg": "3 button styles on the page: soft, fill #b6ff3b, outline #edefe6 x2 (\"MANDAR UM E-MAIL\"); soft, outline #edefe6 x2 (\"COMEÇAR A VISITA\"); soft, outline #0f1218 x1 (\"BAIXAR O CURRÍCULO (PDF)\") (inside a held section or scroll scene, whose motion --quick does not check)",
+    "fix": "one primary and one secondary button: one shape, one height per size, one label size",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "same-action",
+    "where": "section#contato > div.wrap.saida__in > a.emerg \"MANDAR UM E-MAIL\"",
+    "msg": "\"MANDAR UM E-MAIL\" is a button in one place and a text link in another: one action in two looks",
+    "fix": "show one action one way: the same button wherever it repeats, or a text link everywhere",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "copy-buttons",
+    "where": "header.nav > div.wrap.nav__bar > div.nav__actions > a.btn.btn--primary \"MANDAR UM E-MAIL\"",
+    "msg": "\"MANDAR UM E-MAIL\" does not start with a verb (book, buy, try, start, get, see...) (and 2 more like it: \"COMEÇAR A VISITA\", \"BAIXAR O CURRÍCULO (PDF)\")",
+    "fix": "label buttons with a verb and what the visitor gets (\"Book a room\", \"Start free trial\")",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "copy-actions",
+    "where": "(the page)",
+    "msg": "the main action \"Mandar um e-mail\" does not read word for word the same in the closing section",
+    "fix": "few actions, one wording: at most 2 in the hero, the main action word for word in nav, hero and close",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "heading-scale",
+    "where": "div.biblioteca__head > div.placa > p.placa__num > span.flap:nth-of-type(1) \"1\"",
+    "msg": "figures in 2 sizes, 58, 86px (\"3\" at 57.6px, \"1\" at 86.4px)",
+    "fix": "set the page's figures (stats, measures, prices) in one or two sizes",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "off-grid",
+    "where": "h2#sobre-h \"Oi, eu sou o Matt. Sob a lente: quem esc\"",
+    "msg": "the section's heading starts at 623px, 543px off the page margin (80px), and no other section starts there (inside a held section or scroll scene, whose motion --quick does not check)",
+    "fix": "move it onto the page margin, or the column edge its section uses",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "col-edge",
+    "where": "section#bancada > div.sc__stage > div.pb__device \"caderno-de-bancada / exp. 01 IA · em rev\"",
+    "msg": "the second column starts at 3 places: 623px (section#bancada, section#projetos, section#sobre), 732px (section#artigos), 841px (section.sec.hero, section#instrumentos)",
+    "fix": "start the second column of every split on the same one or two grid columns",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "section-gaps",
+    "where": "main#conteudo > section.sec.hero / section#bancada",
+    "msg": "154px between these sections, -35% against the median 238px",
+    "fix": "use one gap between sections (all within 25% of each other)",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "section-gaps",
+    "where": "section#bancada / section#projetos",
+    "msg": "375px between these sections, +58% against the median 238px",
+    "fix": "use one gap between sections (all within 25% of each other)",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "section-gaps",
+    "where": "section#sobre / section#instrumentos",
+    "msg": "254px between these sections, +32% against the median 193px of gaps at a change of ground",
+    "fix": "use one gap between sections (all within 25% of each other)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "section-gaps",
+    "where": "section#artigos / section#sobre",
+    "msg": "uneven space at the edge of a band: 176px outside its edge, 17px inside it (the space on either side of a change of ground reads as one gap only when the two match)",
+    "fix": "use one gap between sections (all within 25% of each other)",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "section-gaps",
+    "where": "section#contato / footer.foot",
+    "msg": "uneven space at the edge of a band: 123px outside its edge, 43px inside it (the space on either side of a change of ground reads as one gap only when the two match)",
+    "fix": "use one gap between sections (all within 25% of each other)",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "photo-credit",
+    "where": "(the page text)",
+    "msg": "1 library source (placehold): the page credits placehold; confirm each shows the client's own product, place or people",
+    "fix": "confirm the library photograph shows the client's own product, place or people; otherwise replace it",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "nav-family",
+    "where": "header.nav",
+    "msg": "the nav's links and actions use 2 type families (JetBrains Mono, IBM Plex Sans)",
+    "fix": "keep one nav on every screen: the same bar, fill, links and type",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "link-styles",
+    "where": "section.sec.hero > div.wrap.hero__in > p.hero__facts > a \"O ÚLTIMO EM 20 NOV 2026\"",
+    "msg": "text links in 3 looks: underline, bold (1, like \"O ÚLTIMO EM 20 NOV 2\"); no line, bold (5, like \"VER A DEMO (ABRE EM \"); no line, regular (5, like \"MANDAR UM E-MAIL\")",
+    "fix": "give text links one look wherever they sit: one underline, one weight",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "heading-align",
+    "where": "h2#contato-h \"Botão de emergência para vagas, freelas \"",
+    "msg": "4 section headings sit on the left, 1 centred: \"Botão de emergência para\"",
+    "fix": "set every section heading in one place: all on the left grid, or all centred",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "copy-length",
+    "where": "section#instrumentos \"Quadro de instrumentos. Cada contorno es\"",
+    "msg": "2 sections over 90 words a screen outside the UI mocks (\"Quadro de instrumentos. \" 133, \"3 projetos na estante. A\" 115); 72 words a screen across the page (573 words in 8 screens): a tech page says it in about 80 or fewer",
+    "fix": "cut every section to its heading, one line and the product UI: the UI says the rest; no second paragraph, no list of feature sentences",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "visual-caption",
+    "where": "section.sec.hero > div.wrap.hero__in > p.hero__facts > span:nth-of-type(1) \"3 PROJETOS NA BANCADA\"",
+    "msg": "a muted 13px line of 1 row sits 20px under the drawing (svg): it reads as a caption: \"3 PROJETOS NA BANCADA\"; no caption or description under any image, render or visual (house rule)",
+    "fix": "take the line away: no caption or description under, over or on any image, render or visual; a licence credit goes in one footer line",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "skip-link",
+    "where": "a.skip-link \"Pular para o conteúdo\"",
+    "msg": "the first Tab stop is \"Pular para o conteúdo\", not a skip link: a keyboard user tabs through the whole nav on every visit",
+    "fix": "add the starter's skip link as the header's first child: <a class=\"skip-link\" href=\"#top\">Skip to content</a>",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "share-meta",
+    "where": "head",
+    "msg": "the head lacks og:image: a shared link shows no picture or title of its own",
+    "fix": "copy the head block of starter.html: og tags, twitter:card, the icon and theme-color (references/system.md, Head)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "action-repeat",
+    "where": "header.nav > div.wrap.nav__bar:nth-of-type(1) > div.nav__actions > a.btn.btn--primary \"mandar um e-mail\"",
+    "msg": "\"mandar um e-mail\" shows 2 times on the first screen at 1440px (nav, hero): the nav's button and the hero's; nothing else on the screen may repeat it",
+    "fix": "show the action once a screen besides the nav's button: the hero's, the close's or the phone bar's, never all at once",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "container-edges",
+    "where": "section#bancada > div.sc__stage > div.pb__ground",
+    "msg": "a box runs 0-1440px, outside the container lines of section 2 at 80-1360px: full width is for background layers and grounds only (it is in a scroll scene: told as a WARN) (and 1 more like it: section#normas > div.tape) (SR-6)",
+    "fix": "keep it inside the container lines (.wrap): full width is for background layers and grounds only",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "split-pair",
+    "where": "section#sobre > div.wrap.micro__grid \"Lab · MattCarneiiroPlaceholder · foto 4:\"",
+    "msg": "the two columns of the split start 94px apart at the top (centred on each other): a split's columns are top-aligned, 8px either way (it is in a scroll scene: told as a WARN) (SR-8)",
+    "fix": "top-align both columns of the split (align-items: start)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "split-pair",
+    "where": "section#bancada > div.sc__stage \"Sala 01 · BancadaCada projeto tem um cad\"",
+    "msg": "the two columns of the split start 75px apart at the top: a split's columns are top-aligned, 8px either way (it is in a scroll scene: told as a WARN) (SR-8)",
+    "fix": "top-align both columns of the split (align-items: start)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "tap-size",
+    "where": "section.sec.hero > div.wrap.hero__in > p.hero__facts > a \"O ÚLTIMO EM 20 NOV 2026\"",
+    "msg": "a 182x16px tap target: under the 44px a phone needs",
+    "fix": "make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box",
+    "widths": [
+     390,
+     320
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "cut-text",
+    "where": "div.pb__screen > div.nb > div.nb__bar > span.nb__chip \"IA · em revisão\"",
+    "msg": "cut 15px at the right by the overflow of section#bancada > div.sc__stage > div.pb__device > div.pb__screen: a fragment run out through its panel's edge",
+    "fix": "give the text room: no overflow clipping a line, no line past its box",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "cut-text",
+    "where": "h2#contato-h \"Botão de emergência para vagas, freelas \"",
+    "msg": "sits across the edge of a panel behind it",
+    "fix": "give the text room: no overflow clipping a line, no line past its box",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "no-visual",
+    "where": "section#projetos \"3 projetos na estante. A cor e o nível d\"",
+    "msg": "pictures, effects and mocks cover 19% of this section; a feature section needs a visual (about 25% or more)",
+    "fix": "give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "no-visual",
+    "where": "section#artigos \"Relatórios do laboratório. Testes, compa\"",
+    "msg": "pictures, effects and mocks cover 19% of this section; a feature section needs a visual (about 25% or more)",
+    "fix": "give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "no-visual",
+    "where": "section#contato \"Botão de emergência para vagas, freelas \"",
+    "msg": "pictures, effects and mocks cover 19% of this section; a feature section needs a visual (about 25% or more)",
+    "fix": "give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "button-styles",
+    "where": "a.skip-link \"PULAR PARA O CONTEÚDO\"",
+    "msg": "on the phone 3 buttons run the full width of their column, but 2 keep their own width, like \"PULAR PARA O CONTEÚDO\" is 214px of 390px: one action in two sizes",
+    "fix": "give every button the same width rule on the phone: all full width, or all at their own width",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "button-styles",
+    "where": "header.nav > div.wrap.nav__bar > div.nav__actions > button.tool-btn.menu-btn",
+    "msg": "the menu button is filled in #181c25, a fill none of the page's buttons use (#b6ff3b): one more button look",
+    "fix": "draw the menu button as the secondary button (an outline in the ink) or as a bare icon",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "cta",
+    "where": "section#instrumentos \"Quadro de instrumentos. Cada contorno es\"",
+    "msg": "a section over 1.5 screens long with no link or button in it",
+    "fix": "add the action: a button in the hero, one on every priced item, one in the closing section",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "effects-fit",
+    "where": "(the page)",
+    "msg": "partly measured: the scroll moments (page: TypeError: Cannot read properties of undefined (reading 'momentOf'))",
+    "fix": "run the check again on a quieter machine; if it keeps failing, the probe error line says what stopped it",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "copy-stat-strip",
+    "msg": "stat strip x1",
+    "fix": "a strip only of figures the brief gives (a price, hours, a count); otherwise put each number in the sentence it proves, or leave it out (references/copy-tells.md)",
+    "widths": [],
+    "from": "copy",
+    "where": "copy x1: \"1 / 3 / 21\"",
+    "exact": false
+   }
+  ],
+  "crashed": [],
+  "seconds": {
+   "consistency": 132,
+   "layout": 14
+  }
+ },
+ "open": [
+  {
+   "check": "spill",
+   "where": "div.wrap.saida__in > a.emerg > span.emerg__caixa > span.emerg__tampa",
+   "msg": "runs 14px past the top edge of the panel it sits on (div.wrap.saida__in > a.emerg > span.emerg__caixa > span.emerg__anel)",
+   "fix": "keep the box inside the panel it starts on: shrink it, or grow the panel to hold it",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "spill"
+   ],
+   "wheres": [
+    "div.wrap.saida__in > a.emerg > span.emerg__caixa > span.emerg__tampa"
+   ]
+  },
+  {
+   "check": "no-visual",
+   "where": "section#artigos \"Relatórios do laboratório. Testes, compa\"",
+   "msg": "pictures, effects and mocks cover 14% of this section; a feature section needs a visual (about 25% or more)",
+   "fix": "give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "no-visual"
+   ],
+   "wheres": [
+    "section#artigos \"Relatórios do laboratório. Testes, compa\""
+   ]
+  },
+  {
+   "check": "no-visual",
+   "where": "section#contato \"Botão de emergência para vagas, freelas \"",
+   "msg": "pictures, effects and mocks cover 8% of this section; a feature section needs a visual (about 25% or more)",
+   "fix": "give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "no-visual"
+   ],
+   "wheres": [
+    "section#contato \"Botão de emergência para vagas, freelas \""
+   ]
+  },
+  {
+   "check": "cta",
+   "where": "section#contato \"Botão de emergência para vagas, freelas \"",
+   "msg": "the last section before the footer ends with no button",
+   "fix": "add the action: a button in the hero, one on every priced item, one in the closing section",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "cta"
+   ],
+   "wheres": [
+    "section#contato \"Botão de emergência para vagas, freelas \""
+   ]
+  },
+  {
+   "check": "copy-headline",
+   "where": "h1#hero-h \"Laboratório de IA aberto à visitação\"",
+   "msg": "\"Laboratório de IA aberto à visitação\" does not name what is sold (projetos e artigos sobre ia no desenvolvimento, projetos, artigos, sobre, from flags); only the line under it does",
+   "fix": "put the category noun in the h1 (and who it is for, or where), in 2 to 8 words",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "copy-headline"
+   ],
+   "wheres": [
+    "h1#hero-h \"Laboratório de IA aberto à visitação\""
+   ]
+  },
+  {
+   "check": "copy-headings",
+   "where": "h2#sobre-h \"Oi, eu sou o Matt. Sob a lente: quem esc\"",
+   "msg": "\"Oi, eu sou o Matt. Sob a lente: quem escreve os relatórios.\" names no product, part, place or section (3 headings like it; at most one brand line per page) (and 2 more like it: \"Quadro de instrumentos. \", \"TESTEMUNHAS DO EXPERIMEN\")",
+   "fix": "name the thing in every heading: the product, a part, the place or a section noun",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "copy-headings"
+   ],
+   "wheres": [
+    "h2#sobre-h \"Oi, eu sou o Matt. Sob a lente: quem esc\""
+   ]
+  },
+  {
+   "check": "heading-scale",
+   "where": "article#ficha-projeto-exemplo-1 > div.ficha__text > h3.ficha__t \"[Nome do projeto 1]\"",
+   "msg": "h3 headings in 2 sizes, 13px (\"TESTEMUNHAS DO EXPERIMEN\") to 28px (x2.15)",
+   "fix": "size headings by level: the h1 largest, one size per level, each level below the one above",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "heading-scale"
+   ],
+   "wheres": [
+    "article#ficha-projeto-exemplo-1 > div.ficha__text > h3.ficha__t \"[Nome do projeto 1]\""
+   ]
+  },
+  {
+   "check": "heading-scale",
+   "where": "div.biblioteca__head > div.placa > p.placa__num > span.flap:nth-of-type(1) \"1\"",
+   "msg": "the figure \"1\" is set at 86.4px, larger than the h1 (72px) (and 1 more like it: \"3\")",
+   "fix": "set figures below the h1: a stat reads as data, not as the headline",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "heading-scale"
+   ],
+   "wheres": [
+    "div.biblioteca__head > div.placa > p.placa__num > span.flap:nth-of-type(1) \"1\""
+   ]
+  },
+  {
+   "check": "heading-scale",
+   "where": "div.micro__text > dl.medidas > div:nth-of-type(1) > dd \"3\"",
+   "msg": "the figure \"3\" is set at 57.6px, larger than the section headings (h2 48px); 1 more like it",
+   "fix": "set figures at the h2 size or under: a stat reads as data, not as the heading",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "heading-scale"
+   ],
+   "wheres": [
+    "div.micro__text > dl.medidas > div:nth-of-type(1) > dd \"3\""
+   ]
+  },
+  {
+   "check": "off-grid",
+   "where": "section#artigos > div.wrap.biblioteca__grid > div.biblioteca__list > div.ph.ph--audio \"PLACEHOLDER · ÁUDIO O relatório mais nov\"",
+   "msg": "left edge at 732px, 4px off a common edge of its section at 736px (3 elements, like span.rep__n.lbl); 1 more in this section off the grid too (a.link at 732px)",
+   "fix": "move it onto the page margin, or the column edge its section uses",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "off-grid"
+   ],
+   "wheres": [
+    "section#artigos > div.wrap.biblioteca__grid > div.biblioteca__list > div.ph.ph--audio \"PLACEHOLDER · ÁUDIO O relatório mais nov\""
+   ]
+  },
+  {
+   "check": "text-contrast",
+   "where": "article#ficha-projeto-exemplo-1 > div.ficha__text > p.ficha__d \"[Descrição curta do projeto em até duas \"",
+   "msg": "body text in #9aa0ae on #181c25 reads 6.51:1 (needs 7:1)",
+   "fix": "body text in the ink at 7:1 or more; grey (4.5:1 or more) only for captions and labels",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "text-contrast"
+   ],
+   "wheres": [
+    "article#ficha-projeto-exemplo-1 > div.ficha__text > p.ficha__d \"[Descrição curta do projeto em até duas \""
+   ]
+  },
+  {
+   "check": "motion-layer",
+   "where": "html[data-motion]",
+   "msg": "the page marks <html data-motion> but motion.css is not loaded: buttons, links, cards and photos answer nothing on hover",
+   "fix": "link assets/motion/motion.css after cards.css and keep data-motion on <html> (both, or neither)",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "motion-layer"
+   ],
+   "wheres": [
+    "html[data-motion]"
+   ]
+  },
+  {
+   "check": "empty-area",
+   "where": "section#contato \"Botão de emergência para vagas, freelas \"",
+   "msg": "54% of the section is empty: 32px above its first content, 16px under its last (p.ph-inline.saida__status), 47% beside content that covers under half the container, in its 720px of rows (WARN over 35%, FAIL over 50%)",
+   "fix": "fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "empty-area"
+   ],
+   "wheres": [
+    "section#contato \"Botão de emergência para vagas, freelas \""
+   ]
+  },
+  {
+   "check": "focus-ring",
+   "where": "main[data-astro-cid-7fvn7ljf]:focus",
+   "msg": "\"main[data-astro-cid-7fvn7ljf]:focus\" in the page removes the focus outline and sets nothing in its place",
+   "fix": "keep the kit's :focus-visible ring, or put a change of the same strength (a 2px line in --action) in the rule that removes it",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "focus-ring"
+   ],
+   "wheres": [
+    "main[data-astro-cid-7fvn7ljf]:focus"
+   ]
+  },
+  {
+   "check": "run-on",
+   "where": "h1#hero-h \"Laboratório de IA aberto à visitação\"",
+   "msg": "\"Laboratório de | IA\": the heading runs its first sentence into the grey second one with no stop",
+   "fix": "end the heading's first sentence with a full stop before its grey second one (\"Rooms and prices. Breakfast included.\")",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "run-on"
+   ],
+   "wheres": [
+    "h1#hero-h \"Laboratório de IA aberto à visitação\""
+   ]
+  },
+  {
+   "check": "section-height",
+   "where": "footer.foot \"MattCarneiiroProjetos e artigos sobre IA\"",
+   "msg": "the section is 591px tall (0.7 screens), 309px short of one screen (900px): every section after the hero is one screen or two, 2px either way (SR-2)",
+   "fix": "set the section to one screen or two (height: calc(var(--h,1) * 100vh), --h 1 or 2) and cut or split its content to fit",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "section-height"
+   ],
+   "wheres": [
+    "footer.foot \"MattCarneiiroProjetos e artigos sobre IA\""
+   ]
+  },
+  {
+   "check": "section-height",
+   "where": "section#instrumentos \"Sala 06 · InstrumentosQuadro de instrume\"",
+   "msg": "the section is 912px tall (1 screens), 12px over one screen (900px): every section after the hero is one screen or two, 2px either way (SR-2)",
+   "fix": "set the section to one screen or two (height: calc(var(--h,1) * 100vh), --h 1 or 2) and cut or split its content to fit",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "section-height",
+    "screen-height"
+   ],
+   "wheres": [
+    "section#instrumentos \"Sala 06 · InstrumentosQuadro de instrume\"",
+    "#instrumentos section.sec.instrumentos \"Sala 06 · InstrumentosQuadro de \""
+   ]
+  },
+  {
+   "check": "section-height",
+   "where": "section#contato \"Saída de emergênciaBotão de emergência p\"",
+   "msg": "the section starts at 6312px, 12px below the screen grid (7 x 900px): sections start on whole screens (SR-2)",
+   "fix": "make every section above it exactly one or two screens tall, so this one starts on a whole screen",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "section-height"
+   ],
+   "wheres": [
+    "section#contato \"Saída de emergênciaBotão de emergência p\""
+   ]
+  },
+  {
+   "check": "one-section",
+   "where": "section#contato \"Saída de emergênciaBotão de emergência p\"",
+   "msg": "the screen at scroll 6903px (the top of section 9) shows 237px of section 8 and the content of 2 sections, over 24px each beside section 9: a screen shows one section (another may peek 8px, 24px WARN) (SR-4)",
+   "fix": "make each section exactly one screen or two, so a screen shows one section and no neighbour peeks",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "one-section"
+   ],
+   "wheres": [
+    "section#contato \"Saída de emergênciaBotão de emergência p\""
+   ]
+  },
+  {
+   "check": "one-heading",
+   "where": "div.wrap > div.foot__grid > div.foot__col:nth-of-type(1) > h2.lbl.muted \"Redes\"",
+   "msg": "the section holds 3 h2 headings: one per section, first in its .wrap (SR-5)",
+   "fix": "give each section one h2, first in its .wrap, and the hero only its h1",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "one-heading"
+   ],
+   "wheres": [
+    "div.wrap > div.foot__grid > div.foot__col:nth-of-type(1) > h2.lbl.muted \"Redes\""
+   ]
+  },
+  {
+   "check": "one-heading",
+   "where": "h2#biblioteca-h \"Relatórios do laboratório. Testes, compa\"",
+   "msg": "headings of two sections show whole on one screen at 7 of 139 scroll positions (5%; at scroll 3050, 3100, 3150, 3200px), here with \"relatório,\": at most 3% on a desktop (SR-5)",
+   "fix": "make the sections one screen tall so their headings sit a screen apart and two never share one",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "one-heading"
+   ],
+   "wheres": [
+    "h2#biblioteca-h \"Relatórios do laboratório. Testes, compa\""
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "a.skip-link \"Pular para o conteúdo\"",
+   "msg": "a <a> at the top of the page, outside header.nav, main, footer.closing and nav.actionbar (SR-6)",
+   "fix": "build the page as header.nav, a main of sections (each one in-flow .wrap plus background layers) and footer.closing",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "a.skip-link \"Pular para o conteúdo\""
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "footer.foot \"MattCarneiiroProjetos e artigos sobre IA\"",
+   "msg": "a <footer> at the top of the page, outside header.nav, main, footer.closing and nav.actionbar (and 4 more like it: \"Laboratório de IA aberto\", \"Sala 01 · BancadaCada pr\", section#normas > div.tape) (SR-6)",
+   "fix": "build the page as header.nav, a main of sections (each one in-flow .wrap plus background layers) and footer.closing",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "footer.foot \"MattCarneiiroProjetos e artigos sobre IA\""
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "section#contato > div.tape",
+   "msg": "a box runs 0-1440px, outside the container lines of section 8 at 80-1360px: full width is for background layers and grounds only (SR-6)",
+   "fix": "keep it inside the container lines (.wrap): full width is for background layers and grounds only",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "section#contato > div.tape"
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "div.wrap > div.foot__grid > div.foot__col:nth-of-type(2) > h2.lbl.muted \"Arquivos\"",
+   "msg": "the h2 starts 1038px right of the container's left: every h1 and h2 starts on it, 2px either way (SR-6)",
+   "fix": "start the text on the container's left, or on the one split line every split shares",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "div.wrap > div.foot__grid > div.foot__col:nth-of-type(2) > h2.lbl.muted \"Arquivos\""
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "div.wrap > div.foot__grid > div.foot__col:nth-of-type(1) > h2.lbl.muted \"Redes\"",
+   "msg": "the h2 starts 773px right of the container's left: every h1 and h2 starts on it, 2px either way (and 13 more like it: x 618, \"Páginas\", x 509) (SR-6)",
+   "fix": "start the text on the container's left, or on the one split line every split shares",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "div.wrap > div.foot__grid > div.foot__col:nth-of-type(1) > h2.lbl.muted \"Redes\""
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "h2#contato-h \"Botão de emergência para vagas, freelas \"",
+   "msg": "\"Botão de emergência para vagas, \" is set centred across 749px, over half the 1280px container: text that wide is set left (SR-6)",
+   "fix": "set the text left (text-align: start)",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "h2#contato-h \"Botão de emergência para vagas, freelas \""
+   ]
+  },
+  {
+   "check": "row-lines",
+   "where": "section#instrumentos > div.wrap > div.inst__body > ul.inst \"logoSVGPlaceholder[Ferramenta 1][Para qu\"",
+   "msg": "a row of 2 items: its first item starts at 111px, the container's left line at 80px; its last item ends at 786px, the container's right line at 1360px (2px either way) (SR-7)",
+   "fix": "start the row's first item on the container's left line and end its last on the right line, every item one height",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "row-lines"
+   ],
+   "wheres": [
+    "section#instrumentos > div.wrap > div.inst__body > ul.inst \"logoSVGPlaceholder[Ferramenta 1][Para qu\""
+   ]
+  },
+  {
+   "check": "split-pair",
+   "where": "main#conteudo > section.sec.hero > div.wrap.hero__in > div.hero__head \"Laboratório de IA aberto à visitaçãoSou \"",
+   "msg": "the two columns of the split start 9px apart at the top: a split's columns are top-aligned, 8px either way (SR-8)",
+   "fix": "top-align both columns of the split (align-items: start)",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "split-pair"
+   ],
+   "wheres": [
+    "main#conteudo > section.sec.hero > div.wrap.hero__in > div.hero__head \"Laboratório de IA aberto à visitaçãoSou \""
+   ]
+  },
+  {
+   "check": "split-pair",
+   "where": "section#artigos > div.wrap.biblioteca__grid \"Sala 04 · BibliotecaRelatórios do labora\"",
+   "msg": "the split's columns are off the page's one pair of lines: its right column starts at x 732, the first split's at 841 (SR-8)",
+   "fix": "start every split's right column on one shared line (wrap.left + k x (width + 24) / 12, k 5, 6 or 7; 6 on a place page) and end the left one 24px before it",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "split-pair"
+   ],
+   "wheres": [
+    "section#artigos > div.wrap.biblioteca__grid \"Sala 04 · BibliotecaRelatórios do labora\""
+   ]
+  },
+  {
+   "check": "tap-size",
+   "where": "div.foot__col:nth-of-type(1) > ul > li:nth-of-type(3) > a \"X (abre em nova aba)\"",
+   "msg": "a 10x44px tap target: 0px from the next one (\"LinkedIn (abre em nova a\"), so a thumb lands on the wrong one",
+   "fix": "make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box",
+   "widths": [
+    390,
+    320
+   ],
+   "from": "consistency",
+   "ids": [
+    "tap-size"
+   ],
+   "wheres": [
+    "div.foot__col:nth-of-type(1) > ul > li:nth-of-type(3) > a \"X (abre em nova aba)\""
+   ]
+  },
+  {
+   "check": "ui-fit",
+   "where": "div.sc__stage > div.pb__device > div.pb__screen > div.nb \"caderno-de-bancada / exp. 01 IA · em rev\"",
+   "msg": "its \"IA · em revisão\" runs 23px past the fragment's own edge: the fragment is narrower than its content",
+   "fix": "give the fragment the width it needs (its meta.json size), or use a smaller fragment",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "ui-fit"
+   ],
+   "wheres": [
+    "div.sc__stage > div.pb__device > div.pb__screen > div.nb \"caderno-de-bancada / exp. 01 IA · em rev\""
+   ]
+  },
+  {
+   "check": "off-grid",
+   "where": "ol.reps > li:nth-of-type(1) > a.rep > span.rep__n.lbl \"Nº 03\"",
+   "msg": "left edge at 24px, 4px off the page margin at 20px (36 elements, like div.placa); 2 more in this section off the grid too (span.rep__n.lbl at 24px, span.rep__n.lbl at 24px)",
+   "fix": "move it onto the page margin, or the column edge its section uses",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "off-grid"
+   ],
+   "wheres": [
+    "ol.reps > li:nth-of-type(1) > a.rep > span.rep__n.lbl \"Nº 03\""
+   ]
+  },
+  {
+   "check": "off-grid",
+   "where": "section#sobre > div.wrap.micro__grid > div.micro__text > p.micro__bio.ph-inline \"[Bio curta: 2 ou 3 frases sobre quem voc\"",
+   "msg": "left edge at 26px, 6px off the page margin at 20px (36 elements)",
+   "fix": "move it onto the page margin, or the column edge its section uses",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "off-grid"
+   ],
+   "wheres": [
+    "section#sobre > div.wrap.micro__grid > div.micro__text > p.micro__bio.ph-inline \"[Bio curta: 2 ou 3 frases sobre quem voc\""
+   ]
+  },
+  {
+   "check": "off-viewport",
+   "where": "div.ap-wrap > svg.ap > rect.s.f-raised",
+   "msg": "at 320px wide it runs 292px past the screen's right edge (cut there: the page clips what runs past it)",
+   "fix": "keep it inside the screen at this width: let it shrink, wrap or stack",
+   "widths": [
+    320
+   ],
+   "from": "consistency",
+   "ids": [
+    "off-viewport"
+   ],
+   "wheres": [
+    "div.ap-wrap > svg.ap > rect.s.f-raised"
+   ]
+  },
+  {
+   "check": "off-viewport",
+   "where": "div.ap-wrap > svg.ap > path.s2.hatch",
+   "msg": "at 320px wide it runs 260px past the screen's right edge (cut there: the page clips what runs past it)",
+   "fix": "keep it inside the screen at this width: let it shrink, wrap or stack",
+   "widths": [
+    320
+   ],
+   "from": "consistency",
+   "ids": [
+    "off-viewport"
+   ],
+   "wheres": [
+    "div.ap-wrap > svg.ap > path.s2.hatch"
+   ]
+  },
+  {
+   "check": "off-viewport",
+   "where": "div.ap-wrap > svg.ap > path.tube-o",
+   "msg": "at 320px wide it runs 97px past the screen's right edge (cut there: the page clips what runs past it)",
+   "fix": "keep it inside the screen at this width: let it shrink, wrap or stack",
+   "widths": [
+    320
+   ],
+   "from": "consistency",
+   "ids": [
+    "off-viewport"
+   ],
+   "wheres": [
+    "div.ap-wrap > svg.ap > path.tube-o"
+   ]
+  },
+  {
+   "check": "off-viewport",
+   "where": "div.ap-wrap > svg.ap > g",
+   "msg": "at 320px wide it runs 52px past the screen's right edge (cut there: the page clips what runs past it)",
+   "fix": "keep it inside the screen at this width: let it shrink, wrap or stack",
+   "widths": [
+    320
+   ],
+   "from": "consistency",
+   "ids": [
+    "off-viewport"
+   ],
+   "wheres": [
+    "div.ap-wrap > svg.ap > g"
+   ]
+  },
+  {
+   "check": "off-viewport",
+   "where": "div.ap-wrap > svg.ap > path.tube-i",
+   "msg": "at 320px wide it runs 97px past the screen's right edge (cut there: the page clips what runs past it)",
+   "fix": "keep it inside the screen at this width: let it shrink, wrap or stack",
+   "widths": [
+    320
+   ],
+   "from": "consistency",
+   "ids": [
+    "off-viewport"
+   ],
+   "wheres": [
+    "div.ap-wrap > svg.ap > path.tube-i"
+   ]
+  },
+  {
+   "check": "off-viewport",
+   "where": "div.ap-wrap > svg.ap > path.f-gosma",
+   "msg": "at 320px wide it runs 120px past the screen's right edge (cut there: the page clips what runs past it)",
+   "fix": "keep it inside the screen at this width: let it shrink, wrap or stack",
+   "widths": [
+    320
+   ],
+   "from": "consistency",
+   "ids": [
+    "off-viewport"
+   ],
+   "wheres": [
+    "div.ap-wrap > svg.ap > path.f-gosma"
+   ]
+  },
+  {
+   "check": "off-viewport",
+   "where": "div.ap-wrap > svg.ap > path.s.f-glass",
+   "msg": "at 320px wide it runs 126px past the screen's right edge (cut there: the page clips what runs past it)",
+   "fix": "keep it inside the screen at this width: let it shrink, wrap or stack",
+   "widths": [
+    320
+   ],
+   "from": "consistency",
+   "ids": [
+    "off-viewport"
+   ],
+   "wheres": [
+    "div.ap-wrap > svg.ap > path.s.f-glass"
+   ]
+  },
+  {
+   "check": "off-viewport",
+   "where": "div.ap-wrap > svg.ap > path.s2",
+   "msg": "at 320px wide it runs 118px past the screen's right edge (cut there: the page clips what runs past it)",
+   "fix": "keep it inside the screen at this width: let it shrink, wrap or stack",
+   "widths": [
+    320
+   ],
+   "from": "consistency",
+   "ids": [
+    "off-viewport"
+   ],
+   "wheres": [
+    "div.ap-wrap > svg.ap > path.s2"
+   ]
+  }
+ ],
+ "waived": [
+  {
+   "check": "placeholder",
+   "where": "div.nb__main > div.nb__cols > div.nb__col:nth-of-type(1) > p.nb__k:nth-of-type(3) \"MÉTODO\"",
+   "msg": "\"TODO\" is a placeholder left on the page (in a drawn mock)",
+   "fix": "write the real words: take the name or figure from the brief, or remove the claim; no bracketed placeholder ships",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "placeholder"
+   ],
+   "wheres": [
+    "div.nb__main > div.nb__cols > div.nb__col:nth-of-type(1) > p.nb__k:nth-of-type(3) \"MÉTODO\""
+   ],
+   "reason": "falso positivo: a palavra MÉTODO contém TODO; é o rótulo real do caderno de bancada"
+  },
+  {
+   "check": "placeholder",
+   "where": "article#ficha-projeto-exemplo-1 > div.ficha__media > div.ph.ph--video > span.ph__tag \"PLACEHOLDER · VÍDEO 16:9\"",
+   "msg": "\"PLACEHOLDER\" is a placeholder left on the page (and 11 more like it: \"PLACEHOLDER · ÁUDIO\", \"PLACEHOLDER · FOTO 4:5\", \"PLACEHOLDER\", \"PLACEHOLDER\", ...)",
+   "fix": "write the real words: take the name or figure from the brief, or remove the claim; no bracketed placeholder ships",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "placeholder"
+   ],
+   "wheres": [
+    "article#ficha-projeto-exemplo-1 > div.ficha__media > div.ph.ph--video > span.ph__tag \"PLACEHOLDER · VÍDEO 16:9\""
+   ],
+   "reason": "o regulamento da fase 2 (REGRAS.md) exige placeholders visíveis com data-placeholder; listados em PLACEHOLDERS.md"
+  },
+  {
+   "check": "scroll-reveal",
+   "where": "section#normas > div.wrap.normas__in > p.mo-wh__text.normas__text \"Norma 1: a IA escreve, eu reviso. Norma \"",
+   "msg": "starts \"color\" (0.2 s) the moment it is scrolled into view (an IntersectionObserver) on span.mo-w:nth-of-type(1)",
+   "fix": "show it at rest: no fade, rise or unmask when it is scrolled into view",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "scroll-reveal"
+   ],
+   "wheres": [
+    "section#normas > div.wrap.normas__in > p.mo-wh__text.normas__text \"Norma 1: a IA escreve, eu reviso. Norma \""
+   ],
+   "reason": "é o moment word-highlight sorteado; o próprio kit o roda no celular (export const phone = true) e com reduced motion o texto fica todo em ink"
+  },
+  {
+   "check": "button-styles",
+   "where": "(the page)",
+   "msg": "3 button styles on the page: soft, fill #b6ff3b, outline #edefe6 x1 (\"MANDAR UM E-MAIL\"); soft, outline #edefe6 x2 (\"COMEÇAR A VISITA\"); soft, outline #0f1218 x1 (\"BAIXAR O CURRÍCULO (PDF)\")",
+   "fix": "one primary and one secondary button: one shape, one height per size, one label size",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "button-styles"
+   ],
+   "wheres": [
+    "(the page)"
+   ],
+   "reason": "o contorno escuro é o mesmo botão outline do cliente recolorido para a faixa gosma, onde o contorno claro sumiria"
+  },
+  {
+   "check": "tilt",
+   "where": "div.wrap.saida__in > a.emerg > span.emerg__caixa > span.emerg__tampa",
+   "msg": "turned in 3D",
+   "fix": "set it straight",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "tilt"
+   ],
+   "wheres": [
+    "div.wrap.saida__in > a.emerg > span.emerg__caixa > span.emerg__tampa"
+   ],
+   "reason": "a tampa do botão de emergência gira em 3D só como resposta a hover e foco (é a interação do fechamento); em repouso fica reta"
+  }
+ ],
+ "warnCount": 40,
+ "at": "2026-12-03T12:02:20.998Z"
+}

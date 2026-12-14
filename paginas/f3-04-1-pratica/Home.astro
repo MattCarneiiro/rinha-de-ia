@@ -1,0 +1,2366 @@
+---
+/**
+ * Rinha de IA · final · conceito 1: Prática.
+ * Home inteira, sem layout compartilhado: o laboratório está no material (papel milimetrado,
+ * vidraria, rótulos de amostra, caderno de notas), nunca no vocabulário da navegação.
+ */
+import '@fontsource/bricolage-grotesque/latin-700.css';
+import '@fontsource/bricolage-grotesque/latin-800.css';
+import '@fontsource/ibm-plex-sans/latin-400.css';
+import '@fontsource/ibm-plex-sans/latin-500.css';
+import '@fontsource/ibm-plex-sans/latin-600.css';
+
+import { Image } from 'astro:assets';
+import { site } from '@/config/site';
+import { path } from '@/i18n/routes';
+import { formatarData, useT, type UIKey } from '@/i18n/ui';
+import { dataISO, getArtigos, getMinutosLeitura, getProjetos, slugOf } from '@/lib/content';
+import Bancada from './Bancada.astro';
+import Gel from './Gel.astro';
+import Icone, { type NomeIcone } from './Icone.astro';
+
+const lang = 'pt' as const;
+const t = useT(lang);
+const textos = site.textos[lang];
+const aqui = Astro.url.pathname;
+
+const todosProjetos = await getProjetos(lang);
+const marcados = todosProjetos.filter((p) => p.data.destaque);
+const projetos = (marcados.length ? marcados : todosProjetos).slice(0, 3);
+const todosArtigos = await getArtigos(lang);
+const artigos = todosArtigos.slice(0, 3);
+
+/** Texto entre [colchetes] é placeholder do conteúdo: marca o elemento com data-placeholder. */
+const ph = (...v: (string | undefined)[]) => (v.some((x) => x && /\[[^\]]+\]/.test(x)) ? '' : undefined);
+
+const secoes = [
+  { id: 'projetos', rotulo: t('nav.projetos'), resumo: t('projetos.descricao') },
+  { id: 'artigos', rotulo: t('nav.artigos'), resumo: t('home.artigosSub') },
+  { id: 'sobre', rotulo: t('nav.sobre'), resumo: 'Quem eu sou, tecnologias e currículo.' },
+  { id: 'contato', rotulo: t('nav.contato'), resumo: t('contato.sub') },
+];
+
+// Título do hero: *palavra* vira grifo de marca-texto.
+const tituloPartes = t('hero.title')
+  .split(/(\*[^*]+\*)/)
+  .filter(Boolean)
+  .map((p) => (p.startsWith('*') ? { grifo: true, texto: p.slice(1, -1) } : { grifo: false, texto: p }));
+
+const redes = (
+  [
+    { href: site.redes.github, rotulo: 'GitHub', icone: 'github' },
+    { href: site.redes.linkedin, rotulo: 'LinkedIn', icone: 'linkedin' },
+    { href: site.redes.x, rotulo: 'X', icone: 'x' },
+    { href: site.redes.bluesky, rotulo: 'Bluesky', icone: 'bluesky' },
+  ] satisfies { href: string | undefined; rotulo: string; icone: NomeIcone }[]
+).filter((r): r is typeof r & { href: string } => Boolean(r.href));
+
+// Índice da busca: tudo o que existe no site, montado no build.
+type ItemBusca = { grupo: string; titulo: string; desc: string; href: string; extra: string };
+const indice: ItemBusca[] = [
+  ...secoes.map((s) => ({ grupo: 'Nesta página', titulo: s.rotulo, desc: s.resumo, href: `#${s.id}`, extra: '' })),
+  ...todosProjetos.map((p) => ({
+    grupo: 'Projetos',
+    titulo: p.data.titulo,
+    desc: p.data.descricao,
+    href: path(lang, 'projetos', slugOf(p)),
+    extra: [p.data.categoria, ...p.data.stack, t(`status.${p.data.status}` as UIKey)].join(' '),
+  })),
+  ...todosArtigos.map((a) => ({
+    grupo: 'Artigos',
+    titulo: a.data.titulo,
+    desc: a.data.descricao,
+    href: path(lang, 'artigos', slugOf(a)),
+    extra: a.data.tags.join(' '),
+  })),
+  { grupo: 'Páginas', titulo: t('projetos.todos'), desc: t('projetos.descricao'), href: path(lang, 'projetos'), extra: 'portfolio' },
+  { grupo: 'Páginas', titulo: 'Todos os artigos', desc: t('artigos.descricao'), href: path(lang, 'artigos'), extra: 'blog' },
+  { grupo: 'Páginas', titulo: 'Página Sobre', desc: 'Bio completa, tecnologias e currículo.', href: path(lang, 'sobre'), extra: 'bio' },
+  { grupo: 'Páginas', titulo: t('sobre.cvGrande'), desc: 'Arquivo PDF para baixar.', href: textos.curriculo, extra: 'cv curriculo resume' },
+  { grupo: 'Páginas', titulo: 'RSS dos artigos', desc: 'Receba os artigos novos no seu leitor de feeds.', href: path(lang, 'rss'), extra: 'feed' },
+  { grupo: 'Páginas', titulo: 'English version', desc: 'O site em inglês.', href: path('en', 'home'), extra: 'ingles english' },
+];
+const indiceJson = JSON.stringify(indice).replace(/</g, '\\u003c');
+const ano = new Date().getFullYear();
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{`${site.nome} · ${t('siteTitle')}`}</title>
+    <meta name="description" content={textos.descricao} />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#f3f6f7" data-cor-tema />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title={`${site.nome} · ${t('artigos.titulo')}`} href={path(lang, 'rss')} />
+    <script is:inline>
+      // Tema antes da primeira pintura: a escolha salva no site vale; sem escolha, segue o sistema.
+      (() => {
+        let tema = null;
+        try {
+          tema = localStorage.getItem('theme');
+        } catch {}
+        if (tema !== 'light' && tema !== 'dark') tema = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = tema;
+      })();
+    </script>
+  </head>
+
+  <body>
+    <a class="pular" href="#conteudo">{t('skip')}</a>
+
+    <header class="topo" id="topo" tabindex="-1" data-topo>
+      <div class="caixa topo__barra">
+        <a class="marca" href={aqui} aria-label={`${site.nome}, ${t('logoAria')}`}>
+          <svg class="marca__frasco" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path class="marca__liquido" d="M7.2 14.2h9.6l2.6 4.9c.5 1-.2 1.9-1.2 1.9H5.8c-1 0-1.7-.9-1.2-1.9Z"></path>
+            <path class="marca__vidro" d="M8.5 3h7M10 3v6.2L4.6 19.1c-.6 1.1.2 1.9 1.2 1.9h12.4c1 0 1.8-.8 1.2-1.9L14 9.2V3"></path>
+          </svg>
+          <span class="marca__nome">{site.nome}</span>
+        </a>
+
+        <nav class="nav" aria-label={t('nav.aria')}>
+          <ul role="list" class="nav__lista">
+            {
+              secoes.map((s) => (
+                <li>
+                  <a class="nav__link" href={`#${s.id}`} data-secao-link={s.id}>
+                    {s.rotulo}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+
+        <div class="topo__ferramentas">
+          <button type="button" class="busca-gatilho" data-busca-abrir aria-haspopup="dialog" aria-keyshortcuts="/ Control+K Meta+K">
+            <Icone nome="busca" />
+            <span class="busca-gatilho__texto">Buscar</span>
+            <kbd class="busca-gatilho__tecla" aria-hidden="true">/</kbd>
+          </button>
+          <a class="ferramenta topo__idioma" href={path('en', 'home')} hreflang="en" lang="en" aria-label="English version" title="English version">EN</a>
+          <button type="button" class="ferramenta topo__tema" data-tema-alternar="icone" aria-label="Alternar para o tema escuro">
+            <Icone nome="lua" class="so-claro" />
+            <Icone nome="sol" class="so-escuro" />
+          </button>
+          <button
+            type="button"
+            class="menu-botao"
+            aria-expanded="false"
+            aria-controls="menu-movel"
+            data-menu-botao
+          >
+            <Icone nome="menu" class="menu-botao__abrir" />
+            <Icone nome="fechar" class="menu-botao__fechar" />
+            <span>Menu</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="menu-movel" class="menu-movel" hidden data-menu>
+        <nav class="caixa" aria-label={t('nav.ariaMobile')}>
+          <ul role="list" class="menu-movel__lista">
+            {
+              secoes.map((s) => (
+                <li>
+                  <a class="menu-movel__link" href={`#${s.id}`} data-secao-link={s.id}>
+                    {s.rotulo}
+                    <Icone nome="seta" />
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+          <div class="menu-movel__extras">
+            <button type="button" class="menu-movel__extra" data-tema-alternar="texto">
+              <Icone nome="lua" class="so-claro" />
+              <Icone nome="sol" class="so-escuro" />
+              <span data-tema-texto>Usar tema escuro</span>
+            </button>
+            <a class="menu-movel__extra" href={path('en', 'home')} hreflang="en" lang="en">English</a>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main id="conteudo" tabindex="-1">
+      <section class="abertura" aria-labelledby="abertura-titulo">
+        <div class="caixa">
+          <h1 id="abertura-titulo" class="abertura__titulo">
+            {tituloPartes.map((p) => (p.grifo ? <span class="grifo">{p.texto}</span> : p.texto))}
+          </h1>
+          <div class="abertura__base">
+            <div class="abertura__texto">
+              <p class="abertura__sub">
+                Sou o {site.apelido}, dev <span data-placeholder={ph(textos.area)}>{textos.area}</span>. Aqui ficam meus
+                projetos e artigos: o que funcionou, o que não funcionou e por quê.
+              </p>
+              <a class="botao botao--primario" href="#projetos">
+                {t('hero.ctaProjetos')}
+                <Icone nome="seta" />
+              </a>
+            </div>
+            <Bancada class="abertura__bancada" />
+          </div>
+        </div>
+      </section>
+
+      <section id="projetos" class="secao" aria-labelledby="projetos-titulo">
+        <div class="caixa">
+          <div class="secao__cabeca">
+            <div>
+              <h2 id="projetos-titulo" class="secao__titulo">{t('nav.projetos')}</h2>
+              <p class="secao__sub">{t('projetos.descricao')}</p>
+            </div>
+            <a class="link-seta" href={path(lang, 'projetos')}>
+              Ver todos os projetos
+              <Icone nome="seta" />
+            </a>
+          </div>
+
+          <ul role="list" class="amostras">
+            {
+              projetos.map((p) => {
+                const slug = slugOf(p);
+                const d = p.data;
+                return (
+                  <li class="amostra">
+                    <div class="amostra__capa" data-placeholder={d.capa ? undefined : ''}>
+                      {d.capa ? (
+                        <Image src={d.capa} alt="" widths={[400, 800]} sizes="(min-width: 960px) 380px, 100vw" />
+                      ) : (
+                        <Gel semente={slug} />
+                      )}
+                    </div>
+                    <div class="amostra__corpo">
+                      <h3 class="amostra__titulo">
+                        <a class="amostra__link" href={path(lang, 'projetos', slug)} data-placeholder={ph(d.titulo)}>
+                          {d.titulo}
+                        </a>
+                      </h3>
+                      <p class="amostra__desc" data-placeholder={ph(d.descricao)}>
+                        {d.descricao}
+                      </p>
+                      <dl class="ficha">
+                        <div class="ficha__linha">
+                          <dt>Status</dt>
+                          <dd>
+                            <span class:list={['status', `status--${d.status}`]}>{t(`status.${d.status}` as UIKey)}</span>
+                          </dd>
+                        </div>
+                        <div class="ficha__linha">
+                          <dt>Categoria</dt>
+                          <dd data-placeholder={ph(d.categoria)}>{d.categoria}</dd>
+                        </div>
+                        {d.stack.length > 0 && (
+                          <div class="ficha__linha">
+                            <dt>{t('projetos.stack')}</dt>
+                            <dd data-placeholder={ph(...d.stack)}>{d.stack.join(', ')}</dd>
+                          </div>
+                        )}
+                      </dl>
+                      {(d.demo || d.codigo) && (
+                        <p class="amostra__acoes">
+                          {d.demo && (
+                            <a href={d.demo} target="_blank" rel="noopener noreferrer">
+                              {t('projetos.demo')}
+                              <Icone nome="externo" tamanho={16} />
+                              <span class="sr">{t('newTab')}</span>
+                            </a>
+                          )}
+                          {d.codigo && (
+                            <a href={d.codigo} target="_blank" rel="noopener noreferrer">
+                              {t('projetos.codigo')}
+                              <Icone nome="externo" tamanho={16} />
+                              <span class="sr">{t('newTab')}</span>
+                            </a>
+                          )}
+                        </p>
+                      )}
+                    </div>
+                  </li>
+                );
+              })
+            }
+          </ul>
+        </div>
+      </section>
+
+      <section id="artigos" class="secao secao--regua" aria-labelledby="artigos-titulo">
+        <div class="caixa">
+          <div class="secao__cabeca">
+            <div>
+              <h2 id="artigos-titulo" class="secao__titulo">{t('nav.artigos')}</h2>
+              <p class="secao__sub">{t('home.artigosSub')}</p>
+            </div>
+            <a class="link-seta" href={path(lang, 'artigos')}>
+              Ver todos os artigos
+              <Icone nome="seta" />
+            </a>
+          </div>
+
+          <ol role="list" class="notas">
+            {
+              artigos.map((a) => (
+                <li class="nota">
+                  <time class="nota__data" datetime={dataISO(a.data.data)}>
+                    {formatarData(a.data.data, lang)}
+                  </time>
+                  <div class="nota__corpo">
+                    <h3 class="nota__titulo">
+                      <a class="nota__link" href={path(lang, 'artigos', slugOf(a))} data-placeholder={ph(a.data.titulo)}>
+                        {a.data.titulo}
+                      </a>
+                    </h3>
+                    <p class="nota__desc" data-placeholder={ph(a.data.descricao)}>
+                      {a.data.descricao}
+                    </p>
+                    <p class="nota__meta">
+                      <span data-placeholder={ph(...a.data.tags)}>{a.data.tags.join(', ')}</span>
+                      <span aria-hidden="true"> · </span>
+                      <span>{t('artigos.leitura', { min: getMinutosLeitura(a) })}</span>
+                    </p>
+                  </div>
+                  <Icone nome="seta" class="nota__seta" />
+                </li>
+              ))
+            }
+          </ol>
+        </div>
+      </section>
+
+      <section id="sobre" class="secao secao--regua" aria-labelledby="sobre-titulo">
+        <div class="caixa">
+          <div class="secao__cabeca">
+            <h2 id="sobre-titulo" class="secao__titulo">{t('nav.sobre')}</h2>
+          </div>
+
+          <div class="sobre">
+            <div class="cracha">
+              <span class="cracha__presilha" aria-hidden="true"></span>
+              <p class="cracha__topo">
+                <svg class="marca__frasco" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path class="marca__liquido" d="M7.2 14.2h9.6l2.6 4.9c.5 1-.2 1.9-1.2 1.9H5.8c-1 0-1.7-.9-1.2-1.9Z"></path>
+                  <path class="marca__vidro" d="M8.5 3h7M10 3v6.2L4.6 19.1c-.6 1.1.2 1.9 1.2 1.9h12.4c1 0 1.8-.8 1.2-1.9L14 9.2V3"></path>
+                </svg>
+                {site.nome}
+              </p>
+              {
+                site.foto ? (
+                  <Image class="cracha__foto" src={site.foto} alt={textos.fotoAlt} widths={[320, 640]} sizes="320px" />
+                ) : (
+                  <div class="cracha__foto cracha__foto--vazia" role="img" aria-label={textos.fotoAlt} data-placeholder>
+                    <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+                      <circle cx="60" cy="46" r="20"></circle>
+                      <path d="M22 112c4-22 20-34 38-34s34 12 38 34"></path>
+                    </svg>
+                    <span aria-hidden="true">[Sua foto]</span>
+                  </div>
+                )
+              }
+              <p class="cracha__nome">{site.apelido}</p>
+              <p class="cracha__cargo" data-placeholder={ph(textos.cargo)}>{textos.cargo}</p>
+            </div>
+
+            <div class="sobre__texto">
+              <p>
+                <strong>{t('sobre.oi', { nome: site.apelido })}</strong>{' '}
+                <span data-placeholder={ph(textos.bioCurta)}>{textos.bioCurta}</span>
+              </p>
+              <dl class="ficha ficha--larga">
+                <div class="ficha__linha">
+                  <dt>Cargo</dt>
+                  <dd data-placeholder={ph(textos.cargo)}>{textos.cargo}</dd>
+                </div>
+                <div class="ficha__linha">
+                  <dt>{t('sobre.tecnologias')}</dt>
+                  <dd data-placeholder={ph(...site.tecnologias)}>{site.tecnologias.join(', ')}</dd>
+                </div>
+              </dl>
+              <div class="sobre__acoes">
+                <a class="botao botao--primario" href={textos.curriculo} download>
+                  <Icone nome="baixar" />
+                  {t('sobre.cvGrande')}
+                </a>
+                <a class="link-seta" href={path(lang, 'sobre')}>
+                  Mais sobre mim
+                  <Icone nome="seta" />
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="contato" class="secao contato" aria-labelledby="contato-titulo">
+        <div class="caixa">
+          <div class="secao__cabeca">
+            <div>
+              <h2 id="contato-titulo" class="secao__titulo">{t('nav.contato')}</h2>
+              <p class="secao__sub">{t('contato.titulo')} {t('contato.sub')}</p>
+            </div>
+          </div>
+
+          <div class="contato__acoes">
+            <div class="copiar">
+              <span class="copiar__valor" data-placeholder={ph(site.email)}>{site.email}</span>
+              <button type="button" class="copiar__botao" data-copiar={site.email} aria-label="Copiar e-mail">
+                <Icone nome="copiar" class="copiar__icone" />
+                <Icone nome="ok" class="copiar__icone-ok" />
+                <span data-copiar-texto>Copiar</span>
+              </button>
+            </div>
+            <a class="botao botao--primario" href={`mailto:${site.email}`}>
+              <Icone nome="email" />
+              Enviar e-mail
+            </a>
+          </div>
+          <p class="sr" role="status" data-copiar-status></p>
+
+          {
+            redes.length > 0 && (
+              <ul role="list" class="redes">
+                {redes.map((r) => (
+                  <li>
+                    <a href={r.href} target="_blank" rel="noopener noreferrer me" data-placeholder={ph(r.href)}>
+                      <Icone nome={r.icone} />
+                      {r.rotulo}
+                      <span class="sr">{t('newTab')}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )
+          }
+        </div>
+      </section>
+    </main>
+
+    <footer class="rodape">
+      <div class="caixa rodape__grade">
+        <div class="rodape__marca">
+          <a class="marca" href={aqui} aria-label={`${site.nome}, ${t('logoAria')}`}>
+            <svg class="marca__frasco" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path class="marca__liquido" d="M7.2 14.2h9.6l2.6 4.9c.5 1-.2 1.9-1.2 1.9H5.8c-1 0-1.7-.9-1.2-1.9Z"></path>
+              <path class="marca__vidro" d="M8.5 3h7M10 3v6.2L4.6 19.1c-.6 1.1.2 1.9 1.2 1.9h12.4c1 0 1.8-.8 1.2-1.9L14 9.2V3"></path>
+            </svg>
+            <span class="marca__nome">{site.nome}</span>
+          </a>
+          <p>{textos.descricao}</p>
+        </div>
+        <nav aria-labelledby="rodape-pagina">
+          <h2 id="rodape-pagina" class="rodape__titulo">Nesta página</h2>
+          <ul role="list">
+            {secoes.map((s) => <li><a href={`#${s.id}`}>{s.rotulo}</a></li>)}
+          </ul>
+        </nav>
+        <nav aria-labelledby="rodape-site">
+          <h2 id="rodape-site" class="rodape__titulo">No site</h2>
+          <ul role="list">
+            <li><a href={path(lang, 'projetos')}>{t('projetos.todos')}</a></li>
+            <li><a href={path(lang, 'artigos')}>Todos os artigos</a></li>
+            <li><a href={path(lang, 'sobre')}>Página Sobre</a></li>
+            <li><a href={textos.curriculo}>{t('sobre.cv')}</a></li>
+            <li><a href={path(lang, 'rss')}>RSS</a></li>
+            <li><a href={path('en', 'home')} hreflang="en" lang="en">English</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="caixa rodape__base">
+        <p>© {ano} {site.nome} · {t('footer.madeWith')}</p>
+        <a class="link-seta" href="#topo">
+          Voltar ao topo
+          <Icone nome="topo" />
+        </a>
+      </div>
+    </footer>
+
+    <dialog class="busca" aria-labelledby="busca-rotulo" data-busca>
+      <div class="busca__painel">
+        <div class="busca__campo" role="search">
+          <Icone nome="busca" />
+          <label id="busca-rotulo" class="sr" for="busca-entrada">Buscar no site</label>
+          <input
+            id="busca-entrada"
+            type="search"
+            placeholder="Buscar projetos, artigos e páginas"
+            autocomplete="off"
+            spellcheck="false"
+            enterkeyhint="go"
+            aria-describedby="busca-status"
+            aria-controls="busca-resultados"
+            data-busca-entrada
+          />
+          <button type="button" class="busca__fechar" data-busca-fechar>
+            Fechar<span class="sr"> a busca</span>
+          </button>
+        </div>
+        <p id="busca-status" class="busca__status" role="status" data-busca-status></p>
+        <div id="busca-resultados" class="busca__resultados" data-busca-resultados></div>
+        <p class="busca__dicas" aria-hidden="true">
+          <span><kbd>↑</kbd> <kbd>↓</kbd> navegam</span>
+          <span><kbd>Enter</kbd> abre</span>
+          <span><kbd>Esc</kbd> fecha</span>
+        </p>
+      </div>
+    </dialog>
+    <script is:inline type="application/json" id="busca-dados" set:html={indiceJson} />
+
+    <script>
+      const raiz = document.documentElement;
+      const reduzir = matchMedia('(prefers-reduced-motion: reduce)');
+
+      /* ---------- Tema ---------- */
+      const corTema = document.querySelector<HTMLMetaElement>('[data-cor-tema]');
+      function sincronizarTema() {
+        const escuro = raiz.dataset['theme'] === 'dark';
+        document.querySelectorAll<HTMLElement>('[data-tema-alternar="icone"]').forEach((b) => {
+          const rotulo = escuro ? 'Alternar para o tema claro' : 'Alternar para o tema escuro';
+          b.setAttribute('aria-label', rotulo);
+          b.title = rotulo;
+        });
+        document.querySelectorAll<HTMLElement>('[data-tema-texto]').forEach((el) => {
+          el.textContent = escuro ? 'Usar tema claro' : 'Usar tema escuro';
+        });
+        corTema?.setAttribute('content', escuro ? '#0a1014' : '#f3f6f7');
+      }
+      document.querySelectorAll('[data-tema-alternar]').forEach((b) =>
+        b.addEventListener('click', () => {
+          const proximo = raiz.dataset['theme'] === 'dark' ? 'light' : 'dark';
+          raiz.dataset['theme'] = proximo;
+          try {
+            localStorage.setItem('theme', proximo);
+          } catch {
+            /* sem localStorage: vale só nesta visita */
+          }
+          sincronizarTema();
+        }),
+      );
+      // Sem escolha salva, acompanha o sistema em tempo real.
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+        let salvo: string | null = null;
+        try {
+          salvo = localStorage.getItem('theme');
+        } catch {}
+        if (salvo === 'light' || salvo === 'dark') return;
+        raiz.dataset['theme'] = e.matches ? 'dark' : 'light';
+        sincronizarTema();
+      });
+      sincronizarTema();
+
+      /* ---------- Topo: separação ao rolar e seção atual ---------- */
+      const topo = document.querySelector<HTMLElement>('[data-topo]')!;
+      const secoes = ['projetos', 'artigos', 'sobre', 'contato']
+        .map((id) => document.getElementById(id))
+        .filter((s): s is HTMLElement => Boolean(s));
+      const linksSecao = document.querySelectorAll<HTMLAnchorElement>('[data-secao-link]');
+      let atual = '';
+      let agendado = false;
+
+      function atualizarTopo() {
+        agendado = false;
+        topo.toggleAttribute('data-rolado', scrollY > 8);
+        const linha = innerHeight * 0.4;
+        let id = '';
+        for (const s of secoes) {
+          const r = s.getBoundingClientRect();
+          if (r.top <= linha && r.bottom > linha) id = s.id;
+        }
+        if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) id = secoes.at(-1)?.id ?? id;
+        if (id === atual) return;
+        atual = id;
+        linksSecao.forEach((a) => {
+          if (a.dataset['secaoLink'] === id) a.setAttribute('aria-current', 'true');
+          else a.removeAttribute('aria-current');
+        });
+      }
+      addEventListener(
+        'scroll',
+        () => {
+          if (agendado) return;
+          agendado = true;
+          requestAnimationFrame(atualizarTopo);
+        },
+        { passive: true },
+      );
+      addEventListener('resize', atualizarTopo);
+      atualizarTopo();
+
+      /** Vai até uma seção e leva o foco para o título dela (leitor de tela e teclado continuam dali). */
+      function irPara(id: string) {
+        const alvo = document.getElementById(id);
+        if (!alvo) return false;
+        if (location.hash !== `#${id}`) history.pushState(null, '', `#${id}`);
+        alvo.scrollIntoView({ behavior: reduzir.matches ? 'auto' : 'smooth', block: 'start' });
+        const titulo = alvo.querySelector<HTMLElement>('h2') ?? alvo;
+        titulo.setAttribute('tabindex', '-1');
+        titulo.focus({ preventScroll: true });
+        return true;
+      }
+      document.addEventListener('click', (e) => {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        const link = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+        const id = link?.hash.slice(1);
+        if (!id || !secoes.some((s) => s.id === id)) return;
+        e.preventDefault();
+        irPara(id);
+      });
+
+      /* ---------- Menu no celular ---------- */
+      const botaoMenu = document.querySelector<HTMLButtonElement>('[data-menu-botao]')!;
+      const menu = document.querySelector<HTMLElement>('[data-menu]')!;
+      function menuAberto(abrir: boolean, devolverFoco = false) {
+        botaoMenu.setAttribute('aria-expanded', String(abrir));
+        menu.hidden = !abrir;
+        topo.toggleAttribute('data-menu-aberto', abrir);
+        if (!abrir && devolverFoco) botaoMenu.focus();
+      }
+      botaoMenu.addEventListener('click', () => menuAberto(botaoMenu.getAttribute('aria-expanded') !== 'true'));
+      menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => menuAberto(false)));
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !menu.hidden) menuAberto(false, true);
+      });
+      document.addEventListener('click', (e) => {
+        if (!menu.hidden && !topo.contains(e.target as Node)) menuAberto(false);
+      });
+      matchMedia('(min-width: 960px)').addEventListener('change', (e) => {
+        if (e.matches) menuAberto(false);
+      });
+
+      /* ---------- Busca ---------- */
+      type Item = { grupo: string; titulo: string; desc: string; href: string; extra: string };
+      const dialogo = document.querySelector<HTMLDialogElement>('[data-busca]')!;
+      const entrada = document.querySelector<HTMLInputElement>('[data-busca-entrada]')!;
+      const resultados = document.querySelector<HTMLElement>('[data-busca-resultados]')!;
+      const estado = document.querySelector<HTMLElement>('[data-busca-status]')!;
+      const normalizar = (s: string) =>
+        s
+          .normalize('NFD')
+          .replace(/[̀-ͯ]/g, '')
+          .toLowerCase();
+      const dados: Item[] = JSON.parse(document.getElementById('busca-dados')?.textContent ?? '[]');
+      const itens = dados.map((d) => ({ ...d, alvo: normalizar(`${d.titulo} ${d.desc} ${d.extra} ${d.grupo}`) }));
+      const grupos = ['Nesta página', 'Projetos', 'Artigos', 'Páginas'];
+      let origem: HTMLElement | null = null;
+      let porResultado = false;
+
+      function renderizar() {
+        const consulta = entrada.value.trim();
+        const termos = normalizar(consulta).split(/\s+/).filter(Boolean);
+        const achados = termos.length ? itens.filter((i) => termos.every((t) => i.alvo.includes(t))) : itens;
+        resultados.replaceChildren();
+
+        grupos.forEach((g, gi) => {
+          const doGrupo = achados.filter((a) => a.grupo === g);
+          if (!doGrupo.length) return;
+          const bloco = document.createElement('div');
+          bloco.className = 'busca__grupo';
+          const titulo = document.createElement('p');
+          titulo.className = 'busca__grupo-titulo';
+          titulo.id = `busca-grupo-${gi}`;
+          titulo.textContent = g;
+          const lista = document.createElement('ul');
+          lista.setAttribute('role', 'list');
+          lista.setAttribute('aria-labelledby', titulo.id);
+          for (const item of doGrupo) {
+            const li = document.createElement('li');
+            const a = document.createElement('a');
+            a.className = 'busca__item';
+            a.href = item.href;
+            a.dataset['resultado'] = '';
+            const nome = document.createElement('span');
+            nome.className = 'busca__item-titulo';
+            nome.textContent = item.titulo;
+            const desc = document.createElement('span');
+            desc.className = 'busca__item-desc';
+            desc.textContent = item.desc;
+            a.append(nome, desc);
+            a.addEventListener('click', () => {
+              porResultado = true;
+              dialogo.close();
+            });
+            li.append(a);
+            lista.append(li);
+          }
+          bloco.append(titulo, lista);
+          resultados.append(bloco);
+        });
+
+        const n = achados.length;
+        const plural = n === 1 ? '1 resultado' : `${n} resultados`;
+        if (!termos.length) estado.textContent = `Tudo o que há no site (${n} itens). Digite para filtrar.`;
+        else if (n) estado.textContent = `${plural} para “${consulta}”.`;
+        else estado.textContent = `Nada encontrado para “${consulta}”. Tente outra palavra, como o nome de uma tecnologia.`;
+      }
+
+      function abrirBusca() {
+        if (dialogo.open) return;
+        origem = document.activeElement as HTMLElement | null;
+        porResultado = false;
+        menuAberto(false);
+        renderizar();
+        dialogo.showModal();
+        entrada.focus();
+        entrada.select();
+      }
+      // Fechou sem escolher nada: o foco volta para onde estava (o botão Buscar, em geral).
+      dialogo.addEventListener('close', () => {
+        if (!porResultado && origem && document.contains(origem)) origem.focus({ preventScroll: true });
+        origem = null;
+      });
+      document.querySelectorAll('[data-busca-abrir]').forEach((b) => b.addEventListener('click', abrirBusca));
+      document.querySelector('[data-busca-fechar]')?.addEventListener('click', () => dialogo.close());
+      dialogo.addEventListener('click', (e) => {
+        if (e.target === dialogo) dialogo.close();
+      });
+      entrada.addEventListener('input', renderizar);
+
+      const resultadosFocaveis = () => [...resultados.querySelectorAll<HTMLAnchorElement>('[data-resultado]')];
+      entrada.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          // No campo de busca o Esc do navegador só limparia o texto; aqui ele fecha, como em todo o resto.
+          e.preventDefault();
+          dialogo.close();
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          resultadosFocaveis()[0]?.focus();
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          resultadosFocaveis()[0]?.click();
+        }
+      });
+      resultados.addEventListener('keydown', (e) => {
+        const lista = resultadosFocaveis();
+        const i = lista.indexOf(document.activeElement as HTMLAnchorElement);
+        if (i < 0) return;
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          lista[Math.min(i + 1, lista.length - 1)]?.focus();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (i === 0) entrada.focus();
+          else lista[i - 1]?.focus();
+        } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          entrada.focus(); // digitar em cima de um resultado continua a busca
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        const alvo = e.target as HTMLElement;
+        const digitando = alvo.closest('input, textarea, select, [contenteditable="true"]');
+        if ((e.key === 'k' || e.key === 'K') && (e.ctrlKey || e.metaKey)) {
+          e.preventDefault();
+          abrirBusca();
+        } else if (e.key === '/' && !digitando && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          e.preventDefault();
+          abrirBusca();
+        }
+      });
+
+      /* ---------- Copiar e-mail ---------- */
+      const avisoCopia = document.querySelector<HTMLElement>('[data-copiar-status]');
+      document.querySelectorAll<HTMLButtonElement>('[data-copiar]').forEach((botao) => {
+        const texto = botao.querySelector('[data-copiar-texto]');
+        let espera = 0;
+        botao.addEventListener('click', async () => {
+          const valor = botao.dataset['copiar'] ?? '';
+          let ok = false;
+          try {
+            await navigator.clipboard.writeText(valor);
+            ok = true;
+          } catch {
+            // Sem acesso à área de transferência: seleciona o endereço para o Ctrl+C manual.
+            const alvo = botao.parentElement?.querySelector('.copiar__valor');
+            if (alvo) getSelection()?.selectAllChildren(alvo);
+          }
+          botao.toggleAttribute('data-copiado', ok);
+          if (texto) texto.textContent = ok ? 'Copiado' : 'Selecionado';
+          if (avisoCopia) avisoCopia.textContent = ok ? 'E-mail copiado.' : 'Endereço selecionado. Use Ctrl+C para copiar.';
+          clearTimeout(espera);
+          espera = window.setTimeout(() => {
+            botao.removeAttribute('data-copiado');
+            if (texto) texto.textContent = 'Copiar';
+            if (avisoCopia) avisoCopia.textContent = '';
+          }, 2400);
+        });
+      });
+
+      /* Rolagem suave só para quem não pediu menos movimento (o CSS cuida; aqui só o "voltar ao topo"). */
+      document.querySelectorAll<HTMLAnchorElement>('a[href="#topo"]').forEach((a) =>
+        a.addEventListener('click', (e) => {
+          e.preventDefault();
+          scrollTo({ top: 0, behavior: reduzir.matches ? 'auto' : 'smooth' });
+          topo.focus({ preventScroll: true });
+          history.replaceState(null, '', location.pathname);
+        }),
+      );
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  /* ============ Tokens ============ */
+  :root {
+    color-scheme: light;
+    --bg: #f3f6f7;
+    --surface: #ffffff;
+    --surface-2: #e8eef0;
+    --ink: #0e1a22;
+    --muted: #4a5862;
+    --line: #d3dce0;
+    --line-strong: #9fb0b8;
+    --grade-fina: rgb(14 26 34 / 0.05);
+    --grade-grossa: rgb(14 26 34 / 0.1);
+    --accent: #b6ff3b;
+    --accent-hover: #a3f01f;
+    --on-accent: #0e1a22;
+    --accent-ink: #2f6a00;
+    --focus: #1a56db;
+    --status-no-ar: #2f6a00;
+    --status-andamento: #9a5b00;
+    --status-aberto: #1f55c7;
+    --gel-fundo: #e2eaed;
+    --gel-banda: #31414b;
+    --gel-destaque: #3f8c00;
+    --gel-poco: #9fb0b8;
+    --sombra: 0 1px 2px rgb(14 26 34 / 0.06), 0 12px 28px -14px rgb(14 26 34 / 0.28);
+
+    --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+    --font-body: 'IBM Plex Sans', system-ui, sans-serif;
+
+    /* Três tamanhos no corpo da página; o h1 e a marca ficam de fora. */
+    --t-sm: 0.9375rem;
+    --t-corpo: 1.0625rem;
+    --t-titulo: clamp(2rem, 1.45rem + 2.3vw, 3.25rem);
+
+    --topo-h: 72px;
+    --caixa: 1200px;
+    --margem: clamp(20px, 4vw, 40px);
+    --raio: 12px;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --rapido: 180ms;
+  }
+
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --bg: #0a1014;
+    --surface: #111a20;
+    --surface-2: #16212a;
+    --ink: #e5ecef;
+    --muted: #94a5af;
+    --line: #22303a;
+    --line-strong: #3b4e5a;
+    --grade-fina: rgb(229 236 239 / 0.035);
+    --grade-grossa: rgb(229 236 239 / 0.075);
+    --accent-hover: #c6ff6a;
+    --on-accent: #0a1014;
+    --accent-ink: #b6ff3b;
+    --focus: #b6ff3b;
+    --status-no-ar: #b6ff3b;
+    --status-andamento: #ffb547;
+    --status-aberto: #7fb0ff;
+    --gel-fundo: #0c141a;
+    --gel-banda: #cfe0e7;
+    --gel-destaque: #b6ff3b;
+    --gel-poco: #3b4e5a;
+    --sombra: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 32px -16px rgb(0 0 0 / 0.7);
+  }
+
+  /* ============ Base ============ */
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scroll-padding-top: calc(var(--topo-h) + 16px);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  /* Busca aberta: a página não rola por trás, e o espaço da barra de rolagem fica reservado (nada pula). */
+  html:has(dialog[open]) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: var(--t-corpo);
+    line-height: 1.6;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  p,
+  ul,
+  ol,
+  dl,
+  dd,
+  figure {
+    margin: 0;
+  }
+
+  ul[role='list'],
+  ol[role='list'] {
+    list-style: none;
+    padding: 0;
+  }
+
+  img,
+  svg {
+    display: block;
+    max-width: 100%;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  button,
+  input {
+    font: inherit;
+    color: inherit;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  main:focus,
+  .topo:focus {
+    outline: none;
+  }
+
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .caixa {
+    width: 100%;
+    max-width: calc(var(--caixa) + 2 * var(--margem));
+    margin-inline: auto;
+    padding-inline: var(--margem);
+  }
+
+  .pular {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 100;
+    padding: 12px 18px;
+    background: var(--ink);
+    color: var(--bg);
+    font-weight: 600;
+    border-radius: 8px;
+    transform: translateY(-160%);
+    transition: transform var(--rapido) var(--ease);
+  }
+
+  .pular:focus-visible {
+    transform: none;
+  }
+
+  /* Tema: ícone certo para cada modo */
+  :root[data-theme='dark'] .so-claro,
+  :root:not([data-theme='dark']) .so-escuro {
+    display: none;
+  }
+
+  /* ============ Botões e links ============ */
+  .botao {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 0 22px;
+    border-radius: 10px;
+    font-weight: 600;
+    text-decoration: none;
+    line-height: 1.2;
+    transition:
+      transform var(--rapido) var(--ease),
+      background-color var(--rapido) var(--ease),
+      box-shadow var(--rapido) var(--ease);
+  }
+
+  .botao--primario {
+    background: var(--accent);
+    color: var(--on-accent);
+    box-shadow:
+      inset 0 0 0 1.5px var(--on-accent),
+      0 2px 0 var(--on-accent);
+  }
+
+  :root[data-theme='dark'] .botao--primario {
+    box-shadow: none;
+  }
+
+  .botao--primario:hover {
+    background: var(--accent-hover);
+    transform: translateY(-1px);
+  }
+
+  .botao--primario:active {
+    transform: translateY(1px);
+  }
+
+  .botao svg,
+  .link-seta svg {
+    flex: none;
+  }
+
+  .link-seta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 5px;
+    text-decoration-color: var(--line-strong);
+    transition: text-decoration-color var(--rapido) var(--ease);
+  }
+
+  .link-seta svg {
+    transition: transform var(--rapido) var(--ease);
+  }
+
+  .link-seta:hover {
+    text-decoration-color: var(--accent-ink);
+  }
+
+  .link-seta:hover svg {
+    transform: translateX(3px);
+  }
+
+  .link-seta[href='#topo']:hover svg {
+    transform: translateY(-3px);
+  }
+
+  /* ============ Topo ============ */
+  .topo {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    height: var(--topo-h);
+    border-bottom: 1px solid transparent;
+    transition:
+      background-color var(--rapido) var(--ease),
+      border-color var(--rapido) var(--ease);
+  }
+
+  .topo[data-rolado],
+  .topo[data-menu-aberto] {
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    border-bottom-color: var(--line);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+
+  .topo__barra {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    height: 100%;
+  }
+
+  .marca {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    text-decoration: none;
+    margin-right: auto;
+  }
+
+  .marca__frasco {
+    width: 30px;
+    height: 30px;
+    flex: none;
+  }
+
+  .marca__vidro {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .marca__liquido {
+    fill: var(--accent);
+  }
+
+  .marca__nome {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.375rem;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+
+  .nav__lista {
+    display: flex;
+    gap: 4px;
+  }
+
+  .nav__link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    font-weight: 500;
+    font-size: var(--t-sm);
+    text-decoration: none;
+    color: var(--muted);
+    border-radius: 8px;
+    transition:
+      color var(--rapido) var(--ease),
+      background-color var(--rapido) var(--ease);
+  }
+
+  .nav__link:hover {
+    color: var(--ink);
+    background: var(--surface-2);
+  }
+
+  .nav__link[aria-current] {
+    color: var(--ink);
+  }
+
+  .nav__link::after {
+    content: '';
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 6px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--rapido) var(--ease);
+  }
+
+  :root:not([data-theme='dark']) .nav__link::after {
+    background: var(--accent-ink);
+  }
+
+  .nav__link[aria-current]::after {
+    transform: scaleX(1);
+  }
+
+  .topo__ferramentas {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .busca-gatilho {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 8px 0 14px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+    font-size: var(--t-sm);
+    transition:
+      border-color var(--rapido) var(--ease),
+      color var(--rapido) var(--ease);
+  }
+
+  .busca-gatilho:hover {
+    border-color: var(--line-strong);
+    color: var(--ink);
+  }
+
+  .busca-gatilho__texto {
+    min-width: 5.5rem;
+    text-align: left;
+  }
+
+  kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.75rem;
+    height: 1.75rem;
+    padding: 0 6px;
+    font: 600 var(--t-sm) / 1 var(--font-body);
+    color: var(--ink);
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-bottom-width: 2px;
+    border-radius: 6px;
+  }
+
+  .ferramenta {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    background: none;
+    border: 1px solid transparent;
+    font-weight: 600;
+    font-size: var(--t-sm);
+    text-decoration: none;
+    color: var(--muted);
+    transition:
+      color var(--rapido) var(--ease),
+      background-color var(--rapido) var(--ease);
+  }
+
+  .ferramenta:hover {
+    color: var(--ink);
+    background: var(--surface-2);
+  }
+
+  .menu-botao {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 14px 0 12px;
+    background: var(--ink);
+    color: var(--bg);
+    border: 0;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: var(--t-sm);
+  }
+
+  .menu-botao[aria-expanded='true'] .menu-botao__abrir,
+  .menu-botao[aria-expanded='false'] .menu-botao__fechar {
+    display: none;
+  }
+
+  .menu-movel {
+    border-top: 1px solid var(--line);
+    background: var(--bg);
+    box-shadow: 0 24px 40px -24px rgb(0 0 0 / 0.35);
+    padding-block: 8px 20px;
+  }
+
+  .menu-movel__lista li + li {
+    border-top: 1px solid var(--line);
+  }
+
+  .menu-movel__link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 56px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: var(--t-corpo);
+    text-decoration: none;
+  }
+
+  .menu-movel__link[aria-current] {
+    color: var(--accent-ink);
+  }
+
+  .menu-movel__extras {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .menu-movel__extra {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 16px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: var(--t-sm);
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  @media (max-width: 959px) {
+    :root {
+      --topo-h: 64px;
+    }
+
+    .nav,
+    .topo__idioma,
+    .topo__tema {
+      display: none;
+    }
+
+    .menu-botao {
+      display: inline-flex;
+    }
+
+    .busca-gatilho {
+      padding: 0;
+      justify-content: center;
+      width: 44px;
+    }
+
+    .busca-gatilho__texto,
+    .busca-gatilho__tecla {
+      display: none;
+    }
+
+    .marca__nome {
+      font-size: 1.25rem;
+    }
+  }
+
+  @media (max-width: 380px) {
+    .marca {
+      gap: 8px;
+    }
+
+    .marca__frasco {
+      width: 26px;
+      height: 26px;
+    }
+
+    .marca__nome {
+      font-size: 1.125rem;
+    }
+
+    .topo__barra {
+      gap: 12px;
+    }
+
+    .topo__ferramentas {
+      gap: 6px;
+    }
+  }
+
+  /* ============ Abertura ============ */
+  .abertura {
+    position: relative;
+    margin-top: calc(-1 * var(--topo-h));
+    padding-top: calc(var(--topo-h) + clamp(40px, 6vw, 88px));
+    border-bottom: 2px solid var(--ink);
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  /* Papel milimetrado que sangra até o topo e some antes da bancada */
+  .abertura::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image:
+      linear-gradient(var(--grade-grossa) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grade-grossa) 1px, transparent 1px),
+      linear-gradient(var(--grade-fina) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grade-fina) 1px, transparent 1px);
+    background-size:
+      40px 40px,
+      40px 40px,
+      8px 8px,
+      8px 8px;
+    background-position: center top;
+    -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 96%);
+    mask-image: linear-gradient(to bottom, #000 45%, transparent 96%);
+  }
+
+  .abertura__titulo {
+    max-width: 15ch;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(2.75rem, 1.05rem + 6.4vw, 6.5rem);
+    line-height: 0.96;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+  }
+
+  .grifo {
+    padding: 0 0.08em;
+    margin: 0 -0.02em;
+    background: linear-gradient(transparent 12%, var(--accent) 12%, var(--accent) 88%, transparent 88%);
+    color: var(--on-accent);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  .abertura__base {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 32px 56px;
+    margin-top: clamp(28px, 3.5vw, 44px);
+  }
+
+  .abertura__texto {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 28px;
+    max-width: 36rem;
+    padding-bottom: clamp(36px, 5vw, 64px);
+  }
+
+  .abertura__sub {
+    color: var(--muted);
+    max-width: 46ch;
+  }
+
+  .abertura__bancada {
+    width: clamp(300px, 38vw, 540px);
+    height: auto;
+    margin-bottom: -1px;
+  }
+
+  @media (max-width: 759px) {
+    .abertura__base {
+      grid-template-columns: 1fr;
+    }
+
+    .abertura__texto {
+      padding-bottom: 0;
+    }
+
+    .abertura__bancada {
+      width: min(100%, 420px);
+      justify-self: end;
+    }
+  }
+
+  /* Vidraria */
+  .bancada__vidro {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .bancada__base {
+    fill: var(--bg);
+  }
+
+  .bancada__marca {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    opacity: 0.55;
+  }
+
+  .bancada__liquido {
+    fill: var(--accent);
+  }
+
+  .bancada__superficie {
+    fill: none;
+    stroke: var(--on-accent);
+    stroke-width: 1.5;
+    opacity: 0.35;
+  }
+
+  .bancada__bolha {
+    fill: none;
+    stroke: var(--on-accent);
+    stroke-width: 1.5;
+    opacity: 0.4;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .bancada__nivel {
+      transform-box: fill-box;
+      animation: encher 1.2s var(--ease) var(--atraso, 0ms) both;
+    }
+  }
+
+  @keyframes encher {
+    from {
+      transform: translateY(100%);
+    }
+  }
+
+  /* ============ Seções ============ */
+  .secao {
+    position: relative;
+    padding-block: clamp(64px, 8vw, 112px);
+  }
+
+  /* Régua milimetrada como divisória */
+  .secao--regua::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 10px;
+    border-top: 1px solid var(--line-strong);
+    background-image:
+      repeating-linear-gradient(90deg, var(--line-strong) 0 1px, transparent 1px 50px),
+      repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 10px);
+    background-size:
+      100% 10px,
+      100% 5px;
+    background-repeat: no-repeat;
+  }
+
+  .secao__cabeca {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px 32px;
+    margin-bottom: clamp(32px, 4vw, 48px);
+  }
+
+  .secao__titulo {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--t-titulo);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+  }
+
+  .secao__sub {
+    margin-top: 12px;
+    max-width: 58ch;
+    color: var(--muted);
+  }
+
+  /* ============ Projetos: rótulos de amostra ============ */
+  .amostras {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 24px;
+  }
+
+  .amostra {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--raio);
+    transition:
+      transform var(--rapido) var(--ease),
+      box-shadow var(--rapido) var(--ease),
+      border-color var(--rapido) var(--ease);
+  }
+
+  .amostra:hover {
+    transform: translateY(-3px);
+    border-color: var(--line-strong);
+    box-shadow: var(--sombra);
+  }
+
+  .amostra__capa {
+    overflow: hidden;
+    border-radius: calc(var(--raio) - 1px) calc(var(--raio) - 1px) 0 0;
+    aspect-ratio: 320 / 112;
+    border-bottom: 1px solid var(--line);
+    background: var(--gel-fundo);
+  }
+
+  .amostra__capa img,
+  .amostra__capa svg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .gel__fundo {
+    fill: var(--gel-fundo);
+  }
+
+  .gel__poco {
+    fill: none;
+    stroke: var(--gel-poco);
+    stroke-width: 1.2;
+  }
+
+  .gel__banda {
+    fill: var(--gel-banda);
+  }
+
+  .gel__lane--marcador .gel__banda {
+    fill: var(--gel-poco);
+  }
+
+  .gel__lane--destaque .gel__banda {
+    fill: var(--gel-destaque);
+  }
+
+  .amostra__corpo {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    flex: 1;
+    padding: 22px 24px 24px;
+  }
+
+  .amostra__titulo {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: var(--t-corpo);
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+
+  .amostra__link {
+    text-decoration: none;
+  }
+
+  .amostra__link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  .amostra__link:focus-visible {
+    outline: none;
+  }
+
+  .amostra__link:focus-visible::after {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+    border-radius: var(--raio);
+  }
+
+  .amostra:hover .amostra__link {
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+    text-decoration-color: var(--accent-ink);
+  }
+
+  .amostra__desc {
+    color: var(--muted);
+  }
+
+  .ficha {
+    border-top: 1px solid var(--line);
+    font-size: var(--t-sm);
+    line-height: 1.45;
+  }
+
+  .ficha__linha {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: 12px;
+    padding-block: 9px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .ficha dt {
+    color: var(--muted);
+  }
+
+  .ficha dd {
+    font-weight: 500;
+  }
+
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .status::before {
+    content: '';
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--status-cor);
+  }
+
+  .status--no-ar {
+    --status-cor: var(--status-no-ar);
+  }
+
+  .status--em-andamento {
+    --status-cor: var(--status-andamento);
+  }
+
+  .status--open-source {
+    --status-cor: var(--status-aberto);
+  }
+
+  .amostra__acoes {
+    margin-top: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+  }
+
+  .amostra__acoes a {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    font-size: var(--t-sm);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 4px;
+  }
+
+  .amostra__acoes a:hover {
+    text-decoration-color: var(--accent-ink);
+  }
+
+  /* ============ Artigos: caderno de notas ============ */
+  .notas {
+    margin-inline: -16px;
+    border-top: 1px solid var(--line);
+  }
+
+  .nota {
+    position: relative;
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr) auto;
+    gap: 8px 32px;
+    align-items: start;
+    padding: 28px 16px;
+    border-bottom: 1px solid var(--line);
+    border-radius: 10px;
+    transition: background-color var(--rapido) var(--ease);
+  }
+
+  /* Margem vermelha do caderno, aqui na cor do laboratório */
+  .nota::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(16px + 9rem + 15px);
+    width: 2px;
+    background: var(--accent);
+    opacity: 0.9;
+  }
+
+  .nota:hover {
+    background: var(--surface);
+  }
+
+  .nota__data {
+    padding-top: 2px;
+    color: var(--muted);
+    font-size: var(--t-sm);
+    font-weight: 500;
+  }
+
+  .nota__corpo {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 65ch;
+  }
+
+  .nota__titulo {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: var(--t-corpo);
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+
+  .nota__link {
+    text-decoration: none;
+  }
+
+  .nota__link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  .nota__link:focus-visible {
+    outline: none;
+  }
+
+  .nota__link:focus-visible::after {
+    outline: 3px solid var(--focus);
+    outline-offset: -3px;
+  }
+
+  .nota:hover .nota__link {
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+    text-decoration-color: var(--accent-ink);
+  }
+
+  .nota__desc {
+    color: var(--muted);
+  }
+
+  .nota__meta {
+    color: var(--muted);
+    font-size: var(--t-sm);
+  }
+
+  .nota__seta {
+    margin-top: 2px;
+    color: var(--muted);
+    transition:
+      transform var(--rapido) var(--ease),
+      color var(--rapido) var(--ease);
+  }
+
+  .nota:hover .nota__seta {
+    color: var(--ink);
+    transform: translateX(4px);
+  }
+
+  @media (max-width: 699px) {
+    .nota {
+      grid-template-columns: minmax(0, 1fr) auto;
+      padding-left: 30px;
+    }
+
+    .nota::before {
+      left: 16px;
+    }
+
+    .nota__data {
+      grid-column: 1 / -1;
+    }
+
+    .nota__seta {
+      grid-row: 2;
+      grid-column: 2;
+    }
+  }
+
+  /* ============ Sobre: crachá do laboratório ============ */
+  .sobre {
+    display: grid;
+    grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+    gap: clamp(32px, 6vw, 88px);
+    align-items: start;
+  }
+
+  .cracha {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 34px 20px 22px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: var(--sombra);
+    rotate: -2deg;
+  }
+
+  .cracha__presilha {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    width: 56px;
+    height: 10px;
+    translate: -50% 0;
+    border-radius: 999px;
+    background: var(--bg);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+  }
+
+  .cracha__topo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 12px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+    font-family: var(--font-display);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .cracha__topo .marca__frasco {
+    width: 24px;
+    height: 24px;
+  }
+
+  .cracha__foto {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    border-radius: 8px;
+    margin-bottom: 10px;
+  }
+
+  .cracha__foto--vazia {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 8px;
+    background-color: var(--surface-2);
+    background-image:
+      linear-gradient(var(--grade-grossa) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grade-grossa) 1px, transparent 1px);
+    background-size: 20px 20px;
+    border: 1px dashed var(--line-strong);
+    color: var(--muted);
+    font-size: var(--t-sm);
+  }
+
+  .cracha__foto--vazia svg {
+    width: 45%;
+    fill: none;
+    stroke: var(--line-strong);
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+
+  .cracha__nome {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--t-titulo);
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+
+  .cracha__cargo {
+    color: var(--muted);
+  }
+
+  .sobre__texto {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    max-width: 62ch;
+  }
+
+  .sobre__texto strong {
+    font-weight: 600;
+  }
+
+  .ficha--larga {
+    margin-top: 0;
+    font-size: var(--t-corpo);
+  }
+
+  .ficha--larga .ficha__linha {
+    grid-template-columns: 9rem minmax(0, 1fr);
+    padding-block: 14px;
+  }
+
+  .sobre__acoes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 28px;
+  }
+
+  @media (max-width: 759px) {
+    .sobre {
+      grid-template-columns: 1fr;
+    }
+
+    .cracha {
+      max-width: 300px;
+      rotate: -1.5deg;
+    }
+
+    .ficha--larga .ficha__linha {
+      grid-template-columns: 1fr;
+      gap: 2px;
+    }
+  }
+
+  /* ============ Contato ============ */
+  .contato {
+    background-color: var(--surface-2);
+    background-image:
+      linear-gradient(var(--grade-grossa) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grade-grossa) 1px, transparent 1px);
+    background-size: 40px 40px;
+    border-top: 2px solid var(--ink);
+  }
+
+  .contato__acoes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .copiar {
+    display: flex;
+    align-items: stretch;
+    min-height: 52px;
+    max-width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .copiar__valor {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    padding: 0 18px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+
+  .copiar__botao {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    padding: 0 16px;
+    background: var(--surface-2);
+    border: 0;
+    border-left: 1px solid var(--line-strong);
+    font-size: var(--t-sm);
+    font-weight: 600;
+    transition: background-color var(--rapido) var(--ease);
+  }
+
+  .copiar__botao:hover {
+    background: var(--line);
+  }
+
+  .copiar__botao:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .copiar__icone-ok,
+  .copiar__botao[data-copiado] .copiar__icone {
+    display: none;
+  }
+
+  .copiar__botao[data-copiado] .copiar__icone-ok {
+    display: block;
+    color: var(--accent-ink);
+  }
+
+  .redes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 28px;
+    margin-top: 28px;
+  }
+
+  .redes a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 5px;
+    text-decoration-color: var(--line-strong);
+  }
+
+  .redes a:hover {
+    text-decoration-color: var(--accent-ink);
+  }
+
+  @media (max-width: 559px) {
+    .contato__acoes,
+    .copiar {
+      width: 100%;
+    }
+
+    .copiar__valor {
+      flex: 1;
+      padding: 0 14px;
+      font-size: var(--t-sm);
+    }
+
+    .contato__acoes .botao {
+      width: 100%;
+    }
+  }
+
+  /* ============ Rodapé ============ */
+  .rodape {
+    padding-top: clamp(48px, 6vw, 72px);
+    border-top: 1px solid var(--line);
+    font-size: var(--t-sm);
+  }
+
+  .rodape__grade {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+    gap: 40px;
+  }
+
+  .rodape__marca {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    max-width: 40ch;
+    color: var(--muted);
+  }
+
+  .rodape__marca .marca {
+    color: var(--ink);
+  }
+
+  .rodape__titulo {
+    margin-bottom: 8px;
+    font-size: var(--t-sm);
+    font-weight: 600;
+  }
+
+  .rodape nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    color: var(--muted);
+    text-decoration: none;
+  }
+
+  .rodape nav a:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .rodape__base {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 24px;
+    margin-top: 48px;
+    padding-block: 20px 28px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+  }
+
+  .rodape__base .link-seta {
+    color: var(--ink);
+  }
+
+  @media (max-width: 759px) {
+    .rodape__grade {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .rodape__marca {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* ============ Busca ============ */
+  .busca {
+    width: min(640px, calc(100vw - 24px));
+    max-height: min(640px, calc(100dvh - 48px));
+    margin: clamp(12px, 10vh, 96px) auto auto;
+    padding: 0;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: 16px;
+    box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.45);
+    overflow: hidden;
+  }
+
+  .busca::backdrop {
+    background: rgb(8 14 18 / 0.5);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+  }
+
+  .busca[open] {
+    display: flex;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .busca[open] {
+      animation: surgir 200ms var(--ease);
+    }
+  }
+
+  @keyframes surgir {
+    from {
+      opacity: 0;
+      transform: translateY(-8px) scale(0.985);
+    }
+  }
+
+  .busca__painel {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-height: inherit;
+  }
+
+  .busca__campo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px 8px 18px;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+  }
+
+  .busca__campo input {
+    flex: 1;
+    min-width: 0;
+    min-height: 52px;
+    background: none;
+    border: 0;
+    color: var(--ink);
+    font-size: var(--t-corpo);
+  }
+
+  .busca__campo input:focus-visible {
+    outline: none;
+  }
+
+  .busca__campo input::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  .busca__campo input::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+
+  .busca__fechar {
+    min-height: 40px;
+    padding: 0 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: var(--t-sm);
+    font-weight: 600;
+  }
+
+  .busca__status {
+    padding: 12px 20px 0;
+    color: var(--muted);
+    font-size: var(--t-sm);
+  }
+
+  .busca__resultados {
+    flex: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 4px 10px 12px;
+  }
+
+  .busca__grupo-titulo {
+    padding: 14px 10px 6px;
+    font-size: var(--t-sm);
+    font-weight: 600;
+  }
+
+  .busca__item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    text-decoration: none;
+    transition: background-color var(--rapido) var(--ease);
+  }
+
+  .busca__item:hover,
+  .busca__item:focus-visible {
+    background: var(--surface-2);
+  }
+
+  .busca__item:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .busca__item-titulo {
+    font-weight: 600;
+  }
+
+  .busca__item-desc {
+    color: var(--muted);
+    font-size: var(--t-sm);
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .busca__dicas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    padding: 12px 20px;
+    border-top: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--muted);
+    font-size: var(--t-sm);
+  }
+
+  .busca__dicas kbd {
+    min-width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  @media (hover: none) {
+    .busca__dicas {
+      display: none;
+    }
+  }
+
+  /* ============ Menos movimento ============ */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+    }
+  }
+</style>

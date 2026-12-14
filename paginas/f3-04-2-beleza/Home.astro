@@ -1,0 +1,1102 @@
+---
+/**
+ * Rinha de IA · final · conceito Beleza.
+ * "Luz polarizada": o portfólio como uma sessão no microscópio de polarização.
+ * Todas as imagens são calculadas no navegador (./optica.ts); nada é foto ou arquivo.
+ */
+import '@fontsource/bricolage-grotesque/latin-700.css';
+import '@fontsource/bricolage-grotesque/latin-800.css';
+import '@fontsource/ibm-plex-sans/latin-400.css';
+import '@fontsource/ibm-plex-sans/latin-400-italic.css';
+import '@fontsource/ibm-plex-sans/latin-500.css';
+import { site } from '@/config/site';
+import { path } from '@/i18n/routes';
+import { formatarData, useT } from '@/i18n/ui';
+import { dataISO, getArtigos, getMinutosLeitura, getProjetos, slugOf } from '@/lib/content';
+
+const lang = 'pt' as const;
+const t = useT(lang);
+const textos = site.textos[lang];
+const projetos = await getProjetos(lang);
+const artigos = (await getArtigos(lang)).slice(0, 4);
+const ano = new Date().getFullYear();
+
+/** Texto entre colchetes é placeholder do template: aparece como tal e ganha data-placeholder. */
+const ph = (s: string | undefined) => (s && /\[[^\]]+\]/.test(s) ? { 'data-placeholder': '' } : {});
+
+/** Número pequeno e estável a partir de um texto, para a semente de cada amostra. */
+const semente = (s: string) => {
+  let h = 7;
+  for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 9973;
+  return 1 + (h % 89);
+};
+
+const titulo = t('hero.title');
+const partes = titulo.match(/^(.*?)\*(.+?)\*(.*)$/);
+const antes = partes?.[1] ?? titulo;
+const marcado = partes?.[2] ?? '';
+const depois = partes?.[3] ?? '';
+
+type Receita = {
+  modo: number;
+  celula: number;
+  semente: number;
+  retardo: [number, number];
+  anel: number;
+  densidade: number;
+  dispersao: number;
+  tempera: number;
+  saturacao: number;
+  circulo: boolean;
+  placa: boolean;
+};
+const receita = (r: Partial<Receita> & Pick<Receita, 'semente'>): string =>
+  JSON.stringify({
+    modo: 0,
+    celula: 0.2,
+    retardo: [300, 900],
+    anel: 0,
+    densidade: 0.9,
+    dispersao: 1.1,
+    tempera: 99,
+    saturacao: 1.15,
+    circulo: true,
+    placa: false,
+    ...r,
+  } satisfies Receita);
+
+/** Um espécime por projeto: cada lâmina é calculada com parâmetros próprios. */
+const especimes = [
+  { nome: 'Esferulitos anelados', r: { anel: 0.3, celula: 0.2, retardo: [240, 640] as [number, number], densidade: 0.92 } },
+  {
+    nome: 'Esferulitos isolados no vidro',
+    r: { celula: 0.17, retardo: [300, 480] as [number, number], densidade: 0.95, dispersao: 0.9, tempera: 0.6 },
+  },
+  { nome: 'Mosaico policristalino', r: { modo: 1, celula: 0.1, retardo: [150, 1100] as [number, number], densidade: 1, dispersao: 0.35 } },
+];
+const miniaturas = [
+  { placa: true, celula: 0.34, retardo: [90, 260] as [number, number], dispersao: 0.9 },
+  { modo: 1, celula: 0.17, retardo: [200, 1100] as [number, number], densidade: 1, dispersao: 0.35 },
+  { anel: 0.3, celula: 0.3, retardo: [300, 700] as [number, number] },
+  { placa: true, celula: 0.28, retardo: [60, 360] as [number, number], anel: 0.3 },
+];
+
+const receitaHeroi = receita({ semente: 7, anel: 0.3, retardo: [200, 620], densidade: 0.88, dispersao: 1.4, circulo: false });
+const receitaContato = receita({
+  semente: 23,
+  anel: 0.3,
+  retardo: [70, 300],
+  densidade: 0.85,
+  dispersao: 1.3,
+  saturacao: 1.2,
+  circulo: false,
+  placa: true,
+});
+const receitaEscala = receita({ semente: 1, modo: 2, circulo: false, saturacao: 1.2 });
+
+/** Graduação da platina giratória: um traço a cada 2°, maior a cada 10°. */
+const graduacao = Array.from({ length: 180 }, (_, i) => {
+  const a = (i * 2 * Math.PI) / 180;
+  const r1 = i % 5 === 0 ? 40.9 : 41.9;
+  const r2 = 43.1;
+  const f = (n: number) => n.toFixed(2);
+  return `M${f(50 + r1 * Math.cos(a))} ${f(50 + r1 * Math.sin(a))}L${f(50 + r2 * Math.cos(a))} ${f(50 + r2 * Math.sin(a))}`;
+}).join('');
+
+const links = [
+  { href: path(lang, 'projetos'), rotulo: t('nav.projetos') },
+  { href: path(lang, 'artigos'), rotulo: t('nav.artigos') },
+  { href: path(lang, 'sobre'), rotulo: t('nav.sobre') },
+  { href: `#${t('contato.id')}`, rotulo: t('nav.contato') },
+];
+
+const todasRedes: [string, string | undefined][] = [
+  ['GitHub', site.redes.github],
+  ['LinkedIn', site.redes.linkedin],
+  ['X', site.redes.x],
+  ['Bluesky', site.redes.bluesky],
+];
+const redes = todasRedes.flatMap(([nome, url]) => (url ? [[nome, url] as [string, string]] : []));
+---
+
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{`${site.nome} · ${t('siteTitle')}`}</title>
+    <meta name="description" content={textos.descricao} />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="color-scheme" content="dark light" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title={`${site.nome} · ${t('artigos.titulo')}`} href={path(lang, 'rss')} />
+    <script is:inline>
+      (() => {
+        let tema = null;
+        try {
+          tema = localStorage.getItem('theme');
+        } catch {}
+        document.documentElement.dataset.theme = tema === 'light' ? 'light' : 'dark';
+        document.documentElement.classList.add('js');
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="pular" href="#conteudo">{t('skip')}</a>
+
+    <header class="topo">
+      <a class="marca" href={path(lang, 'home')} aria-label={`${site.nome}, ${t('logoAria')}`} data-clareira>{site.nome}</a>
+      <nav class="nav" aria-label={t('nav.aria')}>
+        <ul data-clareira>
+          {links.map((l) => <li><a href={l.href}>{l.rotulo}</a></li>)}
+        </ul>
+      </nav>
+      <div class="luz" role="radiogroup" aria-labelledby="luz-rotulo" data-clareira>
+        <span id="luz-rotulo" class="luz-rotulo">Polarizadores</span>
+        <label class="luz-op" data-v="dark">
+          <input type="radio" name="luz" value="dark" checked />
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"></path></svg>
+          <span class="luz-txt">Cruzados</span><span class="sr">, tema escuro</span>
+        </label>
+        <label class="luz-op" data-v="light">
+          <input type="radio" name="luz" value="light" />
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3v14M13 3v14"></path></svg>
+          <span class="luz-txt">Paralelos</span><span class="sr">, tema claro</span>
+        </label>
+      </div>
+      <button class="menu-botao" type="button" aria-expanded="false" aria-controls="menu" data-clareira>Menu</button>
+    </header>
+    <nav id="menu" class="menu" aria-label={t('nav.ariaMobile')} hidden>
+      <ul>
+        {links.map((l) => <li><a href={l.href}>{l.rotulo}</a></li>)}
+      </ul>
+    </nav>
+
+    <main id="conteudo" tabindex="-1">
+      <section class="heroi" aria-labelledby="titulo" data-amostra={receitaHeroi}>
+        <canvas class="campo" aria-hidden="true"></canvas>
+        <div class="heroi-texto">
+          <h1 id="titulo" data-clareira="linhas">{antes}<span class="cristal">{marcado}</span>{depois}</h1>
+          <div class="heroi-base">
+            <p class="heroi-sub" data-clareira="linhas">{textos.descricao}</p>
+            <a class="botao" href="#projetos" data-clareira>{t('hero.ctaProjetos')}</a>
+            <div class="giro" data-clareira>
+              <label for="giro">Girar o polarizador</label>
+              <input id="giro" type="range" min="0" max="180" step="1" value="0" aria-describedby="giro-dica" />
+              <output id="giro-valor" for="giro">0°</output>
+              <p id="giro-dica" class="giro-dica">Clique no campo para semear um cristal.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="projetos" class="secao projetos" aria-labelledby="projetos-titulo">
+        <div class="cabeca">
+          <h2 id="projetos-titulo">{t('projetos.titulo')}</h2>
+          <p>{t('projetos.descricao')}</p>
+        </div>
+        <div class="laminas">
+          {
+            projetos.map((p, i) => {
+              const esp = especimes[i % especimes.length] ?? especimes[0]!;
+              const slug = slugOf(p);
+              const href = path(lang, 'projetos', slug);
+              const status = t(`status.${p.data.status}` as const);
+              const stack = p.data.stack.join(', ');
+              return (
+                <article class={`lamina l${i % 3}`} data-platina="36">
+                  <figure class="lamina-fig">
+                    <div class="platina">
+                      <svg class="anel" viewBox="0 0 100 100" aria-hidden="true">
+                        <defs>
+                          <path id={`arco-${slug}`} d="M4 50a46 46 0 1 1 92 0a46 46 0 1 1-92 0" />
+                        </defs>
+                        <path class="marcas" d={graduacao} />
+                        <text>
+                          <textPath href={`#arco-${slug}`} startOffset="25%" text-anchor="middle">
+                            {`${p.data.titulo} · ${p.data.categoria} · ${status}`}
+                          </textPath>
+                        </text>
+                      </svg>
+                      <a class="lamina-circulo" href={href} tabindex="-1" aria-hidden="true">
+                        <canvas data-amostra={receita({ semente: semente(slug), ...esp.r })} />
+                      </a>
+                    </div>
+                    <figcaption>{esp.nome}</figcaption>
+                  </figure>
+                  <div class="lamina-txt">
+                    <h3>
+                      <a href={href} {...ph(p.data.titulo)}>{p.data.titulo}</a>
+                    </h3>
+                    <p class="meta">
+                      <span {...ph(p.data.categoria)}>{p.data.categoria}</span> · {status}
+                    </p>
+                    <p {...ph(p.data.descricao)}>{p.data.descricao}</p>
+                    {stack && (
+                      <p class="meta" {...ph(stack)}>
+                        {stack}
+                      </p>
+                    )}
+                    {(p.data.demo || p.data.codigo) && (
+                      <p class="lamina-links">
+                        {p.data.demo && (
+                          <a href={p.data.demo} target="_blank" rel="noopener noreferrer">
+                            {t('projetos.demo')}
+                            <span class="sr"> {t('newTab')}</span>
+                          </a>
+                        )}
+                        {p.data.codigo && (
+                          <a href={p.data.codigo} target="_blank" rel="noopener noreferrer">
+                            {t('projetos.codigo')}
+                            <span class="sr"> {t('newTab')}</span>
+                          </a>
+                        )}
+                      </p>
+                    )}
+                  </div>
+                </article>
+              );
+            })
+          }
+        </div>
+        <p class="mais"><a href={path(lang, 'projetos')}>{t('projetos.todos')}</a></p>
+      </section>
+
+      <section id="artigos" class="secao artigos" aria-labelledby="artigos-titulo">
+        <div class="artigos-cabeca">
+          <h2 id="artigos-titulo">{t('artigos.titulo')}</h2>
+          <p>{t('home.artigosSub')}</p>
+          <p class="mais"><a href={path(lang, 'artigos')}>{t('home.verTodosArtigos')}</a></p>
+        </div>
+        <ul class="artigos-lista">
+          {
+            artigos.map((a, i) => {
+              const slug = slugOf(a);
+              const mini = miniaturas[i % miniaturas.length] ?? {};
+              return (
+                <li class="artigo" data-platina="60">
+                  <canvas class="miniatura" aria-hidden="true" data-amostra={receita({ semente: semente(slug) + 11, ...mini })} />
+                  <div class="artigo-txt">
+                    <p class="meta">
+                      <time datetime={dataISO(a.data.data)}>{formatarData(a.data.data, lang)}</time> ·{' '}
+                      {t('artigos.leitura', { min: getMinutosLeitura(a) })}
+                    </p>
+                    <h3>
+                      <a href={path(lang, 'artigos', slug)} {...ph(a.data.titulo)}>
+                        {a.data.titulo}
+                      </a>
+                    </h3>
+                    <p {...ph(a.data.descricao)}>{a.data.descricao}</p>
+                  </div>
+                </li>
+              );
+            })
+          }
+        </ul>
+      </section>
+
+      <section id="sobre" class="secao sobre" aria-labelledby="sobre-titulo">
+        <h2 id="sobre-titulo">{t('sobre.oi', { nome: site.apelido })}</h2>
+        <div class="sobre-txt">
+          <p class="meta" {...ph(textos.cargo)}>{textos.cargo}</p>
+          <p {...ph(textos.bioCurta)}>{textos.bioCurta}</p>
+          <p>
+            {t('sobre.tecnologias')}: <span {...ph(site.tecnologias.join())}>{site.tecnologias.join(', ')}</span>
+          </p>
+          <p class="sobre-links">
+            <a href={path(lang, 'sobre')}>Mais sobre mim</a>
+            <a href={textos.curriculo}>{t('sobre.cv')}</a>
+          </p>
+        </div>
+      </section>
+
+      <section id={t('contato.id')} class="contato" aria-labelledby="contato-titulo" data-amostra={receitaContato}>
+        <canvas class="campo" aria-hidden="true"></canvas>
+        <div class="contato-txt">
+          <h2 id="contato-titulo" data-clareira="linhas">{t('contato.titulo')}</h2>
+          <p data-clareira="linhas">{t('contato.sub')}</p>
+          <a class="botao" href={`mailto:${site.email}`} data-clareira {...ph(site.email)}>{site.email}</a>
+          <ul class="redes" data-clareira>
+            {
+              redes.map(([nome, url]) => (
+                <li>
+                  <a href={url} target="_blank" rel="noopener noreferrer" {...ph(url)}>
+                    {nome}
+                    <span class="sr"> {t('newTab')}</span>
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="rodape">
+      <canvas class="escala" aria-hidden="true" data-amostra={receitaEscala}></canvas>
+      <div class="rodape-grade">
+        <a class="marca" href={path(lang, 'home')}>{site.nome}</a>
+        <p class="legenda">
+          Todas as imagens desta página são calculadas no seu navegador: cristais vistos entre dois filtros polarizadores,
+          com a cor nascendo da espessura de cada cristal. Em Paralelos o analisador gira 90° e as mesmas amostras aparecem nas
+          cores complementares.
+        </p>
+        <nav aria-label="Rodapé">
+          <ul>
+            {links.map((l) => <li><a href={l.href}>{l.rotulo}</a></li>)}
+            <li><a href={path(lang, 'rss')}>RSS</a></li>
+          </ul>
+        </nav>
+        <p class="meta">{t('footer.madeWith')} · {ano}</p>
+      </div>
+    </footer>
+
+    <script>
+      import './bancada';
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    color-scheme: dark;
+    --fundo: #050607;
+    --tinta: #eef0ee;
+    --suave: #a2a7ab;
+    --linha: #23272a;
+    --acento: #ef7cbc;
+
+    --f-display: 'Bricolage Grotesque', system-ui, sans-serif;
+    --f-texto: 'IBM Plex Sans', system-ui, sans-serif;
+
+    /* Três tamanhos para o corpo da página; o h1 e a marca ficam fora da conta. */
+    --t-titulo: clamp(2.5rem, 1.45rem + 4.2vw, 5rem);
+    --t-corpo: 1.0625rem;
+    --t-menor: 0.875rem;
+
+    --margem: clamp(20px, 5.5vw, 88px);
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  :root[data-theme='light'] {
+    color-scheme: light;
+    --fundo: #f3f4f2;
+    --tinta: #0b0c0d;
+    --suave: #50555a;
+    --linha: #d3d6d2;
+    --acento: #1d6f4b;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  html {
+    background: var(--fundo);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--fundo);
+    color: var(--tinta);
+    font-family: var(--f-texto);
+    font-size: var(--t-corpo);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+  p {
+    margin: 0;
+  }
+  a {
+    color: inherit;
+  }
+  main:focus {
+    outline: none;
+  }
+  :focus-visible {
+    outline: 2px solid var(--acento);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .pular {
+    position: absolute;
+    left: 12px;
+    top: -60px;
+    z-index: 50;
+    padding: 10px 16px;
+    background: var(--tinta);
+    color: var(--fundo);
+    border-radius: 8px;
+  }
+  .pular:focus {
+    top: 12px;
+  }
+  [data-placeholder] {
+    text-decoration: underline dotted;
+    text-decoration-color: var(--suave);
+    text-underline-offset: 0.2em;
+  }
+  .meta {
+    font-size: var(--t-menor);
+    color: var(--suave);
+    font-variant-numeric: tabular-nums;
+  }
+  .mais a,
+  .lamina-links a,
+  .sobre-links a,
+  .redes a,
+  .rodape a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.3em;
+    text-decoration-color: var(--linha);
+    transition: text-decoration-color 180ms var(--ease);
+  }
+  .mais a:hover,
+  .lamina-links a:hover,
+  .sobre-links a:hover,
+  .redes a:hover,
+  .rodape a:hover {
+    text-decoration-color: var(--acento);
+  }
+
+  /* ---------- cabeçalho ---------- */
+  .topo {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: clamp(16px, 2.6vw, 40px);
+    padding: 22px var(--margem);
+  }
+  .marca {
+    margin-right: auto;
+    font-family: var(--f-display);
+    font-weight: 800;
+    font-size: clamp(1.375rem, 1.1rem + 0.8vw, 1.75rem);
+    letter-spacing: -0.04em;
+    line-height: 1;
+    text-decoration: none;
+  }
+  .nav ul,
+  .menu ul,
+  .redes,
+  .rodape ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .nav ul {
+    display: flex;
+    gap: clamp(18px, 2vw, 32px);
+  }
+  .nav a {
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 7px;
+    transition: text-decoration-color 180ms var(--ease);
+  }
+  .nav a:hover {
+    text-decoration-color: var(--acento);
+  }
+  .luz {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    border: 1px solid var(--linha);
+    border-radius: 999px;
+    font-size: var(--t-menor);
+  }
+  .luz-rotulo {
+    padding: 0 8px 0 10px;
+    color: var(--suave);
+  }
+  .luz-op {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 13px 6px 10px;
+    border-radius: 999px;
+    color: var(--suave);
+    cursor: pointer;
+    transition:
+      color 180ms var(--ease),
+      background-color 180ms var(--ease);
+  }
+  .luz-op input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .luz-op svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+  }
+  .luz-op:hover {
+    color: var(--tinta);
+  }
+  :root:not([data-theme='light']) .luz-op[data-v='dark'],
+  :root[data-theme='light'] .luz-op[data-v='light'] {
+    background: var(--tinta);
+    color: var(--fundo);
+  }
+  .luz-op:has(input:focus-visible) {
+    outline: 2px solid var(--acento);
+    outline-offset: 2px;
+  }
+  .menu-botao {
+    display: none;
+    padding: 9px 16px;
+    border: 1px solid var(--linha);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--tinta);
+    font: 500 var(--t-menor) / 1 var(--f-texto);
+    cursor: pointer;
+  }
+  .menu {
+    position: absolute;
+    inset: 72px 12px auto;
+    z-index: 19;
+    padding: 8px 20px;
+    background: var(--fundo);
+    border: 1px solid var(--linha);
+    border-radius: 18px;
+  }
+  .menu li + li {
+    border-top: 1px solid var(--linha);
+  }
+  .menu a {
+    display: block;
+    padding: 14px 0;
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  /* ---------- abertura ---------- */
+  .heroi {
+    position: relative;
+    height: 100vh;
+    height: 100svh;
+    min-height: 600px;
+    max-height: 1100px;
+    overflow: hidden;
+    background: var(--fundo);
+  }
+  .campo {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+    touch-action: pan-y;
+  }
+  .heroi-texto {
+    position: absolute;
+    left: var(--margem);
+    right: var(--margem);
+    bottom: clamp(28px, 6.5vh, 76px);
+    pointer-events: none;
+  }
+  .heroi-texto h1,
+  .heroi-base > * {
+    pointer-events: auto;
+  }
+  h1 {
+    margin: 0;
+    max-width: 17ch;
+    font-family: var(--f-display);
+    font-weight: 800;
+    font-size: clamp(2.75rem, 0.55rem + 6.4vw, 7.25rem);
+    line-height: 0.92;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+  }
+  html.cristal-pronto .cristal {
+    color: transparent;
+  }
+  .heroi-base {
+    display: grid;
+    grid-template-columns: minmax(0, 44ch) auto 1fr auto;
+    align-items: end;
+    gap: 20px 32px;
+    margin-top: clamp(24px, 3.4vh, 40px);
+  }
+  .heroi-sub {
+    color: var(--suave);
+    max-width: 44ch;
+  }
+  .botao {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    min-height: 48px;
+    padding: 12px 24px;
+    border-radius: 999px;
+    background: var(--tinta);
+    color: var(--fundo);
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      background-color 180ms var(--ease),
+      transform 180ms var(--ease);
+  }
+  .botao:hover {
+    background: var(--acento);
+  }
+  .botao:active {
+    transform: scale(0.97);
+  }
+  .giro {
+    grid-column: 4;
+    display: grid;
+    grid-template-columns: auto minmax(120px, 180px) 4ch;
+    align-items: center;
+    gap: 4px 12px;
+    font-size: var(--t-menor);
+    color: var(--suave);
+  }
+  .giro input {
+    width: 100%;
+    margin: 0;
+    accent-color: var(--acento);
+    cursor: ew-resize;
+  }
+  .giro output {
+    color: var(--tinta);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  .giro-dica {
+    grid-column: 1 / -1;
+  }
+
+  /* ---------- seções ---------- */
+  .secao {
+    padding: clamp(96px, 11vw, 184px) var(--margem);
+  }
+  h2 {
+    margin: 0;
+    font-family: var(--f-display);
+    font-weight: 800;
+    font-size: var(--t-titulo);
+    line-height: 0.98;
+    letter-spacing: -0.04em;
+  }
+  h3 {
+    margin: 0;
+    font-family: var(--f-display);
+    font-weight: 700;
+    font-size: var(--t-corpo);
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+  h3 a {
+    text-decoration: none;
+  }
+  h3 a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--acento);
+    text-underline-offset: 0.25em;
+  }
+  .cabeca {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 24px;
+    align-items: end;
+  }
+  .cabeca h2 {
+    grid-column: 1 / 7;
+  }
+  .cabeca p {
+    grid-column: 8 / 12;
+    max-width: 40ch;
+    color: var(--suave);
+  }
+  .mais {
+    margin-top: 48px;
+    font-weight: 500;
+  }
+
+  /* lâminas de projeto */
+  .laminas {
+    display: grid;
+    gap: clamp(88px, 10vw, 168px);
+    margin-top: clamp(64px, 8vw, 128px);
+  }
+  .lamina {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 24px;
+    align-items: end;
+  }
+  .lamina-fig {
+    margin: 0;
+  }
+  .platina {
+    position: relative;
+    width: 100%;
+    max-width: 700px;
+    aspect-ratio: 1;
+    margin-inline: auto;
+  }
+  .anel {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    transform: rotate(var(--giro, 0deg));
+    transition: transform 900ms cubic-bezier(0.33, 1, 0.68, 1);
+  }
+  .marcas {
+    fill: none;
+    stroke: var(--suave);
+    stroke-width: 0.16;
+  }
+  .anel text {
+    fill: var(--suave);
+    font-family: var(--f-texto);
+    font-size: 2.3px;
+    letter-spacing: 0.06em;
+  }
+  .lamina-circulo {
+    position: absolute;
+    inset: 9.5%;
+    display: block;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--fundo);
+    box-shadow: 0 0 0 1px var(--linha);
+  }
+  .lamina-circulo canvas,
+  .miniatura {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .lamina-fig figcaption {
+    margin-top: 6px;
+    text-align: center;
+    font-size: var(--t-menor);
+    font-style: italic;
+    color: var(--suave);
+  }
+  .lamina-txt {
+    display: grid;
+    gap: 12px;
+    max-width: 38ch;
+    padding-bottom: 72px;
+  }
+  .lamina-txt h3 {
+    font-weight: 800;
+  }
+  .lamina-links {
+    display: flex;
+    gap: 20px;
+    margin-top: 4px;
+  }
+  .l0 .lamina-fig {
+    grid-column: 1 / 8;
+  }
+  .l0 .lamina-txt {
+    grid-column: 9 / 13;
+  }
+  .l1 .lamina-fig {
+    grid-column: 6 / 12;
+    grid-row: 1;
+  }
+  .l1 .lamina-txt {
+    grid-column: 2 / 6;
+    grid-row: 1;
+  }
+  .l2 .lamina-fig {
+    grid-column: 2 / 8;
+  }
+  .l2 .lamina-txt {
+    grid-column: 9 / 13;
+    align-self: center;
+    padding-bottom: 0;
+  }
+
+  /* artigos */
+  .artigos {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 24px;
+    border-top: 1px solid var(--linha);
+  }
+  .artigos-cabeca {
+    grid-column: 1 / 5;
+    align-self: start;
+    position: sticky;
+    top: 40px;
+    display: grid;
+    gap: 20px;
+  }
+  .artigos-cabeca > p:not(.mais) {
+    color: var(--suave);
+    max-width: 36ch;
+  }
+  .artigos-cabeca .mais {
+    margin-top: 8px;
+  }
+  .artigos-lista {
+    grid-column: 6 / 13;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .artigo {
+    position: relative;
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+    padding: 32px 0;
+    border-bottom: 1px solid var(--linha);
+  }
+  .artigo:first-child {
+    padding-top: 8px;
+  }
+  .miniatura {
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--linha);
+    transition: transform 240ms var(--ease);
+  }
+  .artigo-txt {
+    display: grid;
+    gap: 8px;
+  }
+  .artigo-txt > p:last-child {
+    color: var(--suave);
+    max-width: 60ch;
+  }
+  .artigo h3 a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .artigo:hover .miniatura {
+    transform: scale(1.06);
+  }
+
+  /* sobre */
+  .sobre {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 24px;
+    border-top: 1px solid var(--linha);
+  }
+  .sobre h2 {
+    grid-column: 1 / 7;
+  }
+  .sobre-txt {
+    grid-column: 8 / 12;
+    display: grid;
+    gap: 16px;
+    align-content: start;
+    max-width: 52ch;
+    padding-top: 12px;
+  }
+  .sobre-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    font-weight: 500;
+  }
+
+  /* contato */
+  .contato {
+    position: relative;
+    min-height: clamp(640px, 92vh, 900px);
+    display: grid;
+    place-items: center;
+    padding: 140px var(--margem);
+    overflow: hidden;
+    text-align: center;
+  }
+  .contato-txt {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 22px;
+    pointer-events: none;
+  }
+  .contato-txt > * {
+    pointer-events: auto;
+  }
+  .contato-txt .botao {
+    justify-self: center;
+  }
+  .contato-txt p {
+    max-width: 40ch;
+  }
+  .contato h2 {
+    max-width: 12ch;
+  }
+  .redes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px 26px;
+    font-weight: 500;
+  }
+
+  /* rodapé */
+  .rodape {
+    padding-bottom: 40px;
+  }
+  .escala {
+    display: block;
+    width: 100%;
+    height: 10px;
+  }
+  .rodape-grade {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 28px 24px;
+    padding: 56px var(--margem) 0;
+    align-items: start;
+  }
+  .rodape .marca {
+    grid-column: 1 / 4;
+    font-size: 1.5rem;
+  }
+  .legenda {
+    grid-column: 4 / 9;
+    max-width: 58ch;
+    font-size: var(--t-menor);
+    color: var(--suave);
+  }
+  .rodape nav {
+    grid-column: 10 / 13;
+  }
+  .rodape nav ul {
+    display: grid;
+    gap: 6px;
+  }
+  .rodape .meta {
+    grid-column: 10 / 13;
+  }
+  .rodape a {
+    text-decoration-color: transparent;
+  }
+
+  html.sem-gl .lamina-circulo,
+  html.sem-gl .miniatura {
+    background: conic-gradient(from 45deg, #1b1d20, #c9a64a, #1b1d20, #3f6fb5, #1b1d20, #c9a64a, #1b1d20, #3f6fb5, #1b1d20);
+  }
+
+  /* ---------- telas menores ---------- */
+  @media (max-width: 1080px) {
+    .heroi-base {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .heroi-sub {
+      grid-column: 1 / -1;
+    }
+    .giro {
+      grid-column: 2;
+    }
+    .luz-rotulo {
+      display: none;
+    }
+  }
+  @media (max-width: 880px) {
+    .nav {
+      display: none;
+    }
+    .menu-botao {
+      display: inline-flex;
+    }
+    .luz-txt {
+      display: none;
+    }
+    .luz-op {
+      padding: 7px 9px;
+    }
+    .cabeca p,
+    .cabeca h2 {
+      grid-column: 1 / -1;
+    }
+    .lamina .lamina-fig,
+    .lamina .lamina-txt {
+      grid-column: 1 / -1;
+      grid-row: auto;
+      padding-bottom: 0;
+    }
+    .lamina-txt {
+      max-width: 60ch;
+    }
+    .artigos-cabeca,
+    .artigos-lista,
+    .sobre h2,
+    .sobre-txt {
+      grid-column: 1 / -1;
+      position: static;
+    }
+    .artigos-lista {
+      margin-top: 32px;
+    }
+    .rodape .marca,
+    .legenda,
+    .rodape nav,
+    .rodape .meta {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (max-width: 560px) {
+    .heroi-base {
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    .giro {
+      grid-column: 1;
+      grid-template-columns: auto minmax(0, 1fr) 4ch;
+    }
+    .anel text {
+      display: none;
+    }
+    .artigo {
+      grid-template-columns: 64px minmax(0, 1fr);
+      gap: 18px;
+    }
+    .miniatura {
+      width: 64px;
+      height: 64px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .anel,
+    .miniatura,
+    .botao {
+      transition: none;
+    }
+  }
+</style>

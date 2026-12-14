@@ -1,0 +1,1349 @@
+---
+/*
+ * Rinha de IA · final · conceito 3 (Animações e diferenciais).
+ * A home inteira é uma câmara de nuvens: o topo simula rastros de partículas em tempo real,
+ * cada projeto vira uma foto de câmara de bolhas gerada a partir dos próprios dados,
+ * os artigos são picos de um cromatograma e o contato fecha numa segunda câmara.
+ */
+import '@fontsource/bricolage-grotesque/latin-700.css';
+import '@fontsource/bricolage-grotesque/latin-800.css';
+import '@fontsource/ibm-plex-sans/latin-400.css';
+import '@fontsource/ibm-plex-sans/latin-500.css';
+import '@fontsource/ibm-plex-sans/latin-600.css';
+
+import { Image } from 'astro:assets';
+import { site } from '@/config/site';
+import { path } from '@/i18n/routes';
+import { formatarData, useT } from '@/i18n/ui';
+import { dataISO, getArtigos, getMinutosLeitura, getProjetos, slugOf } from '@/lib/content';
+import { gerarEvento } from './evento';
+import EventoSvg from './Evento.astro';
+
+const t = useT('pt');
+const txt = site.textos.pt;
+const ph = (s: string | undefined) => (s && /\[[^\]]+\]/.test(s) ? '' : undefined);
+
+const projetos = (await getProjetos('pt')).slice(0, 3).map((p) => {
+  const slug = slugOf(p);
+  return {
+    p,
+    slug,
+    evento: gerarEvento({
+      id: `ev-${slug}`,
+      semente: `${slug}:${p.data.titulo}:${p.data.status}`,
+      prongs: Math.min(7, 2 + p.data.stack.length),
+      campo: p.data.status === 'em-andamento' ? 0.8 : p.data.status === 'open-source' ? 1.25 : 1.05,
+      deltas: p.data.status === 'open-source' ? 3 : 2,
+    }),
+  };
+});
+
+// Sem foto, o retrato vira o "rastro" do próprio dono do site.
+const retrato = gerarEvento({ id: 'ev-retrato', semente: `${site.nome}:${site.apelido}`, prongs: 5, campo: 1.2, deltas: 3 });
+
+const artigos = (await getArtigos('pt')).slice(0, 3).map((a) => {
+  const min = getMinutosLeitura(a);
+  return { a, slug: slugOf(a), min, altura: Math.min(1, Math.max(0.15, min / 10)) };
+});
+
+const palavras = t('hero.title')
+  .split(' ')
+  .map((w) => ({ texto: w.replace(/\*/g, ''), ia: w.startsWith('*') }));
+
+const redes = [
+  { nome: 'GitHub', url: site.redes.github },
+  { nome: 'LinkedIn', url: site.redes.linkedin },
+  { nome: 'X', url: site.redes.x },
+  { nome: 'Bluesky', url: site.redes.bluesky },
+].filter((r): r is { nome: string; url: string } => !!r.url);
+
+const ano = new Date().getFullYear();
+const ruido =
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
+---
+
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{site.nome} · {t('siteTitle')}</title>
+    <meta name="description" content={txt.descricao} />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#05070A" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>
+      (() => {
+        const r = document.documentElement;
+        let tema = null;
+        try {
+          tema = localStorage.getItem('theme');
+        } catch {}
+        r.dataset.theme = tema === 'light' ? 'light' : 'dark';
+        r.classList.add('js');
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) r.classList.add('mov');
+      })();
+    </script>
+  </head>
+  <body style={`--ruido:${ruido}`}>
+    <a href="#conteudo" class="pular">{t('skip')}</a>
+
+    <header class="topo">
+      <a class="marca" href="/" aria-label={`${site.nome}, ${t('logoAria')}`}>{site.nome}</a>
+      <nav class="nav" aria-label={t('nav.aria')}>
+        <ul>
+          <li><a class="sub" href={path('pt', 'projetos')}>{t('nav.projetos')}</a></li>
+          <li><a class="sub" href={path('pt', 'artigos')}>{t('nav.artigos')}</a></li>
+          <li><a class="sub" href={path('pt', 'sobre')}>{t('nav.sobre')}</a></li>
+          <li><a class="sub" href="#contato">{t('nav.contato')}</a></li>
+        </ul>
+      </nav>
+      <button class="tema" type="button" aria-label={t('theme.toLight')} title="Tema claro">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"></circle>
+          <path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"></path>
+        </svg>
+      </button>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu-painel" aria-label={t('menu.open')}>
+        <span></span><span></span>
+      </button>
+    </header>
+
+    <div id="menu-painel" class="menu-painel" hidden>
+      <nav aria-label={t('nav.ariaMobile')}>
+        <ul>
+          <li><a href={path('pt', 'projetos')}>{t('nav.projetos')}</a></li>
+          <li><a href={path('pt', 'artigos')}>{t('nav.artigos')}</a></li>
+          <li><a href={path('pt', 'sobre')}>{t('nav.sobre')}</a></li>
+          <li><a href="#contato">{t('nav.contato')}</a></li>
+        </ul>
+      </nav>
+    </div>
+
+    <main id="conteudo" tabindex="-1">
+      <!-- Câmara de nuvens -->
+      <section class="camara" aria-labelledby="titulo">
+        <canvas class="camara-canvas" aria-hidden="true"></canvas>
+        <div class="camara-txt">
+          <h1 id="titulo" class="condensa" data-clareira>
+            {
+              palavras.map((w, i) => (
+                <Fragment>
+                  <span class:list={['w', { ia: w.ia }]} style={`--i:${i}`}>{w.texto}</span>{' '}
+                </Fragment>
+              ))
+            }
+          </h1>
+          <div class="camara-pe">
+            <div class="camara-acao" data-clareira>
+              <p>{txt.descricao}</p>
+              <a class="btn" href="#projetos">
+                {t('hero.ctaProjetos')}
+                <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 3v13M4.5 10.5 10 16l5.5-5.5" fill="none" stroke="currentColor" stroke-width="2"></path></svg>
+              </a>
+            </div>
+            <div class="controle" data-clareira>
+              <label for="campo">Campo magnético</label>
+              <input id="campo" type="range" min="0" max="100" value="40" aria-describedby="campo-dica" />
+              <p id="campo-dica">Câmara de nuvens simulada. Mova o cursor ou toque nela para emitir partículas.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Projetos: cada um é uma foto de câmara de bolhas gerada a partir dos dados do projeto -->
+      <section id="projetos" class="secao" aria-labelledby="projetos-titulo">
+        <div class="caixa">
+          <div class="cab">
+            <h2 id="projetos-titulo" class="condensa">
+              <span class="w" style="--i:0">{t('projetos.titulo')}</span>
+            </h2>
+            <p data-revela>{t('projetos.descricao')}</p>
+          </div>
+
+          <div class="placas">
+            {
+              projetos.map(({ p, slug, evento: ev }) => (
+                <article class="placa" data-revela>
+                  <figure class="placa-fig">
+                    <EventoSvg ev={ev} />
+                  </figure>
+                  <div class="placa-txt">
+                    <h3>
+                      <a class="placa-link" href={path('pt', 'projetos', slug)} data-placeholder={ph(p.data.titulo)}>
+                        {p.data.titulo}
+                      </a>
+                    </h3>
+                    <p data-placeholder={ph(p.data.descricao)}>{p.data.descricao}</p>
+                    <p class="meta">
+                      <span data-placeholder={ph(p.data.categoria)}>{p.data.categoria}</span> · {t(`status.${p.data.status}` as const)} ·{' '}
+                      <time datetime={dataISO(p.data.data)}>{formatarData(p.data.data, 'pt')}</time>
+                    </p>
+                    {p.data.stack.length > 0 && (
+                      <p class="meta" data-placeholder={ph(p.data.stack.join(' '))}>
+                        {t('projetos.stack')}: {p.data.stack.join(', ')}
+                      </p>
+                    )}
+                    {(p.data.demo || p.data.codigo) && (
+                      <p class="placa-links">
+                        {p.data.demo && (
+                          <a class="sub" href={p.data.demo} target="_blank" rel="noopener noreferrer">
+                            {t('projetos.demo')}
+                            <span class="sr">{t('newTab')}</span>
+                          </a>
+                        )}
+                        {p.data.codigo && (
+                          <a class="sub" href={p.data.codigo} target="_blank" rel="noopener noreferrer">
+                            {t('projetos.codigo')}
+                            <span class="sr">{t('newTab')}</span>
+                          </a>
+                        )}
+                      </p>
+                    )}
+                  </div>
+                </article>
+              ))
+            }
+          </div>
+
+          <a class="mais sub" href={path('pt', 'projetos')}>
+            {t('projetos.todos')}
+            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 10h13M10.5 4.5 16 10l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2"></path></svg>
+          </a>
+        </div>
+      </section>
+
+      <!-- Artigos: picos de um cromatograma -->
+      <section id="artigos" class="secao" aria-labelledby="artigos-titulo">
+        <div class="caixa">
+          <div class="cab">
+            <h2 id="artigos-titulo" class="condensa">
+              <span class="w" style="--i:0">{t('artigos.titulo')}</span>
+            </h2>
+            <p data-revela>{t('home.artigosSub')}</p>
+          </div>
+
+          <div class="croma">
+            <svg class="croma-svg" aria-hidden="true"></svg>
+            <ol class="croma-lista">
+              {
+                artigos.map(({ a, slug, min, altura }) => (
+                  <li class="art" data-pico data-altura={altura.toFixed(2)}>
+                    <h3>
+                      <a href={path('pt', 'artigos', slug)} data-placeholder={ph(a.data.titulo)}>
+                        {a.data.titulo}
+                      </a>
+                    </h3>
+                    <p data-placeholder={ph(a.data.descricao)}>{a.data.descricao}</p>
+                    <p class="meta">
+                      <time datetime={dataISO(a.data.data)}>{formatarData(a.data.data, 'pt')}</time> · {t('artigos.leitura', { min })} ·{' '}
+                      <span data-placeholder={ph(a.data.tags.join(' '))}>{a.data.tags.join(', ')}</span>
+                    </p>
+                  </li>
+                ))
+              }
+            </ol>
+          </div>
+
+          <a class="mais sub" href={path('pt', 'artigos')}>
+            {t('artigos.todos')} os artigos
+            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 10h13M10.5 4.5 16 10l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2"></path></svg>
+          </a>
+        </div>
+      </section>
+
+      <!-- Sobre: um respiro de leitura -->
+      <section id="sobre" class="secao sobre" aria-labelledby="sobre-titulo">
+        <div class="caixa sobre-grade">
+          <figure class="retrato" data-revela>
+            {
+              site.foto ? (
+                <Image src={site.foto} alt={txt.fotoAlt} widths={[360, 720]} sizes="(max-width: 760px) 90vw, 30vw" />
+              ) : (
+                <div class="retrato-ph">
+                  <EventoSvg ev={retrato} ajuste="xMidYMid slice" />
+                  <span data-placeholder="">[Sua foto]</span>
+                </div>
+              )
+            }
+          </figure>
+          <div class="sobre-txt">
+            <h2 id="sobre-titulo" class="condensa">
+              {
+                t('sobre.oi', { nome: site.apelido })
+                  .split(' ')
+                  .map((w, i) => (
+                    <Fragment>
+                      <span class="w" style={`--i:${i}`}>{w}</span>{' '}
+                    </Fragment>
+                  ))
+              }
+            </h2>
+            <p class="cargo" data-placeholder={ph(txt.cargo)} data-revela>{txt.cargo}</p>
+            <p data-placeholder={ph(txt.bioCurta)} data-revela>{txt.bioCurta}</p>
+            <h3 data-revela>{t('sobre.tecnologias')}</h3>
+            <ul class="tec" data-revela>
+              {site.tecnologias.map((x) => <li data-placeholder={ph(x)}>{x}</li>)}
+            </ul>
+            <p class="sobre-links" data-revela>
+              <a class="sub" href={path('pt', 'sobre')}>Mais sobre mim</a>
+              <a class="sub" href={txt.curriculo}>{t('sobre.cv')}</a>
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Contato: a segunda câmara, agora com campo forte -->
+    <footer class="fim" id="contato">
+      <canvas class="camara-canvas" aria-hidden="true"></canvas>
+      <div class="fim-txt">
+        <div data-clareira>
+          <h2 class="condensa">
+            {
+              t('contato.titulo')
+                .split(' ')
+                .map((w, i) => (
+                  <Fragment>
+                    <span class="w" style={`--i:${i}`}>{w}</span>{' '}
+                  </Fragment>
+                ))
+            }
+          </h2>
+          <p data-revela>{t('contato.sub')}</p>
+        </div>
+        <div class="fim-acao" data-clareira data-revela>
+          <a class="btn" href={`mailto:${site.email}`}>Escrever um e-mail</a>
+          <p class="meta" data-placeholder={ph(site.email)}>{site.email}</p>
+          {
+            redes.length > 0 && (
+              <ul class="redes">
+                {redes.map((r) => (
+                  <li>
+                    <a class="sub" href={r.url} target="_blank" rel="noopener noreferrer" data-placeholder={ph(r.url)}>
+                      {r.nome}
+                      <span class="sr">{t('newTab')}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )
+          }
+        </div>
+      </div>
+      <div class="rodape">
+        <p>© {ano} {site.nome}</p>
+        <p>
+          {t('footer.madeWith')} · <a class="sub" href={path('pt', 'rss')}>RSS</a> · <a class="sub" href="/en" hreflang="en" lang="en">English</a>
+        </p>
+      </div>
+    </footer>
+
+    <script>
+      import './cliente';
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    color-scheme: dark;
+    --fundo: #0a0c0f;
+    --camara: #05070a;
+    --chapa: #06080b;
+    --tinta: #eceff1;
+    --suave: #9ca3aa;
+    --linha: #242a32;
+    --acento: #ffc933;
+    --sobre-acento: #0a0c0f;
+    --luz: rgb(140 162 178 / 0.17);
+    --luz2: rgb(110 130 148 / 0.12);
+
+    --f-disp: 'Bricolage Grotesque', system-ui, sans-serif;
+    --f-corpo: 'IBM Plex Sans', system-ui, sans-serif;
+    --t-cab: clamp(2.25rem, 1.25rem + 3.2vw, 4.25rem);
+    --t-corpo: 1.0625rem;
+    --t-peq: 0.875rem;
+    --margem: clamp(20px, 4.2vw, 64px);
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  :root[data-theme='light'] {
+    color-scheme: light;
+    --fundo: #e6e9eb;
+    --camara: #dadfe2;
+    --chapa: #f1f3f4;
+    --tinta: #101418;
+    --suave: #4e555c;
+    --linha: #c3c9ce;
+    --acento: #1f3fd1;
+    --sobre-acento: #ffffff;
+    --luz: rgb(255 255 255 / 0.9);
+    --luz2: rgb(255 255 255 / 0.55);
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--fundo);
+    color: var(--tinta);
+    font: 400 var(--t-corpo) / 1.65 var(--f-corpo);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  p,
+  ul,
+  ol,
+  figure {
+    margin: 0;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--acento);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  main:focus {
+    outline: none;
+  }
+
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .pular {
+    position: fixed;
+    left: 16px;
+    top: 12px;
+    z-index: 50;
+    padding: 10px 16px;
+    background: var(--acento);
+    color: var(--sobre-acento);
+    font-weight: 600;
+    text-decoration: none;
+    transform: translateY(-160%);
+    transition: transform 0.2s var(--ease);
+  }
+  .pular:focus {
+    transform: none;
+  }
+
+  /* Links com sublinhado que se desenha */
+  .sub {
+    text-decoration: none;
+    background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0% 1px;
+    transition: background-size 0.24s var(--ease), color 0.2s var(--ease);
+  }
+  .sub:hover,
+  .sub:focus-visible {
+    background-size: 100% 1px;
+  }
+
+  /* ---------- cabeçalho ---------- */
+
+  .topo {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 30;
+    height: 72px;
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    padding-inline: var(--margem);
+    transition:
+      background-color 0.24s var(--ease),
+      box-shadow 0.24s var(--ease);
+  }
+  .topo.rolou,
+  .menu-aberto .topo {
+    background-color: color-mix(in srgb, var(--fundo) 88%, transparent);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 1px 0 var(--linha);
+  }
+
+  .marca {
+    margin-right: auto;
+    font: 800 1.5rem / 1 var(--f-disp);
+    letter-spacing: -0.035em;
+    text-decoration: none;
+  }
+
+  .nav ul {
+    display: flex;
+    gap: 30px;
+    list-style: none;
+    padding: 0;
+  }
+  .nav a {
+    font-size: var(--t-peq);
+    font-weight: 500;
+    padding-block: 6px;
+  }
+
+  .tema,
+  .menu-btn {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--tinta);
+    cursor: pointer;
+    transition: background-color 0.2s var(--ease);
+  }
+  .tema:hover,
+  .menu-btn:hover {
+    background-color: color-mix(in srgb, var(--tinta) 10%, transparent);
+  }
+  .tema svg {
+    transition: transform 0.6s var(--ease);
+  }
+  [data-theme='light'] .tema svg {
+    transform: rotate(180deg);
+  }
+
+  .menu-btn {
+    display: none;
+    position: relative;
+  }
+  .menu-btn span {
+    position: absolute;
+    left: 12px;
+    width: 20px;
+    height: 2px;
+    background: currentColor;
+    transition: transform 0.24s var(--ease);
+  }
+  .menu-btn span:first-child {
+    transform: translateY(-4px);
+  }
+  .menu-btn span:last-child {
+    transform: translateY(4px);
+  }
+  .menu-btn[aria-expanded='true'] span:first-child {
+    transform: rotate(45deg);
+  }
+  .menu-btn[aria-expanded='true'] span:last-child {
+    transform: rotate(-45deg);
+  }
+
+  .menu-painel {
+    position: fixed;
+    inset: 72px 0 auto;
+    z-index: 29;
+    padding: 12px var(--margem) 32px;
+    background: color-mix(in srgb, var(--fundo) 96%, transparent);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 1px 0 var(--linha);
+    clip-path: inset(0 0 100% 0);
+    transition: clip-path 0.26s var(--ease);
+  }
+  .menu-painel.aberto {
+    clip-path: inset(0 0 0 0);
+  }
+  .menu-painel ul {
+    list-style: none;
+    padding: 0;
+  }
+  .menu-painel a {
+    display: block;
+    padding: 10px 0;
+    font: 800 var(--t-cab) / 1.05 var(--f-disp);
+    letter-spacing: -0.035em;
+    text-decoration: none;
+  }
+
+  @media (max-width: 760px) {
+    .nav {
+      display: none;
+    }
+    .menu-btn {
+      display: grid;
+    }
+    .topo {
+      gap: 4px;
+    }
+  }
+
+  /* ---------- câmara (topo e contato) ---------- */
+
+  .camara,
+  .fim {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background-color: var(--camara);
+    background-image:
+      radial-gradient(110% 75% at 0% 58%, var(--luz) 0%, transparent 62%),
+      radial-gradient(80% 50% at 50% 118%, var(--luz2), transparent 70%);
+  }
+  .camara::after,
+  .fim::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: var(--ruido);
+    opacity: 0.06;
+    pointer-events: none;
+  }
+  [data-theme='light'] .camara::after,
+  [data-theme='light'] .fim::after {
+    opacity: 0.1;
+  }
+  .camara-canvas {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .camara {
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 120px var(--margem) clamp(28px, 5.5vh, 60px);
+  }
+  .camara::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 14vh;
+    z-index: -1;
+    background: linear-gradient(to bottom, transparent, var(--fundo));
+    pointer-events: none;
+  }
+
+  .camara h1 {
+    font: 800 clamp(2.85rem, 0.95rem + 5.7vw, 7rem) / 0.95 var(--f-disp);
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+    max-width: 15em;
+    margin-bottom: clamp(22px, 4.5vh, 44px);
+  }
+  .ia {
+    color: var(--acento);
+  }
+
+  .camara-pe {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 28px 48px;
+  }
+  .camara-acao {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px 32px;
+  }
+  .camara-acao p {
+    max-width: 44ch;
+    color: var(--suave);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 0 24px;
+    border-radius: 999px;
+    background: var(--acento);
+    color: var(--sobre-acento);
+    font: 600 var(--t-corpo) / 1 var(--f-corpo);
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      transform 0.2s var(--ease),
+      box-shadow 0.24s var(--ease);
+  }
+  .btn svg {
+    transition: transform 0.24s var(--ease);
+  }
+  .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px -10px var(--acento);
+  }
+  .btn:hover svg {
+    transform: translateY(3px);
+  }
+  .fim .btn:hover svg {
+    transform: translateX(3px);
+  }
+
+  .controle {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 6px 16px;
+    max-width: 330px;
+  }
+  .controle label {
+    font-size: var(--t-peq);
+    font-weight: 600;
+  }
+  .controle p {
+    grid-column: 1 / -1;
+    font-size: var(--t-peq);
+    line-height: 1.45;
+    color: var(--suave);
+  }
+
+  input[type='range'] {
+    --v: 40%;
+    appearance: none;
+    width: 100%;
+    min-width: 140px;
+    height: 28px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  input[type='range']::-webkit-slider-runnable-track {
+    height: 2px;
+    background: linear-gradient(to right, var(--acento) var(--v), var(--linha) var(--v));
+  }
+  input[type='range']::-moz-range-track {
+    height: 2px;
+    background: linear-gradient(to right, var(--acento) var(--v), var(--linha) var(--v));
+  }
+  input[type='range']::-webkit-slider-thumb {
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    margin-top: -9px;
+    border-radius: 50%;
+    border: 4px solid var(--camara);
+    background: var(--acento);
+    box-shadow: 0 0 0 1px var(--acento);
+    transition: transform 0.18s var(--ease);
+  }
+  input[type='range']::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 4px solid var(--camara);
+    background: var(--acento);
+    box-shadow: 0 0 0 1px var(--acento);
+  }
+  input[type='range']:active::-webkit-slider-thumb {
+    transform: scale(1.2);
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .mov .camara-txt {
+      animation: afastar linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100svh;
+    }
+    @keyframes afastar {
+      to {
+        transform: translateY(-9vh);
+        opacity: 0.35;
+      }
+    }
+  }
+
+  /* ---------- condensação: palavras saem do vapor ---------- */
+
+  .condensa .w {
+    display: inline-block;
+  }
+  .mov .condensa:not(.on) .w {
+    opacity: 0;
+    filter: blur(14px);
+    transform: translateY(0.16em) scale(1.04, 1.1);
+    animation: salva 0s 3.4s forwards;
+  }
+  .mov .condensa.on .w {
+    transition:
+      opacity 0.7s var(--ease),
+      filter 0.95s var(--ease),
+      transform 1.05s var(--ease);
+    transition-delay: calc(var(--i) * 70ms);
+  }
+  @keyframes salva {
+    to {
+      opacity: 1;
+      filter: none;
+      transform: none;
+    }
+  }
+
+  .mov [data-revela]:not(.on) {
+    opacity: 0;
+    transform: translateY(18px);
+    animation: salva 0s 3.4s forwards;
+  }
+  .mov [data-revela] {
+    transition:
+      opacity 0.7s var(--ease) 0.12s,
+      transform 0.9s var(--ease) 0.12s;
+  }
+
+  /* ---------- seções ---------- */
+
+  .caixa {
+    width: min(100% - 2 * var(--margem), 1320px);
+    margin-inline: auto;
+  }
+  .secao {
+    padding-block: clamp(88px, 13vw, 168px) 0;
+  }
+  .secao h2,
+  .fim h2 {
+    font: 800 var(--t-cab) / 1 var(--f-disp);
+    letter-spacing: -0.04em;
+  }
+  .cab {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 46ch);
+    align-items: end;
+    gap: 20px 48px;
+    padding-bottom: clamp(40px, 6vw, 72px);
+    border-bottom: 1px solid var(--linha);
+  }
+  .cab p {
+    color: var(--suave);
+  }
+  .meta {
+    font-size: var(--t-peq);
+    color: var(--suave);
+    line-height: 1.5;
+  }
+
+  .mais {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: clamp(40px, 5vw, 64px);
+    font-weight: 600;
+  }
+  .mais svg {
+    transition: transform 0.24s var(--ease);
+  }
+  .mais:hover svg {
+    transform: translateX(4px);
+  }
+
+  /* ---------- placas (projetos) ---------- */
+
+  .placas {
+    display: grid;
+    gap: clamp(64px, 9vw, 128px);
+    padding-top: clamp(48px, 7vw, 96px);
+  }
+  .placa {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: center;
+    gap: 28px 32px;
+  }
+  .placa-fig {
+    grid-column: 1 / span 7;
+    background: var(--chapa);
+    box-shadow: inset 0 0 0 1px var(--linha);
+    border-radius: 6px;
+    overflow: hidden;
+    transition: box-shadow 0.24s var(--ease);
+  }
+  .placa-txt {
+    grid-column: 9 / span 4;
+    display: grid;
+    gap: 14px;
+  }
+  .placa:nth-child(even) .placa-fig {
+    grid-column: 6 / span 7;
+    grid-row: 1;
+  }
+  .placa:nth-child(even) .placa-txt {
+    grid-column: 1 / span 4;
+    grid-row: 1;
+  }
+  .placa:hover .placa-fig {
+    box-shadow: inset 0 0 0 1px var(--acento);
+  }
+  .placa h3 {
+    font: 800 var(--t-cab) / 1 var(--f-disp);
+    letter-spacing: -0.04em;
+    text-wrap: balance;
+    margin-bottom: 6px;
+  }
+  .placa-link {
+    text-decoration: none;
+  }
+  .placa-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+  .placa:hover .placa-link {
+    color: var(--acento);
+  }
+  .placa-links {
+    display: flex;
+    gap: 24px;
+    font-weight: 600;
+  }
+  .placa-links a {
+    position: relative;
+    z-index: 2;
+  }
+
+  .evento {
+    display: block;
+    width: 100%;
+    height: auto;
+    color: var(--tinta);
+  }
+  .evento .fid path {
+    stroke: var(--suave);
+    stroke-width: 1.2;
+    opacity: 0.55;
+  }
+  .evento .b {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-dasharray: 0 5.4;
+  }
+  .evento .b.feixe {
+    stroke-width: 2;
+    stroke-dasharray: 0 6.5;
+    opacity: 0.7;
+  }
+  .evento .b.espiral {
+    stroke-width: 2.1;
+    stroke-dasharray: 0 3.6;
+  }
+  .evento .l {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 0.7;
+    opacity: 0.3;
+  }
+  .evento .m {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 10;
+    stroke-dasharray: var(--l) var(--l);
+    stroke-dashoffset: 0;
+  }
+  .evento .neutro {
+    fill: none;
+    stroke: var(--acento);
+    stroke-width: 1.4;
+    stroke-dasharray: 3 6;
+    opacity: 0.85;
+  }
+  .evento .vtx {
+    fill: none;
+    stroke: var(--acento);
+    stroke-width: 1.6;
+  }
+  .evento .flash {
+    fill: var(--acento);
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .mov .evento:not(.on) .m {
+    stroke-dashoffset: var(--l);
+    animation: salva-traco 0s 4.5s forwards;
+  }
+  .mov .evento.on .m {
+    transition: stroke-dashoffset var(--t) cubic-bezier(0.3, 0.55, 0.35, 1) var(--a);
+  }
+  .mov .evento.on .m.feixe {
+    transition-timing-function: linear;
+  }
+  .mov .evento:not(.on) .neutro,
+  .mov .evento:not(.on) .vtx {
+    opacity: 0;
+    animation: salva 0s 4.5s forwards;
+  }
+  .mov .evento.on .neutro,
+  .mov .evento.on .vtx {
+    transition: opacity 0.25s linear var(--a);
+  }
+  .mov .evento.on .flash {
+    animation: flash 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) var(--a) both;
+  }
+  @keyframes salva-traco {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes flash {
+    0% {
+      opacity: 0;
+      transform: scale(0.2);
+    }
+    12% {
+      opacity: 0.9;
+    }
+    100% {
+      opacity: 0;
+      transform: scale(2.6);
+    }
+  }
+
+  /* ---------- cromatograma (artigos) ---------- */
+
+  .croma {
+    position: relative;
+    margin-top: clamp(24px, 4vw, 48px);
+  }
+  .croma-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .croma-traco {
+    fill: none;
+    stroke: var(--tinta);
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+  }
+  .croma-area {
+    fill: var(--acento);
+    opacity: 0;
+    transition: opacity 0.5s var(--ease);
+  }
+  .croma-area.vis {
+    opacity: 0.14;
+  }
+  .croma-area.hl {
+    opacity: 0.42;
+  }
+  .croma-guia {
+    stroke: var(--linha);
+    stroke-width: 1;
+  }
+  .croma-pena {
+    fill: var(--acento);
+    opacity: 0;
+    transition: opacity 0.3s var(--ease);
+  }
+  .croma-pena.vis {
+    opacity: 1;
+  }
+  .croma-lista {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 40px 36px;
+    padding: 190px 0 0 7%;
+  }
+  .art {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    padding-left: 22px;
+    border-left: 1px solid var(--linha);
+    transition:
+      opacity 0.6s var(--ease),
+      transform 0.7s var(--ease),
+      border-color 0.2s var(--ease);
+  }
+  .art:hover,
+  .art:focus-within {
+    border-color: var(--acento);
+  }
+  .mov .croma.armado .art:not(.on) {
+    opacity: 0;
+    transform: translateY(16px);
+    animation: salva 0s 5s forwards;
+  }
+  .art h3 {
+    font: 700 var(--t-corpo) / 1.35 var(--f-disp);
+    letter-spacing: -0.01em;
+  }
+  .art h3 a {
+    text-decoration: none;
+  }
+  .art h3 a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .art:hover h3 a {
+    color: var(--acento);
+  }
+  .art p:not(.meta) {
+    color: var(--suave);
+  }
+
+  /* ---------- sobre ---------- */
+
+  .sobre {
+    padding-bottom: clamp(88px, 13vw, 168px);
+  }
+  .sobre-grade {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 40px clamp(32px, 6vw, 96px);
+    align-items: center;
+  }
+  .retrato {
+    aspect-ratio: 4 / 5;
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--chapa);
+    box-shadow: inset 0 0 0 1px var(--linha);
+  }
+  .retrato img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .retrato-ph {
+    position: relative;
+    height: 100%;
+  }
+  .retrato-ph .evento {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+  }
+  .retrato-ph span {
+    position: absolute;
+    left: 16px;
+    bottom: 16px;
+    padding: 6px 12px;
+    border-radius: 4px;
+    background: var(--chapa);
+    box-shadow: inset 0 0 0 1px var(--linha);
+    color: var(--suave);
+    font-size: var(--t-peq);
+  }
+  .sobre-txt {
+    display: grid;
+    gap: 18px;
+    max-width: 62ch;
+  }
+  .sobre-txt h2 {
+    margin-bottom: 6px;
+  }
+  .sobre-txt .cargo {
+    font-weight: 600;
+  }
+  .sobre-txt h3 {
+    margin-top: 14px;
+    font: 700 var(--t-corpo) / 1.35 var(--f-disp);
+  }
+  .tec {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 0;
+    padding: 0;
+    list-style: none;
+    color: var(--suave);
+  }
+  .tec li:not(:last-child)::after {
+    content: '·';
+    margin-inline: 12px;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .sobre-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 28px;
+    margin-top: 8px;
+    font-weight: 600;
+  }
+
+  /* ---------- contato e rodapé ---------- */
+
+  .fim {
+    min-height: 92svh;
+    display: flex;
+    flex-direction: column;
+  }
+  .fim::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 18vh;
+    z-index: -1;
+    background: linear-gradient(to top, transparent, var(--fundo));
+    pointer-events: none;
+  }
+  .fim-txt {
+    margin: auto;
+    width: min(100% - 2 * var(--margem), 760px);
+    padding-block: 150px 80px;
+    display: grid;
+    justify-items: center;
+    gap: 32px;
+    text-align: center;
+  }
+  .fim-txt > div:first-child {
+    display: grid;
+    gap: 18px;
+  }
+  .fim-txt > div:first-child p {
+    color: var(--suave);
+    max-width: 46ch;
+    margin-inline: auto;
+    text-wrap: balance;
+  }
+  .fim-acao {
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+  }
+  .redes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 28px;
+    padding: 0;
+    list-style: none;
+    font-weight: 600;
+  }
+  .rodape {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 24px;
+    padding: 22px var(--margem);
+    border-top: 1px solid var(--linha);
+    font-size: var(--t-peq);
+    color: var(--suave);
+  }
+
+  /* ---------- troca de tema: o negativo revela de cima para baixo ---------- */
+
+  @property --revela {
+    syntax: '<percentage>';
+    inherits: false;
+    initial-value: 0%;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  .vt-tema::view-transition-new(root) {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(var(--revela) - 14%), transparent var(--revela));
+    mask-image: linear-gradient(to bottom, #000 calc(var(--revela) - 14%), transparent var(--revela));
+    animation: revelar 0.95s cubic-bezier(0.65, 0, 0.35, 1) both;
+  }
+  @keyframes revelar {
+    from {
+      --revela: 0%;
+      filter: brightness(1.3);
+    }
+    to {
+      --revela: 116%;
+      filter: brightness(1);
+    }
+  }
+
+  /* ---------- telas menores ---------- */
+
+  @media (max-width: 960px) {
+    .placa-fig,
+    .placa:nth-child(even) .placa-fig {
+      grid-column: 1 / -1;
+      grid-row: 1;
+    }
+    .placa-txt,
+    .placa:nth-child(even) .placa-txt {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      max-width: 60ch;
+    }
+    .cab {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .camara {
+      padding-top: 100px;
+    }
+    .camara-pe {
+      gap: 28px;
+    }
+    .controle {
+      max-width: none;
+      width: 100%;
+    }
+    .croma-lista {
+      grid-template-columns: 1fr;
+      gap: 44px;
+      padding: 0 0 0 68px;
+    }
+    .art {
+      border-left: 0;
+      padding-left: 0;
+    }
+    .sobre-grade {
+      grid-template-columns: 1fr;
+    }
+    .retrato {
+      max-width: 340px;
+      aspect-ratio: 1;
+    }
+    .rodape {
+      justify-content: center;
+      text-align: center;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+</style>

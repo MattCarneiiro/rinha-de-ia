@@ -1,0 +1,2521 @@
+---
+/**
+ * Rinha de IA · final · conceito 1: Prática.
+ *
+ * A home como um laboratório bem sinalizado: convenções que todo mundo já conhece
+ * (logo à esquerda, menu à direita, CTA principal único), um índice da página logo
+ * no topo, uma legenda que explica os símbolos dos links e a mesma anatomia em
+ * todas as seções (etiqueta numerada → título → descrição → "ver todos").
+ */
+import '@fontsource/ibm-plex-sans/latin-400.css';
+import '@fontsource/ibm-plex-sans/latin-500.css';
+import '@fontsource/ibm-plex-sans/latin-600.css';
+import '@fontsource/jetbrains-mono/latin-500.css';
+import '@fontsource/jetbrains-mono/latin-700.css';
+
+import { Image } from 'astro:assets';
+import { site } from '@/config/site';
+import { path } from '@/i18n/routes';
+import { formatarData, useT } from '@/i18n/ui';
+import { dataISO, getArtigos, getMinutosLeitura, getProjetos, slugOf } from '@/lib/content';
+
+const lang = 'pt' as const;
+const t = useT(lang);
+const textos = site.textos.pt;
+
+const projetos = await getProjetos(lang);
+const marcados = projetos.filter((p) => p.data.destaque);
+const vitrine = (marcados.length ? marcados : projetos).slice(0, 3);
+const artigos = await getArtigos(lang);
+const recentes = artigos.slice(0, 3);
+const ultimo = artigos[0];
+
+/** Texto entre [colchetes] = placeholder do conteúdo: aparece como tal (tracejado) e com data-placeholder. */
+const ehPh = (s?: string) => typeof s === 'string' && /\[[^\]]*\]/.test(s);
+
+/** A própria página é a home: o logo volta para o topo dela. */
+const home = Astro.url.pathname;
+const ano = new Date().getFullYear();
+const contatoId = t('contato.id');
+
+// ---------- Ícones (SVG à mão, traço único de 1.75px) ----------
+const ICONES = {
+  'seta-dir': '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>',
+  'seta-baixo': '<path d="M12 5v14"/><path d="m6 13 6 6 6-6"/>',
+  'seta-cima': '<path d="M12 19V5"/><path d="m6 11 6-6 6 6"/>',
+  'seta-fora': '<path d="M7 17 17 7"/><path d="M8 7h9v9"/>',
+  menu: '<path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/>',
+  fechar: '<path d="m6 6 12 12"/><path d="M18 6 6 18"/>',
+  frasco:
+    '<path d="M9 3h6"/><path d="M10 3v6.5L4.6 18.2A1.9 1.9 0 0 0 6.2 21h11.6a1.9 1.9 0 0 0 1.6-2.8L14 9.5V3"/><path d="M7.4 15h9.2"/>',
+  doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h6"/>',
+  pessoa: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  envelope: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  copiar:
+    '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
+  check: '<path d="m5 12 5 5 9-10"/>',
+  rss: '<path d="M5 11a8 8 0 0 1 8 8"/><path d="M5 5a14 14 0 0 1 14 14"/><circle cx="6" cy="18" r="1"/>',
+  sinal:
+    '<circle cx="12" cy="12" r="2"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4"/><path d="M4.9 19.1a10 10 0 0 1 0-14.2"/><path d="M19.1 4.9a10 10 0 0 1 0 14.2"/>',
+  relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  codigo: '<path d="m8 8-4 4 4 4"/><path d="m16 8 4 4-4 4"/><path d="m14 5-4 14"/>',
+} as const;
+type NomeIcone = keyof typeof ICONES;
+const icone = (nome: NomeIcone, tam = 20, classe = '') =>
+  `<svg class="ico ${classe}" width="${tam}" height="${tam}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONES[nome]}</svg>`;
+
+// Vidraria desenhada à mão para as capas que ainda não existem (uma por projeto, em rodízio).
+const VIDRARIA = [
+  // Erlenmeyer
+  '<path class="liq" d="M37 78h46l7.6 14.4a6 6 0 0 1-5.3 8.6H34.7a6 6 0 0 1-5.3-8.6z"/><path d="M48 20h24"/><path d="M52 20v28L29.4 92.4a6 6 0 0 0 5.3 8.6h50.6a6 6 0 0 0 5.3-8.6L68 48V20"/><path d="M58 60h10M58 70h10"/>',
+  // Béquer
+  '<path class="liq" d="M38 64h44v30a8 8 0 0 1-8 8H46a8 8 0 0 1-8-8z"/><path d="M32 22h56"/><path d="M38 22v72a8 8 0 0 0 8 8h28a8 8 0 0 0 8-8V22"/><path d="M38 38h10M38 50h14M38 62h10M38 74h14"/>',
+  // Tubo de ensaio
+  '<path class="liq" d="M53 62h14v28a7 7 0 0 1-14 0z"/><path d="M48 18h24"/><path d="M53 18v72a7 7 0 0 0 14 0V18"/><path d="M53 36h6M53 48h6"/><circle cx="60" cy="74" r="2"/><circle cx="62" cy="83" r="1.5"/>',
+];
+
+// ---------- Conteúdo ----------
+const tituloPartes = t('hero.title')
+  .split(/(\*[^*]+\*)/)
+  .filter(Boolean)
+  .map((p) => (p.startsWith('*') ? { texto: p.slice(1, -1), marca: true } : { texto: p, marca: false }));
+const [subAntes = '', subDepois = ''] = t('hero.sub').split('{area}');
+
+const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+
+const secoes: { id: string; num: string; nome: string; desc: string; meta: string; icone: NomeIcone }[] = [
+  {
+    id: 'projetos',
+    num: '01',
+    nome: t('nav.projetos'),
+    desc: 'Do que está no ar ao que ainda está em andamento.',
+    meta: plural(projetos.length, 'projeto', 'projetos'),
+    icone: 'frasco',
+  },
+  {
+    id: 'artigos',
+    num: '02',
+    nome: t('nav.artigos'),
+    desc: ultimo ? `Testes, comparações e erros com IA. Último em ${formatarData(ultimo.data.data, lang)}.` : 'Testes, comparações e erros com IA.',
+    meta: plural(artigos.length, 'artigo', 'artigos'),
+    icone: 'doc',
+  },
+  {
+    id: 'sobre',
+    num: '03',
+    nome: t('nav.sobre'),
+    desc: 'Quem sou, com o que trabalho e o currículo.',
+    meta: 'Ficha + PDF',
+    icone: 'pessoa',
+  },
+  {
+    id: contatoId,
+    num: '04',
+    nome: t('nav.contato'),
+    desc: 'Vaga, freela ou só trocar ideia sobre IA.',
+    meta: 'E-mail e redes',
+    icone: 'envelope',
+  },
+];
+
+const STATUS_ICONE = { 'no-ar': 'sinal', 'em-andamento': 'relogio', 'open-source': 'codigo' } as const;
+
+const redes = [
+  { nome: 'GitHub', href: site.redes.github },
+  { nome: 'LinkedIn', href: site.redes.linkedin },
+  { nome: 'X', href: site.redes.x },
+  { nome: 'Bluesky', href: site.redes.bluesky },
+].filter((r): r is { nome: string; href: string } => typeof r.href === 'string');
+
+const titulo = `${site.nome} · ${t('siteTitle')}`;
+---
+
+<!doctype html>
+<html lang="pt-BR" data-theme="dark" class="no-js">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{titulo}</title>
+    <meta name="description" content={textos.descricao} />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#0e1116" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title={`${site.nome} · ${t('artigos.titulo')}`} href={path(lang, 'rss')} />
+    <!-- Tema antes da primeira pintura: escolha salva (a mesma chave do site) ou a do sistema. -->
+    <script is:inline>
+      (() => {
+        const raiz = document.documentElement;
+        raiz.classList.remove('no-js');
+        let tema = null;
+        try {
+          tema = localStorage.getItem('theme');
+        } catch {}
+        if (tema !== 'light' && tema !== 'dark') {
+          tema = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        raiz.dataset.theme = tema;
+      })();
+    </script>
+  </head>
+
+  <body id="topo">
+    <a class="pular" href="#conteudo">{t('skip')}</a>
+
+    <!-- ===================== Cabeçalho ===================== -->
+    <header class="cab" data-cab>
+      <div class="wrap cab__barra">
+        <a class="marca" href={home} aria-label={`${site.nome}, ${t('logoAria')}`}>
+          <span class="marca__simbolo"><Fragment set:html={icone('frasco', 18)} /></span>
+          <span>{site.nome}</span>
+        </a>
+
+        <nav class="cab__nav" aria-label={t('nav.aria')}>
+          <ul role="list">
+            {
+              secoes.slice(0, 3).map((s) => (
+                <li>
+                  <a class="nav-link" href={`#${s.id}`} data-spy={s.id}>
+                    {s.nome}
+                  </a>
+                </li>
+              ))
+            }
+            <li>
+              <a class="btn btn--sec btn--sm nav-cta" href={`#${contatoId}`} data-spy={contatoId}>
+                {t('nav.contato')}
+              </a>
+            </li>
+          </ul>
+        </nav>
+
+        <div class="cab__ferr">
+          <button type="button" class="tema" role="switch" aria-checked="true" data-tema>
+            <span class="tema__trilho" aria-hidden="true"><span class="tema__bola"></span></span>
+            <span>Modo escuro</span>
+          </button>
+          <div class="idioma" role="group" aria-label={t('lang.aria')}>
+            <a href={home} lang="pt-BR" hreflang="pt-BR" aria-current="true">PT<span class="sr"> · Português</span></a>
+            <a href={path('en', 'home')} lang="en" hreflang="en">EN<span class="sr"> · English</span></a>
+          </div>
+        </div>
+
+        <button type="button" class="cab__menu" aria-expanded="false" aria-controls="menu-painel" data-menu-btn>
+          <Fragment set:html={icone('menu', 20, 'cab__menu-abrir')} />
+          <Fragment set:html={icone('fechar', 20, 'cab__menu-fechar')} />
+          <span>Menu</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Menu do celular/tablet: painel logo abaixo do cabeçalho -->
+    <div class="scrim" hidden data-scrim></div>
+    <div id="menu-painel" class="menu" hidden data-menu>
+      <div class="wrap">
+        <nav aria-label={t('nav.ariaMobile')}>
+          <ul role="list" class="menu__lista">
+            {
+              secoes.map((s) => (
+                <li>
+                  <a class="menu__link" href={`#${s.id}`} data-spy={s.id}>
+                    <span class="menu__num">{s.num}</span>
+                    <span class="menu__txt">
+                      <span class="menu__nome">{s.nome}</span>
+                      <span class="menu__meta">{s.meta}</span>
+                    </span>
+                    <Fragment set:html={icone('seta-baixo', 20)} />
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+        <div class="menu__ferr">
+          <button type="button" class="tema" role="switch" aria-checked="true" data-tema>
+            <span class="tema__trilho" aria-hidden="true"><span class="tema__bola"></span></span>
+            <span>Modo escuro</span>
+          </button>
+          <div class="idioma" role="group" aria-label={t('lang.aria')}>
+            <a href={home} lang="pt-BR" hreflang="pt-BR" aria-current="true">PT<span class="sr"> · Português</span></a>
+            <a href={path('en', 'home')} lang="en" hreflang="en">EN<span class="sr"> · English</span></a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <main id="conteudo" tabindex="-1">
+      <!-- ===================== Hero ===================== -->
+      <section class="hero" aria-labelledby="hero-titulo">
+        <div class="wrap hero__grade">
+          <div class="hero__texto">
+            <p class="etiqueta">
+              <Fragment set:html={icone('frasco', 16, 'etiqueta__ico')} />
+              {t('hero.eyebrow')}
+            </p>
+            <p class="hero__oi">{t('sobre.oi', { nome: site.apelido })}</p>
+            <h1 id="hero-titulo">
+              {tituloPartes.map((p) => (p.marca ? <mark>{p.texto}</mark> : p.texto))}
+            </h1>
+            <p class="hero__sub">
+              {subAntes}<span class:list={{ ph: ehPh(textos.area) }} data-placeholder={ehPh(textos.area) ? '' : undefined}>{textos.area}</span>{subDepois}
+            </p>
+            <div class="hero__acoes">
+              <a class="btn btn--pri" href="#projetos">
+                {t('hero.ctaProjetos')}
+                <Fragment set:html={icone('seta-baixo', 18, 'ico--baixo')} />
+              </a>
+              <a class="btn btn--sec" href="#artigos">
+                {t('hero.ctaArtigos')}
+                <Fragment set:html={icone('seta-baixo', 18, 'ico--baixo')} />
+              </a>
+            </div>
+          </div>
+
+          <!-- Índice: o mapa do laboratório, com contagens reais e legenda dos símbolos -->
+          <nav class="indice" aria-labelledby="indice-titulo">
+            <div class="indice__cab">
+              <h2 id="indice-titulo">Nesta página</h2>
+              <p class="indice__dica">Atalhos para cada seção</p>
+            </div>
+            <ol role="list" class="indice__lista">
+              {
+                secoes.map((s) => (
+                  <li>
+                    <a class="ind" href={`#${s.id}`}>
+                      <span class="ind__ico">
+                        <Fragment set:html={icone(s.icone, 20)} />
+                      </span>
+                      <span class="ind__txt">
+                        <span class="ind__nome">
+                          <span class="ind__num">{s.num}</span>
+                          {s.nome}
+                        </span>
+                        <span class="ind__desc">{s.desc}</span>
+                        <span class="ind__meta">{s.meta}</span>
+                      </span>
+                      <span class="ind__seta">
+                        <Fragment set:html={icone('seta-baixo', 18)} />
+                      </span>
+                    </a>
+                  </li>
+                ))
+              }
+            </ol>
+            <div class="legenda">
+              <p class="legenda__tit">Legenda</p>
+              <ul role="list" class="legenda__lista">
+                <li><Fragment set:html={icone('seta-baixo', 16)} />Nesta página</li>
+                <li><Fragment set:html={icone('seta-dir', 16)} />Outra página</li>
+                <li><Fragment set:html={icone('seta-fora', 16)} />Nova aba</li>
+                <li><span class="legenda__ph" aria-hidden="true"></span>Provisório</li>
+              </ul>
+            </div>
+          </nav>
+        </div>
+      </section>
+
+      <!-- ===================== 01 · Projetos ===================== -->
+      <section id="projetos" class="secao" aria-labelledby="projetos-titulo">
+        <div class="wrap">
+          <header class="secao__cab">
+            <div>
+              <p class="etiqueta"><span class="etiqueta__num">01</span>{t('projetos.label')}</p>
+              <h2 id="projetos-titulo">{t('home.projetosTitulo')}</h2>
+              <p class="secao__desc">{t('projetos.descricao')}</p>
+            </div>
+            <a class="link-mais" href={path(lang, 'projetos')}>
+              {t('projetos.todos')}
+              <span class="link-mais__qtd">({projetos.length})</span>
+              <Fragment set:html={icone('seta-dir', 18)} />
+            </a>
+          </header>
+          <div class="regua" aria-hidden="true"></div>
+
+          <ul role="list" class="projetos">
+            {
+              vitrine.map((p, i) => {
+                const d = p.data;
+                const href = path(lang, 'projetos', slugOf(p));
+                return (
+                  <li>
+                    <article class="proj">
+                      <div class="proj__capa">
+                        {d.capa ? (
+                          <Image src={d.capa} alt={d.capaAlt ?? ''} widths={[480, 800]} sizes="(min-width: 1024px) 384px, 100vw" />
+                        ) : (
+                          <div class="capa-ph" data-placeholder>
+                            <svg class="capa-ph__vidro" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" set:html={VIDRARIA[i % VIDRARIA.length]} />
+                            <span class="capa-ph__num" aria-hidden="true">Nº {String(i + 1).padStart(2, '0')}</span>
+                            <span class="capa-ph__tag">[Capa do projeto]</span>
+                          </div>
+                        )}
+                      </div>
+                      <div class="proj__corpo">
+                        <p class="proj__meta">
+                          <span class:list={['status', `status--${d.status}`]}>
+                            <Fragment set:html={icone(STATUS_ICONE[d.status], 14)} />
+                            {t(`status.${d.status}`)}
+                          </span>
+                          <span class:list={['proj__cat', { ph: ehPh(d.categoria) }]} data-placeholder={ehPh(d.categoria) ? '' : undefined}>
+                            {d.categoria}
+                          </span>
+                        </p>
+                        <h3 class="proj__tit">
+                          <a class="proj__link" href={href}>
+                            <span class:list={{ ph: ehPh(d.titulo) }} data-placeholder={ehPh(d.titulo) ? '' : undefined}>{d.titulo}</span>
+                            <Fragment set:html={icone('seta-dir', 18, 'proj__seta')} />
+                          </a>
+                        </h3>
+                        <p class:list={['proj__desc', { ph: ehPh(d.descricao) }]} data-placeholder={ehPh(d.descricao) ? '' : undefined}>
+                          {d.descricao}
+                        </p>
+                        {d.stack.length > 0 && (
+                          <ul role="list" class="chips" aria-label={t('projetos.stack')}>
+                            {d.stack.map((s) => (
+                              <li class="chip" data-placeholder={ehPh(s) ? '' : undefined}>{s}</li>
+                            ))}
+                          </ul>
+                        )}
+                        {(d.demo || d.codigo) && (
+                          <div class="proj__acoes">
+                            {d.demo && (
+                              <a class="btn btn--sec btn--sm" href={d.demo} target="_blank" rel="noopener noreferrer">
+                                {t('projetos.demo')}
+                                <Fragment set:html={icone('seta-fora', 16)} />
+                                <span class="sr">{t('newTab')}</span>
+                              </a>
+                            )}
+                            {d.codigo && (
+                              <a class="btn btn--sec btn--sm" href={d.codigo} target="_blank" rel="noopener noreferrer">
+                                {t('projetos.codigo')}
+                                <Fragment set:html={icone('seta-fora', 16)} />
+                                <span class="sr">{t('newTab')}</span>
+                              </a>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </article>
+                  </li>
+                );
+              })
+            }
+          </ul>
+        </div>
+      </section>
+
+      <!-- ===================== 02 · Artigos ===================== -->
+      <section id="artigos" class="secao" aria-labelledby="artigos-titulo">
+        <div class="wrap">
+          <header class="secao__cab">
+            <div>
+              <p class="etiqueta"><span class="etiqueta__num">02</span>{t('artigos.label')}</p>
+              <h2 id="artigos-titulo">{t('home.artigosTitulo')}</h2>
+              <p class="secao__desc">{t('home.artigosSub')}</p>
+            </div>
+            <a class="link-mais" href={path(lang, 'artigos')}>
+              Todos os artigos
+              <span class="link-mais__qtd">({artigos.length})</span>
+              <Fragment set:html={icone('seta-dir', 18)} />
+            </a>
+          </header>
+          <div class="regua" aria-hidden="true"></div>
+
+          <ol role="list" class="artigos">
+            {
+              recentes.map((a) => {
+                const d = a.data;
+                return (
+                  <li>
+                    <article class="art">
+                      <time class="art__data" datetime={dataISO(d.data)}>
+                        {formatarData(d.data, lang)}
+                      </time>
+                      <div class="art__corpo">
+                        <h3 class="art__tit">
+                          <a class="art__link" href={path(lang, 'artigos', slugOf(a))}>
+                            <span class:list={{ ph: ehPh(d.titulo) }} data-placeholder={ehPh(d.titulo) ? '' : undefined}>{d.titulo}</span>
+                          </a>
+                        </h3>
+                        <p class:list={['art__desc', { ph: ehPh(d.descricao) }]} data-placeholder={ehPh(d.descricao) ? '' : undefined}>
+                          {d.descricao}
+                        </p>
+                        <p class="art__meta">
+                          <span class="art__tags">
+                            {d.tags.map((tag) => (
+                              <span class="chip" data-placeholder={ehPh(tag) ? '' : undefined}>{tag}</span>
+                            ))}
+                          </span>
+                          <span>{t('artigos.leitura', { min: getMinutosLeitura(a) })}</span>
+                        </p>
+                      </div>
+                      <span class="art__seta" aria-hidden="true">
+                        <Fragment set:html={icone('seta-dir', 20)} />
+                      </span>
+                    </article>
+                  </li>
+                );
+              })
+            }
+          </ol>
+          <p class="artigos__rss">
+            <a class="link-sutil" href={path(lang, 'rss')}>
+              <Fragment set:html={icone('rss', 16)} />
+              Assinar os artigos por RSS
+            </a>
+          </p>
+        </div>
+      </section>
+
+      <!-- ===================== 03 · Sobre ===================== -->
+      <section id="sobre" class="secao" aria-labelledby="sobre-titulo">
+        <div class="wrap">
+          <header class="secao__cab">
+            <div>
+              <p class="etiqueta"><span class="etiqueta__num">03</span>{t('sobre.label')}</p>
+              <h2 id="sobre-titulo">{t('sobre.titulo')}</h2>
+              <p class="secao__desc">{t('sobre.oi', { nome: site.apelido })}</p>
+            </div>
+            <a class="link-mais" href={path(lang, 'sobre')}>
+              Mais sobre mim
+              <Fragment set:html={icone('seta-dir', 18)} />
+            </a>
+          </header>
+          <div class="regua" aria-hidden="true"></div>
+
+          <div class="sobre">
+            <div class="sobre__foto">
+              {
+                site.foto ? (
+                  <Image src={site.foto} alt={textos.fotoAlt} widths={[320, 640]} sizes="(min-width: 900px) 320px, 60vw" />
+                ) : (
+                  <div class="foto-ph" data-placeholder>
+                    <Fragment set:html={icone('pessoa', 48)} />
+                    <span>[Sua foto]</span>
+                  </div>
+                )
+              }
+            </div>
+            <div class="sobre__ficha">
+              <p class:list={['sobre__bio', { ph: ehPh(textos.bioCurta) }]} data-placeholder={ehPh(textos.bioCurta) ? '' : undefined}>
+                {textos.bioCurta}
+              </p>
+              <dl class="ficha">
+                <div>
+                  <dt>Nome</dt>
+                  <dd><span class:list={{ ph: ehPh(site.nomeCompleto) }} data-placeholder={ehPh(site.nomeCompleto) ? '' : undefined}>{site.nomeCompleto}</span></dd>
+                </div>
+                <div>
+                  <dt>Cargo</dt>
+                  <dd><span class:list={{ ph: ehPh(textos.cargo) }} data-placeholder={ehPh(textos.cargo) ? '' : undefined}>{textos.cargo}</span></dd>
+                </div>
+                <div>
+                  <dt>Área</dt>
+                  <dd><span class:list={{ ph: ehPh(textos.area) }} data-placeholder={ehPh(textos.area) ? '' : undefined}>{textos.area}</span></dd>
+                </div>
+                <div>
+                  <dt>{t('sobre.tecnologias')}</dt>
+                  <dd>
+                    <ul role="list" class="chips">
+                      {site.tecnologias.map((tec) => <li class="chip" data-placeholder={ehPh(tec) ? '' : undefined}>{tec}</li>)}
+                    </ul>
+                  </dd>
+                </div>
+              </dl>
+              <div class="sobre__acoes">
+                <a class="btn btn--sec" href={textos.curriculo}>
+                  <Fragment set:html={icone('doc', 18)} />
+                  {t('sobre.cv')}
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== 04 · Contato ===================== -->
+      <section id={contatoId} class="secao" aria-labelledby="contato-titulo">
+        <div class="wrap">
+          <div class="contato">
+            <div class="contato__txt">
+              <p class="etiqueta"><span class="etiqueta__num">04</span>{t('nav.contato')}</p>
+              <h2 id="contato-titulo">{t('contato.titulo')}</h2>
+              <p class="secao__desc">{t('contato.sub')}</p>
+            </div>
+            <div class="contato__acoes">
+              <p class="contato__rotulo" id="email-rotulo">E-mail</p>
+              <p class:list={['contato__email', { ph: ehPh(site.email) }]} data-placeholder={ehPh(site.email) ? '' : undefined}>{site.email}</p>
+              <div class="contato__botoes">
+                <a class="btn btn--pri" href={`mailto:${site.email}`}>
+                  <Fragment set:html={icone('envelope', 18)} />
+                  Enviar e-mail
+                </a>
+                <button type="button" class="btn btn--sec copiar" data-copiar={site.email} aria-describedby="email-rotulo">
+                  <Fragment set:html={icone('copiar', 18, 'copiar__ico')} />
+                  <Fragment set:html={icone('check', 18, 'copiar__ok')} />
+                  <span data-copiar-rotulo>Copiar e-mail</span>
+                </button>
+              </div>
+              <p class="contato__aviso" role="status" data-copiar-aviso></p>
+
+              {
+                redes.length > 0 && (
+                  <>
+                    <p class="contato__rotulo">Redes</p>
+                    <ul role="list" class="redes">
+                      {redes.map((r) => (
+                        <li>
+                          <a
+                            class="btn btn--sec btn--sm"
+                            href={r.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            data-placeholder={ehPh(r.href) ? '' : undefined}
+                            title={ehPh(r.href) ? 'Endereço provisório' : undefined}
+                          >
+                            {r.nome}
+                            <Fragment set:html={icone('seta-fora', 16)} />
+                            <span class="sr">{t('newTab')}</span>
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )
+              }
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ===================== Rodapé: mapa do site ===================== -->
+    <footer class="rodape">
+      <div class="wrap">
+        <div class="rodape__grade">
+          <div class="rodape__marca">
+            <a class="marca" href={home} aria-label={`${site.nome}, ${t('logoAria')}`}>
+              <span class="marca__simbolo"><Fragment set:html={icone('frasco', 18)} /></span>
+              <span>{site.nome}</span>
+            </a>
+            <p>{textos.descricao}</p>
+          </div>
+
+          <nav class="rodape__col" aria-labelledby="rod-paginas">
+            <h2 id="rod-paginas" class="rodape__tit">Páginas</h2>
+            <ul role="list">
+              <li><a href={path(lang, 'projetos')}>{t('projetos.todos')}<Fragment set:html={icone('seta-dir', 16)} /></a></li>
+              <li><a href={path(lang, 'artigos')}>Todos os artigos<Fragment set:html={icone('seta-dir', 16)} /></a></li>
+              <li><a href={path(lang, 'sobre')}>Sobre mim<Fragment set:html={icone('seta-dir', 16)} /></a></li>
+            </ul>
+          </nav>
+
+          <div class="rodape__col">
+            <h2 class="rodape__tit">Contato</h2>
+            <ul role="list">
+              <li>
+                <a href={`mailto:${site.email}`} data-placeholder={ehPh(site.email) ? '' : undefined}>
+                  E-mail<Fragment set:html={icone('envelope', 16)} />
+                </a>
+              </li>
+              {
+                redes.map((r) => (
+                  <li>
+                    <a href={r.href} target="_blank" rel="noopener noreferrer" data-placeholder={ehPh(r.href) ? '' : undefined}>
+                      {r.nome}
+                      <Fragment set:html={icone('seta-fora', 16)} />
+                      <span class="sr">{t('newTab')}</span>
+                    </a>
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+
+          <div class="rodape__col">
+            <h2 class="rodape__tit">Mais</h2>
+            <ul role="list">
+              <li><a href={path(lang, 'rss')}>RSS dos artigos<Fragment set:html={icone('rss', 16)} /></a></li>
+              <li><a href={textos.curriculo}>{t('sobre.cv')}<Fragment set:html={icone('doc', 16)} /></a></li>
+              <li><a href={path('en', 'home')} lang="en" hreflang="en">English version<Fragment set:html={icone('seta-dir', 16)} /></a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="rodape__base">
+          <p>© {ano} {site.nome} · {t('footer.madeWith')}</p>
+          <a class="link-mais" href="#topo">
+            Voltar ao topo
+            <Fragment set:html={icone('seta-cima', 18)} />
+          </a>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      const raiz = document.documentElement;
+
+      // ---------- Tema (mesma chave do site: localStorage "theme") ----------
+      type Tema = 'dark' | 'light';
+      const CORES: Record<Tema, string> = { dark: '#0e1116', light: '#f4f2eb' };
+      const botoesTema = [...document.querySelectorAll<HTMLButtonElement>('[data-tema]')];
+      const metaCor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+
+      function aplicarTema(tema: Tema, salvar: boolean) {
+        raiz.dataset['theme'] = tema;
+        for (const b of botoesTema) b.setAttribute('aria-checked', String(tema === 'dark'));
+        metaCor?.setAttribute('content', CORES[tema]);
+        if (salvar) {
+          try {
+            localStorage.setItem('theme', tema);
+          } catch {}
+        }
+      }
+
+      aplicarTema(raiz.dataset['theme'] === 'light' ? 'light' : 'dark', false);
+      for (const b of botoesTema) {
+        b.addEventListener('click', () => aplicarTema(raiz.dataset['theme'] === 'light' ? 'dark' : 'light', true));
+      }
+      // Sem escolha salva, acompanha o sistema.
+      matchMedia('(prefers-color-scheme: light)').addEventListener('change', (e) => {
+        let salvo: string | null = null;
+        try {
+          salvo = localStorage.getItem('theme');
+        } catch {}
+        if (!salvo) aplicarTema(e.matches ? 'light' : 'dark', false);
+      });
+
+      // ---------- Menu (celular e tablet) ----------
+      const botaoMenu = document.querySelector<HTMLButtonElement>('[data-menu-btn]');
+      const painel = document.querySelector<HTMLElement>('[data-menu]');
+      const scrim = document.querySelector<HTMLElement>('[data-scrim]');
+      const menuAberto = () => botaoMenu?.getAttribute('aria-expanded') === 'true';
+
+      function definirMenu(aberto: boolean, devolverFoco = true) {
+        if (!botaoMenu || !painel || !scrim) return;
+        painel.hidden = !aberto;
+        scrim.hidden = !aberto;
+        botaoMenu.setAttribute('aria-expanded', String(aberto));
+        raiz.classList.toggle('menu-aberto', aberto);
+        if (aberto) painel.querySelector<HTMLElement>('a, button')?.focus();
+        else if (devolverFoco) botaoMenu.focus();
+      }
+
+      botaoMenu?.addEventListener('click', () => definirMenu(!menuAberto()));
+      scrim?.addEventListener('click', () => definirMenu(false));
+      // Escolher um destino fecha o menu e deixa o foco seguir para a seção.
+      painel?.addEventListener('click', (e) => {
+        if ((e.target as Element | null)?.closest('a')) definirMenu(false, false);
+      });
+      document.addEventListener('keydown', (e) => {
+        if (!menuAberto() || !botaoMenu || !painel) return;
+        if (e.key === 'Escape') {
+          definirMenu(false);
+          return;
+        }
+        if (e.key !== 'Tab') return;
+        const focaveis = [botaoMenu, ...painel.querySelectorAll<HTMLElement>('a, button')];
+        const primeiro = focaveis[0];
+        const ultimo = focaveis[focaveis.length - 1];
+        if (e.shiftKey && document.activeElement === primeiro) {
+          e.preventDefault();
+          ultimo?.focus();
+        } else if (!e.shiftKey && document.activeElement === ultimo) {
+          e.preventDefault();
+          primeiro?.focus();
+        }
+      });
+      matchMedia('(min-width: 1024px)').addEventListener('change', (e) => {
+        if (e.matches && menuAberto()) definirMenu(false, false);
+      });
+
+      // ---------- Onde estou: destaca a seção atual no menu ----------
+      const cab = document.querySelector<HTMLElement>('[data-cab]');
+      const linksSpy = [...document.querySelectorAll<HTMLAnchorElement>('[data-spy]')];
+      const ids = [...new Set(linksSpy.map((l) => l.dataset['spy'] ?? ''))];
+      const alvos = ids.map((id) => document.getElementById(id)).filter((s): s is HTMLElement => s !== null);
+      let atual: string | null = null;
+      let agendado = false;
+
+      function atualizar() {
+        agendado = false;
+        const y = window.scrollY;
+        cab?.classList.toggle('rolou', y > 4);
+        const linha = window.innerHeight * 0.35;
+        let ativo: string | null = null;
+        for (const s of alvos) if (s.getBoundingClientRect().top <= linha) ativo = s.id;
+        const noFim = window.innerHeight + y >= document.documentElement.scrollHeight - 4;
+        if (noFim && alvos.length) ativo = alvos[alvos.length - 1]?.id ?? ativo;
+        if (ativo === atual) return;
+        atual = ativo;
+        for (const l of linksSpy) {
+          if (l.dataset['spy'] === ativo) l.setAttribute('aria-current', 'location');
+          else l.removeAttribute('aria-current');
+        }
+      }
+      const agendar = () => {
+        if (agendado) return;
+        agendado = true;
+        requestAnimationFrame(atualizar);
+      };
+      window.addEventListener('scroll', agendar, { passive: true });
+      window.addEventListener('resize', agendar);
+      atualizar();
+
+      // ---------- Copiar e-mail ----------
+      const aviso = document.querySelector<HTMLElement>('[data-copiar-aviso]');
+      for (const b of document.querySelectorAll<HTMLButtonElement>('[data-copiar]')) {
+        let timer = 0;
+        b.addEventListener('click', async () => {
+          const texto = b.dataset['copiar'] ?? '';
+          const rotulo = b.querySelector('[data-copiar-rotulo]');
+          let ok = false;
+          try {
+            await navigator.clipboard.writeText(texto);
+            ok = true;
+          } catch {}
+          if (aviso) {
+            aviso.textContent = ok
+              ? `E-mail copiado: ${texto}`
+              : 'Não deu para copiar automaticamente. Selecione o e-mail acima e copie.';
+          }
+          if (!ok || !rotulo) return;
+          rotulo.textContent = 'Copiado';
+          b.classList.add('copiado');
+          clearTimeout(timer);
+          timer = window.setTimeout(() => {
+            rotulo.textContent = 'Copiar e-mail';
+            b.classList.remove('copiado');
+          }, 2500);
+        });
+      }
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  /* =========================================================
+     Tokens · paleta "Developer Tool" da skill (código escuro +
+     verde de execução) puxada para o verde-gosma do laboratório.
+     ========================================================= */
+  :root {
+    color-scheme: dark;
+    --bg: #0e1116;
+    --surface: #151920;
+    --surface-2: #1c212a;
+    --line: #262c37;
+    --line-strong: #3a4250;
+    --text: #eceee8;
+    --muted: #a3aab6;
+    --accent: #b6ff3b;
+    --accent-hover: #c8ff70;
+    --accent-ink: #b6ff3b;
+    --accent-soft: rgba(182, 255, 59, 0.1);
+    --on-accent: #0e1116;
+    --btn-edge: #b6ff3b;
+    --mark: rgba(182, 255, 59, 0.3);
+    --liquido: rgba(182, 255, 59, 0.22);
+    --warn: #ffb020;
+    --pink: #ff5c9e;
+    --ring: #b6ff3b;
+    --grid: rgba(236, 238, 232, 0.055);
+    --ph-line: #ffb020;
+    --ph-bg: rgba(255, 176, 32, 0.07);
+    --scrim: rgba(5, 7, 10, 0.62);
+    --elev: 0 16px 40px rgba(0, 0, 0, 0.45);
+
+    --f-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --f-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+    --r-sm: 6px;
+    --r-md: 10px;
+    --r-lg: 14px;
+    --cab-h: 64px;
+    --largura: 1200px;
+    --margem: 20px;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --t-rapido: 140ms;
+    --t-medio: 200ms;
+  }
+
+  :root[data-theme='light'] {
+    color-scheme: light;
+    --bg: #f4f2eb;
+    --surface: #ffffff;
+    --surface-2: #ebe7dc;
+    --line: #dcd7c9;
+    --line-strong: #b9b3a2;
+    --text: #16181d;
+    --muted: #555b66;
+    --accent: #b6ff3b;
+    --accent-hover: #a5f21f;
+    --accent-ink: #2f5a00;
+    --accent-soft: rgba(47, 90, 0, 0.08);
+    --on-accent: #16181d;
+    --btn-edge: #16181d;
+    --mark: #c6ff66;
+    --liquido: rgba(130, 205, 20, 0.35);
+    --warn: #a15c00;
+    --pink: #c2185b;
+    --ring: #2f5a00;
+    --grid: rgba(22, 24, 29, 0.06);
+    --ph-line: #a15c00;
+    --ph-bg: rgba(161, 92, 0, 0.06);
+    --scrim: rgba(22, 24, 29, 0.38);
+    --elev: 0 16px 40px rgba(22, 24, 29, 0.14);
+  }
+
+  @media (min-width: 640px) {
+    :root {
+      --margem: 32px;
+    }
+  }
+
+  /* =========================================================
+     Base
+     ========================================================= */
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  * {
+    margin: 0;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    background: var(--bg);
+    /* Âncoras e foco nunca ficam escondidos atrás do cabeçalho fixo. */
+    scroll-padding-top: calc(var(--cab-h) + 16px);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  html.menu-aberto {
+    overflow: hidden;
+  }
+
+  body {
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--f-sans);
+    font-size: 1.0625rem;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+
+  img,
+  svg {
+    display: block;
+    max-width: 100%;
+  }
+
+  img {
+    height: auto;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  ul[role='list'],
+  ol[role='list'] {
+    list-style: none;
+    padding: 0;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  main:focus {
+    outline: none;
+  }
+
+  .sr {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: calc(var(--largura) + var(--margem) * 2);
+    margin-inline: auto;
+    padding-inline: var(--margem);
+  }
+
+  .ico {
+    flex: none;
+  }
+
+  /* Placeholder do conteúdo: tracejado âmbar (explicado na legenda do índice). */
+  .ph {
+    text-decoration: underline dashed var(--ph-line) 1.5px;
+    text-underline-offset: 0.25em;
+    text-decoration-skip-ink: none;
+  }
+
+  .pular {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    z-index: 100;
+    padding: 12px 16px;
+    background: var(--accent);
+    color: var(--on-accent);
+    border: 1.5px solid var(--btn-edge);
+    border-radius: var(--r-md);
+    font-weight: 600;
+    text-decoration: none;
+    transform: translateY(-200%);
+  }
+
+  .pular:focus {
+    transform: none;
+  }
+
+  /* =========================================================
+     Botões e links
+     ========================================================= */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 20px;
+    border: 1.5px solid transparent;
+    border-radius: var(--r-md);
+    font-family: var(--f-sans);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition:
+      background-color var(--t-rapido) ease,
+      border-color var(--t-rapido) ease,
+      color var(--t-rapido) ease,
+      transform var(--t-rapido) var(--ease);
+  }
+
+  .btn:active {
+    transform: scale(0.98);
+  }
+
+  .btn--pri {
+    background: var(--accent);
+    border-color: var(--btn-edge);
+    color: var(--on-accent);
+  }
+
+  .btn--pri:hover {
+    background: var(--accent-hover);
+  }
+
+  .btn--sec {
+    background: transparent;
+    border-color: var(--line-strong);
+    color: var(--text);
+  }
+
+  .btn--sec:hover {
+    background: var(--surface-2);
+    border-color: var(--text);
+  }
+
+  .btn--sm {
+    min-height: 44px;
+    padding: 0 16px;
+    font-size: 0.9375rem;
+  }
+
+  .btn .ico {
+    transition: transform var(--t-medio) var(--ease);
+  }
+
+  .btn:hover .ico--baixo {
+    transform: translateY(2px);
+  }
+
+  .btn[data-placeholder] {
+    border-style: dashed;
+    border-color: var(--ph-line);
+  }
+
+  .link-mais {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    color: var(--accent-ink);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+    white-space: nowrap;
+    transition: text-decoration-color var(--t-rapido) ease;
+  }
+
+  .link-mais:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .link-mais .ico {
+    transition: transform var(--t-medio) var(--ease);
+  }
+
+  .link-mais:hover .ico {
+    transform: translateX(3px);
+  }
+
+  .link-mais__qtd {
+    font-family: var(--f-mono);
+    font-weight: 500;
+    font-size: 0.8125rem;
+  }
+
+  .link-sutil {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    color: var(--muted);
+    font-size: 0.9375rem;
+    text-underline-offset: 4px;
+  }
+
+  .link-sutil:hover {
+    color: var(--text);
+  }
+
+  /* =========================================================
+     Etiquetas, chips e status
+     ========================================================= */
+  .etiqueta {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--muted);
+    font-family: var(--f-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .etiqueta__num {
+    display: inline-grid;
+    place-items: center;
+    min-width: 30px;
+    height: 22px;
+    padding: 0 6px;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    color: var(--accent-ink);
+    letter-spacing: 0.02em;
+  }
+
+  .etiqueta__ico {
+    color: var(--accent-ink);
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 8px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    color: var(--muted);
+    font-family: var(--f-mono);
+    font-size: 0.75rem;
+    line-height: 1.6;
+  }
+
+  .chip[data-placeholder] {
+    border-style: dashed;
+    border-color: var(--ph-line);
+  }
+
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px 2px 8px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    font-family: var(--f-mono);
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+
+  .status--no-ar .ico {
+    color: var(--accent-ink);
+  }
+
+  .status--em-andamento .ico {
+    color: var(--warn);
+  }
+
+  .status--open-source .ico {
+    color: var(--pink);
+  }
+
+  /* =========================================================
+     Cabeçalho
+     ========================================================= */
+  .cab {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--bg);
+    border-bottom: 1px solid transparent;
+    transition: border-color var(--t-medio) ease;
+  }
+
+  .cab.rolou,
+  .menu-aberto .cab {
+    border-bottom-color: var(--line);
+  }
+
+  .cab__barra {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: var(--cab-h);
+  }
+
+  .marca {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    margin-right: auto;
+    font-family: var(--f-mono);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    text-decoration: none;
+  }
+
+  .marca__simbolo {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1.5px solid var(--btn-edge);
+    border-radius: 8px;
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .cab__nav,
+  .cab__ferr {
+    display: none;
+  }
+
+  .cab__nav ul {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .nav-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: var(--r-sm);
+    color: var(--muted);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: color var(--t-rapido) ease;
+  }
+
+  .nav-link:hover,
+  .nav-link[aria-current] {
+    color: var(--text);
+  }
+
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 6px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--accent-ink);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--t-medio) var(--ease);
+  }
+
+  .nav-link:hover::after {
+    transform: scaleX(0.35);
+  }
+
+  .nav-link[aria-current]::after {
+    transform: scaleX(1);
+  }
+
+  .nav-cta {
+    margin-left: 8px;
+  }
+
+  .nav-cta[aria-current] {
+    border-color: var(--accent-ink);
+    background: var(--accent-soft);
+  }
+
+  .cab__ferr {
+    align-items: center;
+    gap: 12px;
+    margin-left: 8px;
+    padding-left: 20px;
+    border-left: 1px solid var(--line);
+  }
+
+  .cab__menu {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 14px 0 12px;
+    border: 1.5px solid var(--line-strong);
+    border-radius: var(--r-md);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    touch-action: manipulation;
+  }
+
+  .cab__menu:hover,
+  .cab__menu[aria-expanded='true'] {
+    background: var(--surface-2);
+    border-color: var(--text);
+  }
+
+  .cab__menu-fechar,
+  .cab__menu[aria-expanded='true'] .cab__menu-abrir {
+    display: none;
+  }
+
+  .cab__menu[aria-expanded='true'] .cab__menu-fechar {
+    display: block;
+  }
+
+  /* Sem JS o menu não abre: o índice do hero e o rodapé seguram a navegação. */
+  .no-js .cab__menu,
+  .no-js .tema {
+    display: none;
+  }
+
+  @media (min-width: 1024px) {
+    .cab__nav,
+    .cab__ferr {
+      display: flex;
+    }
+
+    .cab__menu {
+      display: none;
+    }
+  }
+
+  /* Interruptor de tema: um switch com rótulo fixo, estado no trilho. */
+  .tema {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    color: var(--muted);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .tema:hover {
+    color: var(--text);
+  }
+
+  .tema__trilho {
+    position: relative;
+    flex: none;
+    width: 40px;
+    height: 24px;
+    border: 1.5px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--surface-2);
+    transition:
+      background-color var(--t-medio) ease,
+      border-color var(--t-medio) ease;
+  }
+
+  .tema__bola {
+    position: absolute;
+    top: 2.5px;
+    left: 2.5px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: transform var(--t-medio) var(--ease);
+  }
+
+  .tema[aria-checked='true'] .tema__trilho {
+    border-color: var(--btn-edge);
+    background: var(--accent);
+  }
+
+  .tema[aria-checked='true'] .tema__bola {
+    background: var(--on-accent);
+    transform: translateX(16px);
+  }
+
+  .idioma {
+    display: inline-flex;
+    border: 1.5px solid var(--line-strong);
+    border-radius: var(--r-md);
+    overflow: hidden;
+  }
+
+  .idioma a {
+    display: inline-grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 41px;
+    color: var(--muted);
+    font-family: var(--f-mono);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .idioma a + a {
+    border-left: 1.5px solid var(--line-strong);
+  }
+
+  .idioma a:hover {
+    color: var(--text);
+  }
+
+  .idioma a[aria-current] {
+    background: var(--surface-2);
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  .idioma a:focus-visible {
+    outline-offset: -3px;
+  }
+
+  /* =========================================================
+     Menu (abaixo de 1024px)
+     ========================================================= */
+  .scrim {
+    position: fixed;
+    inset: var(--cab-h) 0 0 0;
+    z-index: 38;
+    background: var(--scrim);
+  }
+
+  .menu {
+    position: fixed;
+    top: var(--cab-h);
+    left: 0;
+    right: 0;
+    z-index: 39;
+    max-height: calc(100dvh - var(--cab-h));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 20px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+    box-shadow: var(--elev);
+  }
+
+  .menu[hidden],
+  .scrim[hidden] {
+    display: none;
+  }
+
+  .menu__link {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.5ch minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    min-height: 64px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    text-decoration: none;
+  }
+
+  .menu__link .ico {
+    color: var(--muted);
+  }
+
+  .menu__num {
+    color: var(--muted);
+    font-family: var(--f-mono);
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+
+  .menu__txt {
+    display: grid;
+  }
+
+  .menu__nome {
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .menu__meta {
+    color: var(--muted);
+    font-family: var(--f-mono);
+    font-size: 0.75rem;
+  }
+
+  .menu__link[aria-current] .menu__num,
+  .menu__link[aria-current] .ico {
+    color: var(--accent-ink);
+  }
+
+  .menu__link[aria-current]::before {
+    content: '';
+    position: absolute;
+    left: calc(var(--margem) * -1);
+    top: 12px;
+    bottom: 12px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--accent-ink);
+  }
+
+  .menu__ferr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+    padding-top: 16px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .menu:not([hidden]) {
+      animation: menu-entra var(--t-medio) var(--ease);
+    }
+
+    .scrim:not([hidden]) {
+      animation: aparece var(--t-medio) ease;
+    }
+  }
+
+  @keyframes menu-entra {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+
+  @keyframes aparece {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .menu,
+    .scrim {
+      display: none !important;
+    }
+  }
+
+  /* =========================================================
+     Hero
+     ========================================================= */
+  .hero {
+    position: relative;
+    isolation: isolate;
+    padding-block: clamp(32px, 4vw, 56px) clamp(48px, 5vw, 72px);
+  }
+
+  /* Papel milimetrado do caderno de laboratório. */
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 24px 24px;
+    background-position: center top;
+    -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 35%, transparent 100%);
+  }
+
+  .hero__grade {
+    display: grid;
+    gap: 40px;
+  }
+
+  @media (min-width: 1024px) {
+    .hero__grade {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      align-items: center;
+      gap: 56px;
+    }
+  }
+
+  .hero__oi {
+    margin-top: 24px;
+    color: var(--muted);
+    font-family: var(--f-mono);
+    font-size: 1rem;
+    font-weight: 500;
+  }
+
+  .hero h1 {
+    margin-top: 8px;
+    font-family: var(--f-mono);
+    font-size: clamp(2rem, 1.35rem + 2.5vw, 3.25rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+  }
+
+  .hero mark {
+    color: inherit;
+    background: linear-gradient(transparent 56%, var(--mark) 56%, var(--mark) 92%, transparent 92%);
+    padding-inline: 0.06em;
+  }
+
+  .hero__sub {
+    max-width: 58ch;
+    margin-top: 20px;
+    color: var(--muted);
+    font-size: 1.125rem;
+    line-height: 1.6;
+  }
+
+  .hero__acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 32px;
+  }
+
+  /* ---------- Índice ---------- */
+  .indice {
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+  }
+
+  .indice__cab {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    padding: 0 4px 14px;
+  }
+
+  .indice__cab h2 {
+    font-family: var(--f-mono);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .indice__dica {
+    color: var(--muted);
+    font-size: 0.8125rem;
+  }
+
+  .indice__lista {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .indice__lista {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .indice__lista {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .ind {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: 100%;
+    min-height: 104px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--bg);
+    text-decoration: none;
+    transition:
+      border-color var(--t-rapido) ease,
+      background-color var(--t-rapido) ease;
+  }
+
+  .ind:hover {
+    border-color: var(--line-strong);
+    background: var(--surface-2);
+  }
+
+  .ind__ico {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--accent-ink);
+  }
+
+  .ind__txt {
+    display: grid;
+    gap: 2px;
+  }
+
+  .ind__nome {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .ind__num {
+    color: var(--muted);
+    font-family: var(--f-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  .ind__desc {
+    display: none;
+    color: var(--muted);
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+
+  .ind__meta {
+    color: var(--muted);
+    font-family: var(--f-mono);
+    font-size: 0.75rem;
+    line-height: 1.4;
+  }
+
+  .ind__seta {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    color: var(--muted);
+    transition:
+      transform var(--t-medio) var(--ease),
+      color var(--t-rapido) ease;
+  }
+
+  .ind:hover .ind__seta {
+    color: var(--accent-ink);
+    transform: translateY(2px);
+  }
+
+  @media (min-width: 1024px) {
+    .ind {
+      display: grid;
+      grid-template-columns: 36px minmax(0, 1fr) 20px;
+      align-items: start;
+      gap: 14px;
+      min-height: 0;
+      padding: 14px 16px;
+    }
+
+    /* Linha 1: nome + contagem; linha 2: o que tem lá. */
+    .ind__txt {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: baseline;
+      column-gap: 12px;
+    }
+
+    .ind__nome {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
+    .ind__meta {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .ind__desc {
+      display: block;
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+
+    .ind__seta {
+      position: static;
+      align-self: center;
+    }
+  }
+
+  .legenda {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    margin-top: 16px;
+    padding: 12px 4px 0;
+    border-top: 1px dashed var(--line);
+    color: var(--muted);
+    font-size: 0.8125rem;
+  }
+
+  .legenda__tit {
+    font-family: var(--f-mono);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .legenda__lista {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+  }
+
+  .legenda__lista li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .legenda__ph {
+    width: 16px;
+    height: 12px;
+    border: 1.5px dashed var(--ph-line);
+    border-radius: 3px;
+    background: var(--ph-bg);
+  }
+
+  /* =========================================================
+     Seções: a mesma anatomia em todas
+     ========================================================= */
+  .secao {
+    padding-block: clamp(56px, 7vw, 96px);
+    border-top: 1px solid var(--line);
+  }
+
+  .secao__cab {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px 40px;
+  }
+
+  .secao__cab h2,
+  .contato h2 {
+    margin-top: 14px;
+    font-family: var(--f-mono);
+    font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+  }
+
+  .secao__desc {
+    max-width: 60ch;
+    margin-top: 10px;
+    color: var(--muted);
+  }
+
+  /* Régua graduada: o traço que separa o cabeçalho do conteúdo, como num béquer. */
+  .regua {
+    height: 12px;
+    margin-block: 24px 32px;
+    background:
+      repeating-linear-gradient(90deg, var(--line-strong) 0 1px, transparent 1px 8px) left bottom / 100% 5px no-repeat,
+      repeating-linear-gradient(90deg, var(--muted) 0 1px, transparent 1px 80px) left bottom / 100% 12px no-repeat,
+      linear-gradient(var(--line), var(--line)) left bottom / 100% 1px no-repeat;
+    opacity: 0.7;
+  }
+
+  /* ---------- Projetos ---------- */
+  .projetos {
+    display: grid;
+    gap: 20px;
+  }
+
+  @media (min-width: 1024px) {
+    .projetos {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .projetos > li {
+    display: flex;
+  }
+
+  .proj {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    transition: border-color var(--t-medio) ease;
+  }
+
+  .proj:hover {
+    border-color: var(--line-strong);
+  }
+
+  .proj__capa {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+  }
+
+  /* Tablet: card deitado (capa à esquerda) em vez de uma grade 2 + 1 órfão. */
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .proj {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    }
+
+    .proj__capa {
+      aspect-ratio: auto;
+      min-height: 220px;
+      border-bottom: 0;
+      border-right: 1px solid var(--line);
+    }
+  }
+
+  .proj__capa img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .capa-ph {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 16px 16px;
+    background-position: center;
+  }
+
+  .capa-ph__vidro {
+    width: auto;
+    height: 72%;
+    opacity: 0.6;
+  }
+
+  .capa-ph__vidro .liq {
+    fill: var(--liquido);
+    stroke: none;
+  }
+
+  .capa-ph__num {
+    position: absolute;
+    top: 12px;
+    left: 14px;
+    font-family: var(--f-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  .capa-ph__tag {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    padding: 1px 8px;
+    border: 1.5px dashed var(--ph-line);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--muted);
+    font-family: var(--f-mono);
+    font-size: 0.75rem;
+  }
+
+  .proj__corpo {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px;
+  }
+
+  .proj__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+
+  .proj__cat {
+    color: var(--muted);
+    font-family: var(--f-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .proj__tit {
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .proj__link {
+    text-decoration: none;
+  }
+
+  /* O card inteiro é clicável; Demo e Código ficam acima da camada do link. */
+  .proj__link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  .proj__seta {
+    display: inline-block;
+    margin-left: 6px;
+    vertical-align: -2px;
+    color: var(--accent-ink);
+    transition: transform var(--t-medio) var(--ease);
+  }
+
+  .proj:hover .proj__seta {
+    transform: translateX(3px);
+  }
+
+  .proj__desc {
+    color: var(--muted);
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+
+  .proj__acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 8px;
+  }
+
+  .proj__acoes a {
+    position: relative;
+    z-index: 1;
+  }
+
+  @supports selector(:has(*)) {
+    .proj__link:focus-visible {
+      outline: none;
+    }
+
+    .proj:has(.proj__link:focus-visible) {
+      outline: 2px solid var(--ring);
+      outline-offset: 3px;
+    }
+  }
+
+  /* ---------- Artigos ---------- */
+  .artigos > li + li {
+    border-top: 1px solid var(--line);
+  }
+
+  .art {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 24px;
+    gap: 6px 24px;
+    margin-inline: -12px;
+    padding: 20px 12px;
+    border-radius: var(--r-md);
+    transition: background-color var(--t-rapido) ease;
+  }
+
+  .art:hover {
+    background: var(--surface);
+  }
+
+  .art__data {
+    grid-column: 1;
+    color: var(--muted);
+    font-family: var(--f-mono);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .art__corpo {
+    display: grid;
+    gap: 8px;
+    grid-column: 1;
+  }
+
+  .art__seta {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    color: var(--muted);
+    transition:
+      transform var(--t-medio) var(--ease),
+      color var(--t-rapido) ease;
+  }
+
+  .art:hover .art__seta {
+    color: var(--accent-ink);
+    transform: translateX(3px);
+  }
+
+  @media (min-width: 768px) {
+    .art {
+      grid-template-columns: 9rem minmax(0, 1fr) 24px;
+      padding-block: 24px;
+    }
+
+    .art__data {
+      padding-top: 4px;
+    }
+
+    .art__corpo {
+      grid-column: 2;
+    }
+
+    .art__seta {
+      grid-column: 3;
+      grid-row: 1;
+    }
+  }
+
+  .art__tit {
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  .art__link {
+    text-decoration: none;
+  }
+
+  .art__link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  @supports selector(:has(*)) {
+    .art__link:focus-visible {
+      outline: none;
+    }
+
+    .art:has(.art__link:focus-visible) {
+      outline: 2px solid var(--ring);
+      outline-offset: 2px;
+    }
+  }
+
+  .art__desc {
+    max-width: 68ch;
+    color: var(--muted);
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+
+  .art__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    color: var(--muted);
+    font-family: var(--f-mono);
+    font-size: 0.75rem;
+  }
+
+  .art__tags {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .artigos__rss {
+    margin-top: 16px;
+  }
+
+  /* ---------- Sobre ---------- */
+  .sobre {
+    display: grid;
+    gap: 32px;
+  }
+
+  @media (min-width: 768px) {
+    .sobre {
+      grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+      gap: 48px;
+      align-items: start;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .sobre {
+      grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+      gap: 64px;
+    }
+  }
+
+  .sobre__foto {
+    max-width: 320px;
+  }
+
+  .sobre__foto img {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    border-radius: var(--r-lg);
+  }
+
+  .foto-ph {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 12px;
+    aspect-ratio: 4 / 5;
+    border: 1.5px dashed var(--ph-line);
+    border-radius: var(--r-lg);
+    background-color: var(--ph-bg);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 16px 16px;
+    color: var(--muted);
+    font-family: var(--f-mono);
+    font-size: 0.8125rem;
+  }
+
+  @media (max-width: 767px) {
+    .sobre__foto {
+      max-width: 200px;
+    }
+  }
+
+  .sobre__bio {
+    max-width: 62ch;
+    font-size: 1.125rem;
+    line-height: 1.6;
+  }
+
+  .ficha {
+    display: grid;
+    margin-top: 28px;
+    border-top: 1px solid var(--line);
+  }
+
+  .ficha > div {
+    display: grid;
+    gap: 4px 24px;
+    padding-block: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  @media (min-width: 640px) {
+    .ficha > div {
+      grid-template-columns: 9rem minmax(0, 1fr);
+      align-items: baseline;
+    }
+  }
+
+  .ficha dt {
+    color: var(--muted);
+    font-family: var(--f-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .ficha dd {
+    font-size: 1rem;
+  }
+
+  .sobre__acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 28px;
+  }
+
+  /* ---------- Contato ---------- */
+  .contato {
+    display: grid;
+    gap: 32px;
+    padding: clamp(24px, 4vw, 48px);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+  }
+
+  @media (min-width: 1024px) {
+    .contato {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 64px;
+      align-items: start;
+    }
+  }
+
+  .contato__rotulo {
+    color: var(--muted);
+    font-family: var(--f-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .contato__rotulo + * {
+    margin-top: 8px;
+  }
+
+  .contato__email {
+    font-family: var(--f-mono);
+    font-size: clamp(1.125rem, 0.95rem + 1vw, 1.625rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+
+  .contato__botoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  .contato__botoes .btn {
+    flex: 1 1 auto;
+  }
+
+  @media (min-width: 640px) {
+    .contato__botoes .btn {
+      flex: 0 0 auto;
+    }
+  }
+
+  .copiar__ok,
+  .copiar.copiado .copiar__ico {
+    display: none;
+  }
+
+  .copiar.copiado .copiar__ok {
+    display: block;
+    color: var(--accent-ink);
+  }
+
+  .contato__aviso {
+    min-height: 1.5em;
+    margin: 8px 0 20px;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  .redes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* =========================================================
+     Rodapé
+     ========================================================= */
+  .rodape {
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  .rodape__grade {
+    display: grid;
+    gap: 32px 24px;
+    padding-block: 48px 32px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rodape__marca {
+    grid-column: 1 / -1;
+  }
+
+  @media (min-width: 900px) {
+    .rodape__grade {
+      grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+    }
+
+    .rodape__marca {
+      grid-column: auto;
+    }
+  }
+
+  .rodape__marca .marca {
+    margin-right: 0;
+  }
+
+  .rodape__marca p {
+    max-width: 40ch;
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 0.9375rem;
+    line-height: 1.55;
+  }
+
+  .rodape__tit {
+    color: var(--muted);
+    font-family: var(--f-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .rodape__col ul {
+    display: grid;
+    margin-top: 8px;
+  }
+
+  .rodape__col a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    font-size: 0.9375rem;
+    text-decoration: none;
+  }
+
+  .rodape__col a[data-placeholder] {
+    text-decoration: underline dashed var(--ph-line) 1.5px;
+    text-underline-offset: 0.3em;
+  }
+
+  .rodape__col a .ico {
+    color: var(--muted);
+  }
+
+  .rodape__col a:hover {
+    color: var(--accent-ink);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .rodape__col a:hover .ico {
+    color: currentColor;
+  }
+
+  .rodape__base {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 24px;
+    padding-block: 16px 24px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  /* =========================================================
+     Movimento reduzido: só estados finais, nada desliza.
+     ========================================================= */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>

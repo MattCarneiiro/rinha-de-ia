@@ -1,0 +1,83 @@
+---
+/**
+ * Vidraria da bancada (SVG feito à mão): erlenmeyer, proveta, béquer e dois tubos de ensaio.
+ * O líquido sobe uma vez ao carregar; com movimento reduzido, já aparece no nível final.
+ */
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+---
+
+<svg
+  class:list={['bancada', className]}
+  viewBox="0 0 580 224"
+  aria-hidden="true"
+  focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+>
+  <defs>
+    <clipPath id="bc-frasco"><path d="M93.2 24V90.6L28.6 208.3Q24.4 220.8 37.4 220.8H182.6Q195.6 220.8 191.4 208.3L126.8 90.6V24Z"></path></clipPath>
+    <clipPath id="bc-proveta"><rect x="253.2" y="20" width="33.6" height="191"></rect></clipPath>
+    <clipPath id="bc-bequer"><path d="M345.2 92V210Q345.2 220.8 356 220.8H456Q466.8 220.8 466.8 210V92Z"></path></clipPath>
+    <clipPath id="bc-tubo1"><path d="M507.2 40V196a7.8 7.8 0 0 0 15.6 0V40Z"></path></clipPath>
+    <clipPath id="bc-tubo2"><path d="M539.2 56V196a7.8 7.8 0 0 0 15.6 0V56Z"></path></clipPath>
+  </defs>
+
+  <!-- Erlenmeyer -->
+  <g clip-path="url(#bc-frasco)">
+    <g class="bancada__nivel" style="--atraso: 0ms">
+      <rect class="bancada__liquido" x="20" y="148" width="180" height="76"></rect>
+      <path class="bancada__superficie" d="M58 148H162"></path>
+      <circle class="bancada__bolha" cx="96" cy="180" r="5"></circle>
+      <circle class="bancada__bolha" cx="121" cy="198" r="3.5"></circle>
+      <circle class="bancada__bolha" cx="80" cy="203" r="2.5"></circle>
+      <circle class="bancada__bolha" cx="136" cy="168" r="2"></circle>
+    </g>
+  </g>
+  <path class="bancada__vidro" d="M84 24H136M92 24V90L27 208Q22 222 37 222H183Q198 222 193 208L128 90V24"></path>
+  <path class="bancada__marca" d="M152 172h12M156 190h10M152 206h12"></path>
+
+  <!-- Proveta -->
+  <g clip-path="url(#bc-proveta)">
+    <g class="bancada__nivel" style="--atraso: 120ms">
+      <rect class="bancada__liquido" x="250" y="92" width="40" height="124"></rect>
+      <path class="bancada__superficie" d="M253 92Q270 99 287 92"></path>
+    </g>
+  </g>
+  <path class="bancada__vidro" d="M246 20H294M252 20V212M288 20V212"></path>
+  <path class="bancada__vidro bancada__base" d="M234 222L246 212H294L306 222Z"></path>
+  <path
+    class="bancada__marca"
+    d="M252 40h8M252 50h8M252 60h8M252 70h8M252 80h14M252 90h8M252 100h8M252 110h8M252 120h8M252 130h14M252 140h8M252 150h8M252 160h8M252 170h8M252 180h14M252 190h8M252 200h8"
+  ></path>
+
+  <!-- Béquer -->
+  <g clip-path="url(#bc-bequer)">
+    <g class="bancada__nivel" style="--atraso: 220ms">
+      <rect class="bancada__liquido" x="340" y="166" width="132" height="58"></rect>
+      <path class="bancada__superficie" d="M345 166H467"></path>
+      <circle class="bancada__bolha" cx="410" cy="196" r="3"></circle>
+      <circle class="bancada__bolha" cx="428" cy="184" r="2"></circle>
+    </g>
+  </g>
+  <path class="bancada__vidro" d="M334 88Q341 89 344 96V210Q344 222 356 222H456Q468 222 468 210V94Q468 89 474 88"></path>
+  <path class="bancada__marca" d="M454 112h14M458 132h10M454 152h14M458 172h10M454 192h14"></path>
+
+  <!-- Tubos de ensaio na estante -->
+  <g clip-path="url(#bc-tubo1)">
+    <g class="bancada__nivel" style="--atraso: 320ms">
+      <rect class="bancada__liquido" x="504" y="118" width="22" height="90"></rect>
+      <path class="bancada__superficie" d="M507 118H523"></path>
+    </g>
+  </g>
+  <g clip-path="url(#bc-tubo2)">
+    <g class="bancada__nivel" style="--atraso: 400ms">
+      <rect class="bancada__liquido" x="536" y="164" width="22" height="44"></rect>
+      <path class="bancada__superficie" d="M539 164H555"></path>
+    </g>
+  </g>
+  <path class="bancada__vidro" d="M502 40H528M506 40V196a9 9 0 0 0 18 0V40M534 56H560M538 56V196a9 9 0 0 0 18 0V56"></path>
+  <rect class="bancada__vidro bancada__base" x="494" y="140" width="72" height="9" rx="2"></rect>
+  <path class="bancada__vidro" d="M499 149V222M561 149V222M494 214H566"></path>
+</svg>

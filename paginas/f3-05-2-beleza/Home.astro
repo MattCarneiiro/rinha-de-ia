@@ -1,0 +1,1777 @@
+---
+/*
+ * Rinha de IA · final · conceito Beleza.
+ * "Atlas de morfogênese": a home como um atlas científico em cinco pranchas. Nada é desenhado
+ * à mão: o nome, as culturas dos projetos e as lâminas dos artigos crescem por reação e difusão
+ * (Gray-Scott), no navegador (WebGL) ou na hora em que o HTML é gerado (CPU).
+ */
+import '@fontsource/bricolage-grotesque/latin-200.css';
+import '@fontsource/bricolage-grotesque/latin-400.css';
+import '@fontsource/bricolage-grotesque/latin-800.css';
+import '@fontsource/ibm-plex-sans/latin-400.css';
+import '@fontsource/ibm-plex-sans/latin-300-italic.css';
+import '@fontsource/jetbrains-mono/latin-400.css';
+import '@fontsource/jetbrains-mono/latin-500.css';
+
+import { site } from '@/config/site';
+import { getArtigos, getMinutosLeitura, getProjetos, slugOf, dataISO } from '@/lib/content';
+import { path } from '@/i18n/routes';
+import { formatarData, useT } from '@/i18n/ui';
+import { amostra } from './morfogenese';
+import { CATALOGO, REGIMES, genoma, num, regimesPara } from './regimes';
+
+const t = useT('pt');
+const textos = site.textos.pt;
+const ano = new Date().getFullYear();
+
+/** Placeholder do site: texto entre [colchetes]. */
+const ph = (s: string) => /\[[^\]]+\]/.test(s);
+const romanos = ['I', 'II', 'III', 'IV', 'V'];
+const dois = (n: number) => String(n).padStart(2, '0');
+
+// Hero: "Construo projetos com *IA* e ..." → a palavra marcada ganha peso.
+const tituloPartes = t('hero.title').split('*');
+const [subAntes, subDepois] = t('hero.sub').split('{area}');
+
+const projetos = (await getProjetos('pt')).slice(0, 3);
+const regimes = regimesPara(projetos.map((p) => slugOf(p)));
+const culturas = await Promise.all(
+  projetos.map(async (p, i) => {
+    const slug = slugOf(p);
+    const regime = regimes[i]!;
+    const semente = genoma(slug);
+    return { p, slug, regime, semente, retrato: await amostra({ n: 80, regime, semente, iteracoes: 2400 }) };
+  }),
+);
+
+const artigos = (await getArtigos('pt')).slice(0, 3);
+const laminas = await Promise.all(
+  artigos.map(async (a) => {
+    const slug = slugOf(a);
+    const semente = genoma(slug + a.data.titulo);
+    const regime = CATALOGO[semente % CATALOGO.length]!;
+    const mancha = await amostra({ n: 96, regime, semente, densidade: 0.005, gota: true, iteracoes: 2800 });
+    return { a, slug, regime, minutos: getMinutosLeitura(a), mancha };
+  }),
+);
+
+// Textura do nome quando não há WebGL (ou JavaScript): coral crescido no servidor, emendável.
+const textura = await amostra({ n: 64, regime: REGIMES.coral, semente: 1952, periodico: true, densidade: 0.006 });
+
+// Legenda da tese: os cinco regimes, um espécime de cada.
+const legenda = await Promise.all(
+  CATALOGO.map(async (regime, i) => ({
+    regime,
+    letra: 'ABCDE'[i],
+    img: await amostra({ n: 76, regime, semente: 1952 + i, densidade: 0.012, gota: true, iteracoes: 2400 }),
+  })),
+);
+
+// O nome em duas metades: no celular elas empilham; no resto, ficam na mesma linha.
+const corte = Math.ceil(site.apelido.length / 2);
+const metades = [site.apelido.slice(0, corte), site.apelido.slice(corte)].filter(Boolean);
+
+const redes = [
+  { nome: 'GitHub', href: site.redes.github },
+  { nome: 'LinkedIn', href: site.redes.linkedin },
+  { nome: 'X', href: site.redes.x },
+  { nome: 'Bluesky', href: site.redes.bluesky },
+].filter((r): r is { nome: string; href: string } => Boolean(r.href));
+
+const estado = { 'no-ar': 'cheio', 'em-andamento': 'meio', 'open-source': 'vazio' } as const;
+---
+
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{site.nome} · Atlas de morfogênese (Rinha · final · Beleza)</title>
+    <meta name="description" content={textos.descricao} />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#05070a" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>
+      (() => {
+        let tema = null;
+        try {
+          tema = localStorage.getItem('theme');
+        } catch {}
+        const r = document.documentElement;
+        r.dataset.theme = tema === 'light' ? 'light' : 'dark';
+        r.classList.add('js');
+      })();
+    </script>
+  </head>
+  <body class="atlas" style={`--textura: url("${textura}")`}>
+    <a class="pular" href="#conteudo">{t('skip')}</a>
+
+    <header class="topo" data-esteril>
+      <a class="topo__marca" href={path('pt', 'home')} aria-label={`${site.nome}, ${t('logoAria')}`}>
+        <svg class="topo__placa" viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="16" r="14.5"></circle>
+          <circle cx="16" cy="16" r="11"></circle>
+          <circle class="cheio" cx="12.5" cy="13" r="2.4"></circle>
+          <circle class="cheio" cx="19.5" cy="17.5" r="1.7"></circle>
+          <circle class="cheio" cx="14.5" cy="20.5" r="1.1"></circle>
+        </svg>
+        <span>{site.nome}</span>
+      </a>
+      <nav class="topo__nav" aria-label={t('nav.aria')}>
+        <ul role="list">
+          <li><a href={path('pt', 'projetos')}>{t('nav.projetos')}</a></li>
+          <li><a href={path('pt', 'artigos')}>{t('nav.artigos')}</a></li>
+          <li><a href={path('pt', 'sobre')}>{t('nav.sobre')}</a></li>
+          <li><a href="#contato">{t('nav.contato')}</a></li>
+        </ul>
+      </nav>
+      <div class="topo__acoes">
+        <button class="luz" type="button" role="switch" aria-checked="false" data-luz>
+          <span class="luz__trilho" aria-hidden="true"><span class="luz__botao"></span></span>
+          <span>Campo claro</span>
+        </button>
+        <a class="topo__idioma" href={path('en', 'home')} hreflang="en" lang="en">EN<span class="vh"> · English</span></a>
+      </div>
+    </header>
+
+    <main id="conteudo" tabindex="-1">
+      <!-- Prancha I · Semeadura -->
+      <section class="semeadura" aria-labelledby="titulo-home" data-semeadura>
+        <canvas
+          class="semeadura__tela"
+          role="img"
+          aria-label={`O nome ${site.apelido} escrito por uma reação química simulada: um coral verde que cresce dentro das letras. Clique na placa para pingar reagente.`}
+        ></canvas>
+        <p class="semeadura__nome" aria-hidden="true" data-nome>{metades.map((m) => <span class="semeadura__linha" data-linha>{m}<span class="linha-base" data-linha-base /></span>)}</p>
+
+        <div class="semeadura__base">
+          <div class="legenda" data-esteril>
+            <p class="rotulo">{t('hero.eyebrow')}</p>
+            <h1 id="titulo-home" class="legenda__titulo">
+              <span class="vh">{site.nome}: </span>
+              {tituloPartes.map((parte, i) => (i % 2 ? <strong>{parte}</strong> : parte))}
+            </h1>
+            <p class="legenda__sub">
+              {subAntes}<span data-placeholder={ph(textos.area) ? '' : undefined}>{textos.area}</span>{subDepois}
+            </p>
+            <p class="acoes">
+              <a class="botao botao--cheio" href="#projetos">{t('hero.ctaProjetos')}<span aria-hidden="true"> ↓</span></a>
+              <a class="botao" href="#artigos">{t('hero.ctaArtigos')}<span aria-hidden="true"> ↓</span></a>
+            </p>
+          </div>
+
+          <aside class="instrumento" aria-label="Controles da cultura" data-esteril>
+            <p class="rotulo">Prancha I · Semeadura</p>
+            <dl class="instrumento__leitura">
+              <div><dt>estado</dt><dd data-estado>semeando</dd></div>
+              <div><dt>geração</dt><dd class="num" data-geracao aria-hidden="true">000 000</dd></div>
+              <div><dt>f · k</dt><dd class="num" data-fk>{num(REGIMES.coral.f)} · {num(REGIMES.coral.k)}</dd></div>
+            </dl>
+            <fieldset class="regimes">
+              <legend>Regime dentro das letras</legend>
+              <div class="regimes__opcoes">
+                {
+                  CATALOGO.map((r) => (
+                    <label class="regimes__opcao">
+                      <input type="radio" name="regime" value={r.nome} data-f={r.f} data-k={r.k} checked={r.nome === 'coral'} />
+                      <span>{r.nome}</span>
+                    </label>
+                  ))
+                }
+              </div>
+            </fieldset>
+            <div class="instrumento__botoes">
+              <button type="button" class="botao botao--mini" data-pingar>Pingar reagente</button>
+              <button type="button" class="botao botao--mini" data-pausar aria-pressed="false">Pausar</button>
+              <button type="button" class="botao botao--mini" data-recomecar>Recomeçar</button>
+            </div>
+            <p class="instrumento__dica">Clique ou arraste na placa para pingar reagente.</p>
+            <p class="escala" aria-hidden="true">
+              <span class="escala__barra"></span>
+              <span>64 px = <span data-celulas>32</span> células</span>
+            </p>
+            <p class="vh" role="status" data-anuncio></p>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Prancha II · Tese -->
+      <section class="prancha tese" aria-labelledby="tese-titulo">
+        <div class="moldura">
+          <p class="rotulo">Prancha II · Tese</p>
+          <div class="tese__topo">
+            <h2 id="tese-titulo" class="tese__frase" data-foco>
+              Regras simples, repetidas com paciência, viram <em>forma</em>.
+            </h2>
+            <figure class="especimes">
+              <figcaption class="rotulo">Legenda · cinco regimes</figcaption>
+              <ol role="list">
+                {
+                  legenda.map(({ regime, letra, img }) => (
+                    <li class="especime">
+                      <span class="especime__img" style={`--img: url("${img}")`} aria-hidden="true" />
+                      <span class="especime__nome">
+                        {letra}. {regime.nome}
+                      </span>
+                      <span class="especime__fk num">
+                        f {num(regime.f)} · k {num(regime.k)}
+                      </span>
+                    </li>
+                  ))
+                }
+              </ol>
+            </figure>
+          </div>
+          <div class="tese__grade">
+            <p>
+              Em 1952, Alan Turing publicou <cite>The Chemical Basis of Morphogenesis</cite>. A ideia: duas
+              substâncias que reagem entre si e se espalham em velocidades diferentes bastam para desenhar
+              manchas, listras e labirintos.
+            </p>
+            <p>
+              Nesta página nada foi desenhado à mão. O nome lá em cima, as culturas dos projetos e as lâminas dos
+              artigos saem do modelo de Gray-Scott, uma dessas reações, calculado no seu navegador ou na hora em
+              que o site foi gerado.
+            </p>
+            <figure class="equacao">
+              <p class="equacao__linha" aria-hidden="true">
+                <span>∂u/∂t</span><span>=</span><span>D<sub>u</sub>∇²u − uv² + f(1 − u)</span>
+              </p>
+              <p class="equacao__linha" aria-hidden="true">
+                <span>∂v/∂t</span><span>=</span><span>D<sub>v</sub>∇²v + uv² − (k + f)v</span>
+              </p>
+              <figcaption>
+                <span class="vh">Equações de Gray-Scott: a variação de u é a difusão de u menos u vezes v ao quadrado mais f vezes um menos u; a variação de v é a difusão de v mais u vezes v ao quadrado menos k mais f vezes v. </span>
+                f alimenta, k remove. Cada par de valores dá uma forma diferente.
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- Prancha III · Culturas (projetos) -->
+      <section class="prancha culturas" id="projetos" aria-labelledby="projetos-titulo">
+        <div class="moldura">
+          <div class="cabeca">
+            <p class="rotulo">Prancha III · Culturas</p>
+            <h2 id="projetos-titulo" class="titulo-grande">{t('home.projetosTitulo')}</h2>
+            <p class="cabeca__sub">
+              Cada projeto ganhou uma cultura própria. O regime de crescimento é escolhido pelo nome dele, então o
+              padrão não se repete.
+            </p>
+            <a class="seta" href={path('pt', 'projetos')}>{t('home.verTodos')}</a>
+          </div>
+
+          <ol class="culturas__lista" role="list">
+            {
+              culturas.map(({ p, slug, regime, semente, retrato }, i) => (
+                <li class="cultura" data-lado={i % 2 ? 'dir' : 'esq'} data-ordem={i + 1}>
+                  <figure
+                    class="placa"
+                    data-placa
+                    data-f={regime.f}
+                    data-k={regime.k}
+                    data-semente={semente}
+                    style={`--retrato: url("${retrato}")`}
+                  >
+                    <div class="placa__vidro">
+                      <div class="placa__retrato" aria-hidden="true" />
+                      <canvas
+                        role="img"
+                        aria-label={`Cultura do projeto ${p.data.titulo}: padrão ${regime.nome}, calculado a partir do nome.`}
+                      />
+                      <span class="placa__reflexo" aria-hidden="true" />
+                    </div>
+                    <figcaption class="placa__legenda">
+                      Fig. {i + 1} · {regime.nome} · f {num(regime.f)} · k {num(regime.k)}
+                    </figcaption>
+                  </figure>
+
+                  <article class="ficha" aria-labelledby={`cultura-${slug}`}>
+                    <p class="rotulo">
+                      Cultura {dois(i + 1)} · <span data-placeholder={ph(p.data.categoria) ? '' : undefined}>{p.data.categoria}</span>
+                    </p>
+                    <h3 class="ficha__titulo" id={`cultura-${slug}`}>
+                      <a href={path('pt', 'projetos', slug)} data-placeholder={ph(p.data.titulo) ? '' : undefined}>
+                        {p.data.titulo}
+                      </a>
+                    </h3>
+                    <p class="ficha__texto" data-placeholder={ph(p.data.descricao) ? '' : undefined}>{p.data.descricao}</p>
+                    <dl class="ficha__dados">
+                      <div>
+                        <dt>Estado</dt>
+                        <dd>
+                          <svg class={`estado estado--${estado[p.data.status]}`} viewBox="0 0 12 12" aria-hidden="true">
+                            <circle cx="6" cy="6" r="4.5" />
+                            {estado[p.data.status] === 'meio' && <path d="M6 1.5 A4.5 4.5 0 0 0 6 10.5 Z" />}
+                          </svg>
+                          {t(`status.${p.data.status}` as const)}
+                        </dd>
+                      </div>
+                      {p.data.stack.length > 0 && (
+                        <div>
+                          <dt>{t('projetos.stack')}</dt>
+                          <dd>
+                            <ul role="list" class="ficha__stack">
+                              {p.data.stack.map((s) => (
+                                <li data-placeholder={ph(s) ? '' : undefined}>{s}</li>
+                              ))}
+                            </ul>
+                          </dd>
+                        </div>
+                      )}
+                      <div>
+                        <dt>Semente</dt>
+                        <dd class="num">{semente.toString(16).padStart(8, '0')}</dd>
+                      </div>
+                    </dl>
+                    <p class="ficha__links">
+                      <a class="seta" href={path('pt', 'projetos', slug)}>
+                        {t('projetos.ficha')}<span class="vh">: {p.data.titulo}</span>
+                      </a>
+                      {p.data.demo && (
+                        <a href={p.data.demo} target="_blank" rel="noopener noreferrer">
+                          {t('projetos.demo')}<span aria-hidden="true"> ↗</span>
+                          <span class="vh"> {t('newTab')}</span>
+                        </a>
+                      )}
+                      {p.data.codigo && (
+                        <a href={p.data.codigo} target="_blank" rel="noopener noreferrer">
+                          {t('projetos.codigo')}<span aria-hidden="true"> ↗</span>
+                          <span class="vh"> {t('newTab')}</span>
+                        </a>
+                      )}
+                    </p>
+                  </article>
+                </li>
+              ))
+            }
+          </ol>
+        </div>
+      </section>
+
+      <!-- Prancha IV · Lâminas (artigos) -->
+      <section class="prancha laminas" id="artigos" aria-labelledby="artigos-titulo">
+        <div class="moldura">
+          <div class="cabeca">
+            <p class="rotulo">Prancha IV · Lâminas</p>
+            <h2 id="artigos-titulo" class="titulo-grande">{t('home.artigosTitulo')}</h2>
+            <p class="cabeca__sub">{t('home.artigosSub')}</p>
+            <a class="seta" href={path('pt', 'artigos')}>{t('home.verTodosArtigos')}</a>
+          </div>
+
+          <ol class="laminas__lista" role="list">
+            {
+              laminas.map(({ a, slug, regime, minutos, mancha }, i) => (
+                <li class="lamina" data-lamina>
+                  <article class="lamina__vidro" aria-labelledby={`lamina-${slug}`}>
+                    <div class="lamina__rotulo">
+                      <span class="lamina__num">Lâm. {dois(i + 1)}</span>
+                      <time datetime={dataISO(a.data.data)}>{formatarData(a.data.data, 'pt')}</time>
+                      <span>{t('artigos.leitura', { min: minutos })}</span>
+                      <span class="lamina__tags">
+                        {a.data.tags.map((tag) => (
+                          <span data-placeholder={ph(tag) ? '' : undefined}>{tag}</span>
+                        ))}
+                      </span>
+                    </div>
+                    <div class="lamina__amostra" aria-hidden="true" style={`--mancha-img: url("${mancha}")`}>
+                      <span class="lamina__halo" />
+                      <span class="lamina__mancha" />
+                      <span class="lamina__laminula" />
+                      <span class="lamina__regime">{regime.nome}</span>
+                    </div>
+                    <div class="lamina__texto">
+                      <h3 class="lamina__titulo" id={`lamina-${slug}`}>
+                        <a href={path('pt', 'artigos', slug)} data-placeholder={ph(a.data.titulo) ? '' : undefined}>
+                          {a.data.titulo}
+                        </a>
+                      </h3>
+                      <p data-placeholder={ph(a.data.descricao) ? '' : undefined}>{a.data.descricao}</p>
+                    </div>
+                  </article>
+                </li>
+              ))
+            }
+          </ol>
+        </div>
+      </section>
+
+      <!-- Prancha V · Quem cultiva -->
+      <section class="prancha quem" id="sobre" aria-labelledby="sobre-titulo">
+        <div class="moldura quem__grade">
+          <div class="quem__sobre">
+            <p class="rotulo">Prancha V · Quem cultiva</p>
+            <h2 id="sobre-titulo" class="titulo-grande titulo-grande--menor">{t('sobre.oi', { nome: site.apelido })}</h2>
+            <p class="quem__bio" data-placeholder={ph(textos.bioCurta) ? '' : undefined}>{textos.bioCurta}</p>
+            <dl class="ficha__dados">
+              <div>
+                <dt>Cargo</dt>
+                <dd data-placeholder={ph(textos.cargo) ? '' : undefined}>{textos.cargo}</dd>
+              </div>
+              <div>
+                <dt>{t('sobre.tecnologias')}</dt>
+                <dd>
+                  <ul role="list" class="ficha__stack">
+                    {site.tecnologias.map((tec) => (
+                      <li data-placeholder={ph(tec) ? '' : undefined}>{tec}</li>
+                    ))}
+                  </ul>
+                </dd>
+              </div>
+            </dl>
+            <p class="ficha__links">
+              <a class="seta" href={path('pt', 'sobre')}>{t('nav.sobre')}</a>
+              <a href={textos.curriculo}>{t('sobre.cv')}</a>
+            </p>
+          </div>
+
+          <div class="contato" id="contato">
+            <h2 class="contato__titulo" id="contato-titulo">{t('contato.titulo')}</h2>
+            <p class="contato__sub">{t('contato.sub')}</p>
+            <a class="contato__email" href={`mailto:${site.email}`} data-placeholder={ph(site.email) ? '' : undefined}>
+              {site.email}
+            </a>
+            <ul class="contato__redes" role="list">
+              {
+                redes.map((r) => (
+                  <li>
+                    <a href={r.href} target="_blank" rel="noopener noreferrer me" data-placeholder={ph(r.href) ? '' : undefined}>
+                      {r.nome}<span aria-hidden="true"> ↗</span>
+                      <span class="vh"> {t('newTab')}</span>
+                    </a>
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="colofao">
+      <div class="moldura colofao__grade">
+        <p class="rotulo">Colofão</p>
+        <p class="colofao__texto">
+          Atlas de morfogênese, feito para a home de {site.nome}. Tipos: Bricolage Grotesque, IBM Plex Sans e JetBrains
+          Mono. Química: modelo de Gray-Scott, em WebGL escrito à mão e, nas lâminas, calculado na hora de gerar o site.
+          Ideia: Alan Turing, 1952.
+        </p>
+        <p class="colofao__fim">
+          <span>© {ano} {site.nome}</span>
+          <span>{t('footer.madeWith')}</span>
+          <a href={path('pt', 'rss')}>RSS</a>
+        </p>
+      </div>
+    </footer>
+
+    <script>
+      import { iniciarAtlas } from './atlas';
+      iniciarAtlas();
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  /* ---------- Tokens: campo escuro (padrão) e campo claro ---------- */
+  :root {
+    color-scheme: dark;
+    --fundo: #05070a;
+    --fundo-luz: #0d1218;
+    --fundo-2: #0a0d12;
+    --tinta: #e9ecdf;
+    --tinta-2: #9aa1ad;
+    --linha: rgba(233, 236, 223, 0.13);
+    --linha-forte: rgba(233, 236, 223, 0.34);
+    --acento: #b6ff3b;
+    --acento-tinta: #b6ff3b;
+    --sobre-acento: #05070a;
+    --plasma: #ff3d8b;
+    --cultura-baixo: #3c7012;
+    --cultura-alto: #c4ff62;
+    --cultura-brilho: #f4ffe4;
+    --cultura-halo: #ff3d8b;
+    --cultura-meio: #b6ff3b;
+    --mancha: #b6ff3b;
+    --mancha-halo: #ff3d8b;
+    --vidro: rgba(233, 236, 223, 0.028);
+    --vidro-borda: rgba(233, 236, 223, 0.16);
+    --vidro-brilho: rgba(255, 255, 255, 0.07);
+    --fosco: rgba(233, 236, 223, 0.045);
+    --grao: 0.05;
+
+    --display: 'Bricolage Grotesque', system-ui, sans-serif;
+    --texto: 'IBM Plex Sans', system-ui, sans-serif;
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    --margem: clamp(20px, 4.2vw, 64px);
+    --largura: 1320px;
+    --respiro: clamp(104px, 13vw, 208px);
+    --curva: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  :root[data-theme='light'] {
+    color-scheme: light;
+    --fundo: #ece8dc;
+    --fundo-luz: #f8f5ec;
+    --fundo-2: #f3efe5;
+    --tinta: #15171b;
+    --tinta-2: #565b65;
+    --linha: rgba(21, 23, 27, 0.14);
+    --linha-forte: rgba(21, 23, 27, 0.36);
+    --acento: #b6ff3b;
+    --acento-tinta: #3b6f00;
+    --sobre-acento: #15171b;
+    --plasma: #c2185b;
+    --cultura-baixo: #78a536;
+    --cultura-alto: #1a3606;
+    --cultura-brilho: #ffffff;
+    --cultura-halo: #c2185b;
+    --cultura-meio: #2f5a0c;
+    --mancha: #24480a;
+    --mancha-halo: #c2185b;
+    --vidro: rgba(255, 255, 255, 0.4);
+    --vidro-borda: rgba(21, 23, 27, 0.16);
+    --vidro-brilho: rgba(255, 255, 255, 0.7);
+    --fosco: rgba(21, 23, 27, 0.06);
+    --grao: 0.07;
+  }
+
+  /* ---------- Base ---------- */
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  * {
+    margin: 0;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    overflow-x: clip;
+    background: var(--fundo);
+    scroll-behavior: smooth;
+  }
+  body.atlas {
+    min-height: 100dvh;
+    background: var(--fundo);
+    color: var(--tinta);
+    font: 400 1.0625rem/1.7 var(--texto);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+    transition:
+      background-color 0.5s var(--curva),
+      color 0.5s var(--curva);
+  }
+  /* Grão de ágar: ruído fixo, quase invisível. */
+  body.atlas::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    pointer-events: none;
+    opacity: var(--grao);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.4 -0.2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E");
+    mix-blend-mode: overlay;
+  }
+  :where(.atlas) img,
+  :where(.atlas) svg,
+  :where(.atlas) canvas {
+    display: block;
+    max-width: 100%;
+  }
+  :where(.atlas) a {
+    color: inherit;
+  }
+  :where(.atlas) button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+  }
+  .atlas ul[role='list'],
+  .atlas ol[role='list'] {
+    list-style: none;
+    padding: 0;
+  }
+  .atlas h1,
+  .atlas h2,
+  .atlas h3 {
+    font-family: var(--display);
+    text-wrap: balance;
+  }
+  .atlas p {
+    text-wrap: pretty;
+  }
+  .atlas ::selection {
+    background: var(--acento);
+    color: #05070a;
+  }
+  .atlas :focus-visible {
+    outline: 2px solid var(--acento-tinta);
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+  main:focus {
+    outline: none;
+  }
+  .vh {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .pular {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 100;
+    padding: 12px 18px;
+    background: var(--acento);
+    color: #05070a;
+    font: 500 0.75rem/1 var(--mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    text-decoration: none;
+    transform: translateY(-200%);
+  }
+  .pular:focus {
+    transform: none;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  [data-placeholder] {
+    text-decoration: underline dashed color-mix(in srgb, currentColor 45%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+  }
+
+  /* ---------- Peças comuns ---------- */
+  .moldura {
+    width: 100%;
+    max-width: calc(var(--largura) + var(--margem) * 2);
+    margin-inline: auto;
+    padding-inline: var(--margem);
+  }
+  .rotulo {
+    font: 500 0.75rem/1.35 var(--mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--tinta-2);
+  }
+  .prancha {
+    position: relative;
+    padding-block: var(--respiro);
+    border-top: 1px solid var(--linha);
+  }
+  /* marcas de registro nos cantos de cada prancha, como num atlas impresso */
+  .prancha::before {
+    --borda: max(var(--margem), calc((100vw - var(--largura)) / 2));
+    content: '';
+    position: absolute;
+    top: -9px;
+    left: calc(var(--borda) - 9px);
+    right: calc(var(--borda) - 9px);
+    height: 19px;
+    pointer-events: none;
+    background:
+      linear-gradient(var(--tinta), var(--tinta)) left 0 top 9px / 19px 1px no-repeat,
+      linear-gradient(var(--tinta), var(--tinta)) left 9px top 0 / 1px 19px no-repeat,
+      linear-gradient(var(--tinta), var(--tinta)) right 0 top 9px / 19px 1px no-repeat,
+      linear-gradient(var(--tinta), var(--tinta)) right 9px top 0 / 1px 19px no-repeat;
+    opacity: 0.55;
+  }
+  .cabeca {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 32px;
+    row-gap: 12px;
+    align-items: end;
+    margin-bottom: clamp(56px, 8vw, 120px);
+  }
+  .cabeca .rotulo {
+    grid-column: 1 / -1;
+  }
+  .cabeca .titulo-grande {
+    grid-column: 1;
+  }
+  .cabeca__sub {
+    grid-column: 1;
+    max-width: 44ch;
+    color: var(--tinta-2);
+  }
+  .cabeca .seta {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+    align-self: end;
+  }
+  .titulo-grande {
+    font-weight: 200;
+    font-size: clamp(3.5rem, 1.2rem + 9vw, 10rem);
+    line-height: 0.86;
+    letter-spacing: -0.05em;
+    margin-left: -0.05em;
+  }
+  .titulo-grande--menor {
+    font-size: clamp(2.75rem, 1rem + 6.2vw, 7rem);
+    line-height: 0.92;
+  }
+  .seta,
+  .ficha__links a,
+  .contato__redes a,
+  .colofao a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font: 500 0.8125rem/1.2 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+    border-bottom: 1px solid var(--linha-forte);
+    transition:
+      color 0.25s var(--curva),
+      border-color 0.25s var(--curva);
+  }
+  .seta:hover,
+  .ficha__links a:hover,
+  .contato__redes a:hover,
+  .colofao a:hover {
+    color: var(--acento-tinta);
+    border-color: currentColor;
+  }
+  .botao {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 48px;
+    padding: 0 22px;
+    border: 1px solid var(--linha-forte);
+    border-radius: 999px;
+    font: 500 0.8125rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+    background: color-mix(in srgb, var(--fundo) 70%, transparent);
+    transition:
+      background-color 0.25s var(--curva),
+      border-color 0.25s var(--curva),
+      color 0.25s var(--curva),
+      transform 0.15s var(--curva);
+  }
+  .botao:hover {
+    border-color: var(--tinta);
+  }
+  .botao:active {
+    transform: scale(0.97);
+  }
+  .botao--cheio {
+    background: var(--acento);
+    border-color: var(--acento);
+    color: #05070a;
+  }
+  .botao--cheio:hover {
+    background: var(--tinta);
+    border-color: var(--tinta);
+    color: var(--fundo);
+  }
+  .botao--mini {
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 0.75rem;
+  }
+  .botao[aria-pressed='true'] {
+    background: var(--tinta);
+    color: var(--fundo);
+    border-color: var(--tinta);
+  }
+  .botao:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* ---------- Topo ---------- */
+  .topo {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 10;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 16px;
+    padding: 18px var(--margem);
+  }
+  .topo__marca {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    font: 800 1.125rem/1 var(--display);
+    letter-spacing: -0.02em;
+    text-decoration: none;
+  }
+  .topo__placa {
+    width: 28px;
+    height: 28px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.2;
+  }
+  .topo__placa .cheio {
+    fill: var(--acento-tinta);
+    stroke: none;
+  }
+  .topo__nav ul {
+    display: flex;
+    gap: clamp(4px, 1.6vw, 24px);
+  }
+  .topo__nav a,
+  .topo__idioma {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 8px;
+    font: 500 0.75rem/1 var(--mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--tinta);
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0 1px;
+    background-repeat: no-repeat;
+    background-position: 8px calc(100% - 10px);
+    transition: background-size 0.3s var(--curva);
+  }
+  .topo__nav a:hover,
+  .topo__idioma:hover {
+    background-size: calc(100% - 16px) 1px;
+  }
+  .topo__acoes {
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .luz {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding-inline: 8px;
+    font: 500 0.75rem/1 var(--mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .luz__trilho {
+    position: relative;
+    width: 34px;
+    height: 18px;
+    border: 1px solid var(--linha-forte);
+    border-radius: 999px;
+  }
+  .luz__botao {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--tinta);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--tinta) 18%, transparent);
+    transition: transform 0.3s var(--curva);
+  }
+  .luz[aria-checked='true'] .luz__botao {
+    transform: translateX(16px);
+  }
+
+  /* ---------- Prancha I · Semeadura ---------- */
+  .semeadura {
+    position: relative;
+    isolation: isolate;
+    min-height: max(100svh, 680px);
+    display: grid;
+    grid-template-rows: 104px auto minmax(0, 1fr);
+    padding: 0 var(--margem) clamp(20px, 3vw, 40px);
+    background: radial-gradient(120% 90% at 46% 38%, var(--fundo-luz) 0%, var(--fundo) 62%);
+  }
+  .semeadura::after {
+    /* graticula: marcas de régua na borda esquerda e embaixo */
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      repeating-linear-gradient(to bottom, var(--linha-forte) 0 1px, transparent 1px 16px) left 0 top 0 / 8px 100% no-repeat,
+      repeating-linear-gradient(to bottom, var(--linha-forte) 0 1px, transparent 1px 80px) left 0 top 0 / 16px 100% no-repeat,
+      repeating-linear-gradient(to right, var(--linha-forte) 0 1px, transparent 1px 16px) left 0 bottom 0 / 100% 8px no-repeat,
+      repeating-linear-gradient(to right, var(--linha-forte) 0 1px, transparent 1px 80px) left 0 bottom 0 / 100% 16px no-repeat;
+    opacity: 0.7;
+  }
+  .semeadura__tela {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: pan-y;
+    cursor: crosshair;
+  }
+  .semeadura > :not(canvas) {
+    position: relative;
+    z-index: 1;
+  }
+  .semeadura__nome {
+    grid-row: 2;
+    align-self: start;
+    pointer-events: none;
+    user-select: none;
+    font: 800 clamp(7rem, min(calc((100vw - 2 * var(--margem)) / 2.24), calc((100svh - 500px) * 1.35)), 44rem) / 0.76
+      var(--display);
+    letter-spacing: -0.045em;
+    margin-left: -0.05em;
+    white-space: nowrap;
+    color: var(--cultura-alto);
+    -webkit-mask-image: var(--textura);
+    mask-image: var(--textura);
+    -webkit-mask-size: 128px;
+    mask-size: 128px;
+  }
+  .js .semeadura__nome {
+    color: transparent;
+  }
+  .sem-gl .semeadura__nome {
+    color: var(--cultura-alto);
+  }
+  .linha-base {
+    display: inline-block;
+    width: 0;
+    height: 0;
+  }
+  .semeadura__base {
+    grid-row: 3;
+    align-self: end;
+    padding-top: 32px;
+    display: grid;
+    grid-template-columns: minmax(0, 40rem) minmax(0, 1fr);
+    align-items: end;
+    gap: 32px;
+    pointer-events: none;
+  }
+  .legenda,
+  .instrumento {
+    pointer-events: auto;
+  }
+  .legenda {
+    display: grid;
+    gap: 16px;
+  }
+  .legenda__titulo {
+    font-weight: 200;
+    font-size: clamp(2rem, 1.2rem + 1.9vw, 2.875rem);
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+  }
+  .legenda__titulo strong {
+    font-weight: 800;
+    color: var(--acento-tinta);
+  }
+  .legenda__sub {
+    max-width: 46ch;
+    color: var(--tinta-2);
+  }
+  .acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+  }
+  .instrumento {
+    justify-self: end;
+    display: grid;
+    gap: 12px;
+    width: min(100%, 25rem);
+    padding-top: 14px;
+    border-top: 1px solid var(--linha-forte);
+    font: 400 0.75rem/1.5 var(--mono);
+  }
+  .instrumento__leitura {
+    display: grid;
+    gap: 2px;
+  }
+  .instrumento__leitura div {
+    display: grid;
+    grid-template-columns: 7.5em 1fr;
+  }
+  .instrumento__leitura dt {
+    color: var(--tinta-2);
+  }
+  .regimes {
+    border: 0;
+    padding: 0;
+    min-width: 0;
+  }
+  .regimes legend {
+    padding: 0;
+    margin-bottom: 6px;
+    color: var(--tinta-2);
+  }
+  .regimes__opcoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .regimes__opcao {
+    position: relative;
+    cursor: pointer;
+  }
+  .regimes__opcao input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    margin: 0;
+    cursor: pointer;
+  }
+  .regimes__opcao span {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px dashed var(--linha-forte);
+    border-radius: 999px;
+    transition:
+      background-color 0.25s var(--curva),
+      color 0.25s var(--curva),
+      border-color 0.25s var(--curva);
+  }
+  .regimes__opcao:hover span {
+    border-color: var(--tinta);
+  }
+  .regimes__opcao input:checked + span {
+    border-style: solid;
+    border-color: var(--acento-tinta);
+    color: var(--acento-tinta);
+  }
+  .regimes__opcao input:focus-visible + span {
+    outline: 2px solid var(--acento-tinta);
+    outline-offset: 3px;
+  }
+  .instrumento__botoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .instrumento__dica {
+    color: var(--tinta-2);
+  }
+  .escala {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--tinta-2);
+  }
+  .escala__barra {
+    width: 64px;
+    height: 7px;
+    border: 1px solid var(--tinta);
+    border-top: 0;
+  }
+  .sem-gl .regimes,
+  html:not(.js) .regimes,
+  .sem-gl .instrumento__botoes,
+  .sem-gl .instrumento__dica,
+  .sem-gl .escala,
+  .sem-gl .instrumento__leitura {
+    display: none;
+  }
+  html:not(.js) .instrumento__botoes,
+  html:not(.js) .instrumento__dica,
+  html:not(.js) .escala,
+  html:not(.js) .instrumento__leitura {
+    display: none;
+  }
+
+  /* ---------- Prancha II · Tese ---------- */
+  .tese .rotulo {
+    margin-bottom: clamp(32px, 4vw, 56px);
+  }
+  .tese__topo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem);
+    gap: clamp(32px, 5vw, 96px);
+    align-items: end;
+  }
+  .especimes {
+    display: grid;
+    gap: 16px;
+  }
+  .especimes ol {
+    display: grid;
+    gap: 10px;
+  }
+  .especime {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    column-gap: 16px;
+    align-items: center;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--linha);
+  }
+  .especime__img {
+    grid-row: span 2;
+    width: 64px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--mancha);
+    -webkit-mask: var(--img) center / 100% 100% no-repeat;
+    mask: var(--img) center / 100% 100% no-repeat;
+  }
+  .especime__nome {
+    font: 400 1.25rem/1.1 var(--display);
+    letter-spacing: -0.01em;
+  }
+  .especime__fk {
+    font: 400 0.75rem/1.4 var(--mono);
+    color: var(--tinta-2);
+  }
+  .tese__frase {
+    max-width: 14ch;
+    font-weight: 200;
+    font-size: clamp(2.75rem, 0.9rem + 7.2vw, 8.5rem);
+    line-height: 0.94;
+    letter-spacing: -0.045em;
+    margin-left: -0.05em;
+  }
+  .tese__frase em {
+    font-style: normal;
+    font-weight: 800;
+    color: var(--acento-tinta);
+  }
+  .tese__frase .palavra {
+    will-change: filter, opacity;
+  }
+  .tese__grade {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: clamp(24px, 3vw, 48px);
+    margin-top: clamp(56px, 8vw, 128px);
+  }
+  .tese__grade > p {
+    grid-column: span 4;
+    color: var(--tinta-2);
+  }
+  .tese__grade > p:first-child {
+    grid-column: 5 / span 4;
+  }
+  .tese cite {
+    font-style: italic;
+    font-weight: 300;
+    color: var(--tinta);
+  }
+  .equacao {
+    grid-column: 5 / -1;
+    margin-top: clamp(16px, 3vw, 40px);
+    padding-top: 24px;
+    border-top: 1px solid var(--linha);
+    display: grid;
+    gap: 6px;
+  }
+  .equacao__linha {
+    display: grid;
+    grid-template-columns: 4.2em 1.2em 1fr;
+    font: 200 clamp(1.25rem, 0.8rem + 1.5vw, 2.25rem) / 1.3 var(--display);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  .equacao__linha sub {
+    font-size: 0.5em;
+  }
+  .equacao figcaption {
+    margin-top: 12px;
+    font: italic 300 1rem/1.5 var(--texto);
+    color: var(--tinta-2);
+  }
+
+  /* ---------- Prancha III · Culturas ---------- */
+  .culturas__lista {
+    display: grid;
+    gap: clamp(72px, 10vw, 160px);
+  }
+  .cultura {
+    --placa: clamp(260px, 36vw, 520px);
+    display: grid;
+    grid-template-columns: var(--placa) minmax(0, 27rem);
+    align-items: center;
+    gap: clamp(40px, 7vw, 120px);
+  }
+  .cultura[data-ordem='2'] {
+    --placa: clamp(240px, 29vw, 420px);
+  }
+  .cultura[data-ordem='3'] {
+    --placa: clamp(250px, 32vw, 470px);
+    margin-left: clamp(0px, 9vw, 140px);
+  }
+  .cultura[data-lado='dir'] {
+    grid-template-columns: minmax(0, 27rem) var(--placa);
+    justify-content: end;
+  }
+  .cultura[data-lado='dir'] .placa {
+    order: 2;
+  }
+  .placa {
+    position: relative;
+    display: grid;
+    gap: 16px;
+  }
+  .placa__vidro {
+    position: relative;
+    width: var(--placa);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 50% 50%, transparent 60%, color-mix(in srgb, var(--tinta) 5%, transparent) 70.5%, transparent 71%),
+      radial-gradient(circle at 42% 38%, var(--fundo-luz), var(--fundo-2) 75%);
+    box-shadow:
+      0 0 0 1px var(--vidro-borda),
+      0 0 0 9px color-mix(in srgb, var(--tinta) 3%, transparent),
+      0 0 0 10px var(--vidro-borda),
+      0 40px 80px -40px rgba(0, 0, 0, 0.55);
+  }
+  .placa__vidro canvas,
+  .placa__retrato {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+  }
+  .placa__retrato {
+    background: var(--cultura-alto);
+    -webkit-mask: var(--retrato) center / 100% 100% no-repeat;
+    mask: var(--retrato) center / 100% 100% no-repeat;
+    opacity: 0.92;
+  }
+  .js .placa.viva .placa__retrato {
+    display: none;
+  }
+  .placa__reflexo {
+    position: absolute;
+    inset: 3%;
+    border-radius: 50%;
+    pointer-events: none;
+    background:
+      radial-gradient(60% 40% at 30% 18%, var(--vidro-brilho), transparent 60%),
+      radial-gradient(30% 22% at 76% 84%, color-mix(in srgb, var(--vidro-brilho) 50%, transparent), transparent 70%);
+    mix-blend-mode: screen;
+  }
+  :root[data-theme='light'] .placa__reflexo {
+    mix-blend-mode: normal;
+    opacity: 0.6;
+  }
+  .placa__legenda {
+    font: italic 300 0.9375rem/1.4 var(--texto);
+    color: var(--tinta-2);
+    padding-left: 4px;
+  }
+  .ficha {
+    position: relative;
+    display: grid;
+    gap: 14px;
+  }
+  /* linha de chamada da prancha: da ficha até a placa */
+  .ficha::before {
+    content: '';
+    position: absolute;
+    top: 0.65rem;
+    right: calc(100% + 12px);
+    width: clamp(28px, 6vw, 104px);
+    height: 1px;
+    background: var(--linha-forte);
+  }
+  .ficha::after {
+    content: '';
+    position: absolute;
+    top: calc(0.65rem - 3px);
+    right: calc(100% + 12px + clamp(28px, 6vw, 104px));
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    border: 1px solid var(--tinta);
+  }
+  .cultura[data-lado='dir'] .ficha::before {
+    right: auto;
+    left: calc(100% + 12px);
+  }
+  .cultura[data-lado='dir'] .ficha::after {
+    right: auto;
+    left: calc(100% + 12px + clamp(28px, 6vw, 104px));
+  }
+  .ficha__titulo {
+    font-weight: 400;
+    font-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.75rem);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+  .ficha__titulo a {
+    text-decoration: none;
+  }
+  .ficha__titulo a:hover {
+    color: var(--acento-tinta);
+  }
+  .ficha__texto {
+    color: var(--tinta-2);
+  }
+  .ficha__dados {
+    display: grid;
+    border-top: 1px solid var(--linha);
+    font: 400 0.8125rem/1.5 var(--mono);
+  }
+  .ficha__dados > div {
+    display: grid;
+    grid-template-columns: 7.5em minmax(0, 1fr);
+    gap: 12px;
+    padding-block: 9px;
+    border-bottom: 1px solid var(--linha);
+  }
+  .ficha__dados dt {
+    color: var(--tinta-2);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-size: 0.75rem;
+  }
+  .ficha__dados dd {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .ficha__stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+  }
+  .estado {
+    width: 12px;
+    height: 12px;
+    flex: none;
+    stroke: var(--acento-tinta);
+    stroke-width: 1.5;
+    fill: none;
+  }
+  .estado--cheio,
+  .estado path {
+    fill: var(--acento-tinta);
+  }
+  .ficha__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 22px;
+  }
+
+  /* ---------- Prancha IV · Lâminas ---------- */
+  .laminas__lista {
+    display: grid;
+    gap: clamp(20px, 2.4vw, 32px);
+  }
+  .lamina {
+    width: min(100%, 1060px);
+  }
+  .lamina:nth-child(even) {
+    justify-self: end;
+  }
+  .lamina {
+    --foco: 0;
+  }
+  .lamina__vidro {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(8.5rem, 12rem) clamp(140px, 17vw, 230px) minmax(0, 1fr);
+    align-items: stretch;
+    min-height: clamp(180px, 17vw, 240px);
+    border-radius: 6px;
+    background: linear-gradient(100deg, var(--vidro) 0%, var(--vidro-brilho) 46%, var(--vidro) 54%, var(--vidro) 100%);
+    background-size: 260% 100%;
+    background-position: 100% 0;
+    box-shadow:
+      inset 0 0 0 1px var(--vidro-borda),
+      inset 0 1px 0 var(--vidro-brilho);
+    transition:
+      transform 0.6s var(--curva),
+      background-position 1.2s var(--curva),
+      box-shadow 0.4s var(--curva);
+  }
+  .lamina__rotulo {
+    display: grid;
+    align-content: space-between;
+    gap: 6px;
+    padding: 18px 20px;
+    border-radius: 6px 0 0 6px;
+    background-color: var(--fosco);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='1'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0.14 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23f)'/%3E%3C/svg%3E");
+    box-shadow: inset -1px 0 0 var(--vidro-borda);
+    font: 400 0.75rem/1.45 var(--mono);
+    color: var(--tinta-2);
+  }
+  .lamina__num {
+    font-weight: 500;
+    color: var(--tinta);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .lamina__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+  }
+  .lamina__amostra {
+    position: relative;
+    display: grid;
+    place-items: center;
+  }
+  .lamina__mancha,
+  .lamina__halo {
+    position: absolute;
+    width: 78%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    -webkit-mask: var(--mancha-img) center / 100% 100% no-repeat;
+    mask: var(--mancha-img) center / 100% 100% no-repeat;
+    transition:
+      filter 0.7s var(--curva),
+      opacity 0.7s var(--curva),
+      transform 0.7s var(--curva);
+  }
+  .lamina__mancha {
+    background: var(--mancha);
+  }
+  .lamina__halo {
+    background: var(--mancha-halo);
+    filter: blur(6px);
+    opacity: 0.55;
+    transform: scale(1.04);
+  }
+  .lamina__laminula {
+    position: absolute;
+    width: 88%;
+    aspect-ratio: 1;
+    border-radius: 2px;
+    box-shadow:
+      inset 0 0 0 1px var(--linha),
+      inset 0 1px 0 var(--vidro-brilho);
+  }
+  .lamina__regime {
+    position: absolute;
+    bottom: 10px;
+    right: 12px;
+    font: 400 0.6875rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    color: var(--tinta-2);
+  }
+  .lamina__texto {
+    display: grid;
+    align-content: center;
+    gap: 10px;
+    padding: 24px clamp(20px, 3vw, 44px) 24px clamp(12px, 2vw, 24px);
+  }
+  .lamina__titulo {
+    font-weight: 400;
+    font-size: clamp(1.5rem, 1.05rem + 1.5vw, 2.5rem);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+  .lamina__titulo a {
+    text-decoration: none;
+  }
+  .lamina__titulo a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 6px;
+  }
+  .lamina__texto p {
+    color: var(--tinta-2);
+    max-width: 58ch;
+  }
+  /* plano focal: só a lâmina sob a objetiva fica nítida */
+  .microscopio .lamina:not(.em-foco) .lamina__mancha {
+    filter: blur(3px);
+    opacity: 0.55;
+  }
+  .microscopio .lamina:not(.em-foco) .lamina__halo {
+    filter: blur(12px);
+    opacity: 0.25;
+  }
+  .atlas .lamina:hover .lamina__mancha,
+  .atlas .lamina:focus-within .lamina__mancha {
+    filter: none;
+    opacity: 1;
+  }
+  .atlas .lamina:hover .lamina__halo,
+  .atlas .lamina:focus-within .lamina__halo {
+    filter: blur(6px);
+    opacity: 0.55;
+  }
+  .lamina:hover .lamina__vidro,
+  .lamina:focus-within .lamina__vidro {
+    transform: translateX(10px);
+    background-position: 0 0;
+    box-shadow:
+      inset 0 0 0 1px var(--linha-forte),
+      inset 0 1px 0 var(--vidro-brilho);
+  }
+  .lamina:hover .lamina__titulo a,
+  .lamina:focus-within .lamina__titulo a {
+    color: var(--acento-tinta);
+  }
+
+  /* ---------- Prancha V · Quem cultiva ---------- */
+  .quem__grade {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: clamp(56px, 7vw, 120px) clamp(24px, 3vw, 48px);
+  }
+  .quem__sobre {
+    grid-column: 1 / span 6;
+    display: grid;
+    gap: 24px;
+    align-content: start;
+  }
+  .quem__bio {
+    max-width: 44ch;
+    font-size: 1.1875rem;
+    line-height: 1.6;
+  }
+  .contato {
+    grid-column: 8 / -1;
+    align-self: end;
+    display: grid;
+    gap: 20px;
+    scroll-margin-top: 32px;
+  }
+  .contato__titulo {
+    font-weight: 800;
+    font-size: clamp(2.5rem, 1.2rem + 4vw, 5rem);
+    line-height: 0.92;
+    letter-spacing: -0.045em;
+    color: var(--acento-tinta);
+  }
+  .contato__sub {
+    color: var(--tinta-2);
+    max-width: 36ch;
+  }
+  .contato__email {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    font: 200 clamp(1.375rem, 1rem + 1.4vw, 2.25rem) / 1.1 var(--display);
+    letter-spacing: -0.02em;
+    text-decoration: none;
+    border-bottom: 1px solid var(--linha-forte);
+    overflow-wrap: anywhere;
+  }
+  .contato__email:hover {
+    color: var(--acento-tinta);
+    border-color: currentColor;
+  }
+  .contato__redes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 22px;
+  }
+
+  /* ---------- Colofão ---------- */
+  .colofao {
+    padding-block: clamp(56px, 7vw, 96px) 40px;
+    border-top: 1px solid var(--linha);
+  }
+  .colofao__grade {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 20px clamp(24px, 3vw, 48px);
+  }
+  .colofao .rotulo {
+    grid-column: 1 / span 3;
+  }
+  .colofao__texto {
+    grid-column: 4 / span 6;
+    font: italic 300 1rem/1.6 var(--texto);
+    color: var(--tinta-2);
+  }
+  .colofao__fim {
+    grid-column: 4 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 24px;
+    font: 400 0.75rem/1.5 var(--mono);
+    color: var(--tinta-2);
+  }
+
+  /* ---------- Responsivo ---------- */
+  @media (max-width: 1023px) {
+    .tese__topo {
+      grid-template-columns: minmax(0, 1fr);
+      align-items: start;
+    }
+    .especimes ol {
+      grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+      column-gap: 24px;
+    }
+    .tese__grade > p,
+    .tese__grade > p:first-child {
+      grid-column: span 6;
+    }
+    .equacao {
+      grid-column: 1 / -1;
+    }
+    .quem__sobre,
+    .contato {
+      grid-column: 1 / -1;
+    }
+    .colofao .rotulo,
+    .colofao__texto,
+    .colofao__fim {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .topo {
+      grid-template-columns: 1fr auto;
+      row-gap: 0;
+      padding-top: 10px;
+    }
+    .topo__nav {
+      grid-row: 2;
+      grid-column: 1 / -1;
+      margin-inline: -8px;
+    }
+    .topo__nav ul {
+      justify-content: space-between;
+    }
+    .semeadura {
+      grid-template-rows: 128px auto minmax(0, 1fr);
+    }
+    .semeadura__base {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 40px;
+    }
+    .instrumento {
+      justify-self: stretch;
+      width: 100%;
+    }
+    .cultura,
+    .cultura[data-lado='dir'] {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: start;
+      gap: 32px;
+      margin-left: 0;
+    }
+    .cultura[data-lado='dir'] {
+      justify-items: end;
+    }
+    .cultura[data-lado='dir'] .ficha {
+      justify-self: stretch;
+    }
+    .cultura[data-lado='dir'] .placa {
+      order: 0;
+    }
+    .cultura {
+      --placa: min(78vw, 420px) !important;
+    }
+    .cultura[data-ordem='2'] {
+      --placa: min(68vw, 360px) !important;
+    }
+    .ficha::before,
+    .ficha::after {
+      display: none;
+    }
+    .lamina__vidro {
+      grid-template-columns: 112px minmax(0, 1fr);
+    }
+    .lamina__rotulo {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 16px;
+      padding: 12px 16px;
+      border-radius: 6px 6px 0 0;
+      box-shadow: inset 0 -1px 0 var(--vidro-borda);
+    }
+    .lamina__amostra {
+      min-height: 128px;
+    }
+    .lamina__texto {
+      padding: 18px 18px 22px 4px;
+    }
+    .lamina__regime {
+      display: none;
+    }
+    .cabeca {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .cabeca .seta {
+      grid-column: 1;
+      grid-row: auto;
+      justify-self: start;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .semeadura__nome {
+      font-size: min(calc((100vw - 2 * var(--margem)) / 1.56), 40svh);
+      line-height: 0.8;
+    }
+    .semeadura__linha {
+      display: block;
+    }
+    .semeadura__linha + .semeadura__linha {
+      padding-left: 0.56em;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .tese__grade > p,
+    .tese__grade > p:first-child {
+      grid-column: 1 / -1;
+    }
+    .equacao__linha {
+      grid-template-columns: 3.6em 1em 1fr;
+      font-size: clamp(1rem, 4.4vw, 1.25rem);
+    }
+    .topo__marca span {
+      font-size: 1rem;
+    }
+    .luz > span:last-child {
+      font-size: 0.6875rem;
+      letter-spacing: 0.08em;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    .atlas *,
+    .atlas *::before,
+    .atlas *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+    .lamina:hover .lamina__vidro,
+    .lamina:focus-within .lamina__vidro {
+      transform: none;
+    }
+  }
+</style>

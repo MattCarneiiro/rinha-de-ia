@@ -1,0 +1,260 @@
+---
+/**
+ * Ilustração de "amostra" para projetos sem capa (decorativa).
+ * 0 = placa de Petri com colônias de gosma (goo), 1 = tubos de ensaio no suporte,
+ * 2 = balão de fundo redondo no fogo. No hover do card, cada uma reage um pouco.
+ */
+interface Props {
+  tipo: number;
+  /** Prefixo único para ids de filtro/clip. */
+  uid: string;
+}
+
+const { tipo, uid } = Astro.props;
+const variante = ((tipo % 3) + 3) % 3;
+
+const colonias = [
+  { x: 118, y: 100, r: 15 },
+  { x: 140, y: 90, r: 9 },
+  { x: 198, y: 114, r: 17 },
+  { x: 218, y: 96, r: 9 },
+  { x: 176, y: 94, r: 7 },
+  { x: 100, y: 118, r: 8 },
+  { x: 236, y: 120, r: 7 },
+  { x: 152, y: 124, r: 11 },
+];
+
+const tubos = [
+  { x: 74, nivel: 84, cor: 'gosma' },
+  { x: 146, nivel: 62, cor: 'plasma' },
+  { x: 218, nivel: 104, cor: 'alerta' },
+];
+const tubo = (x: number) => `M${x} 34 V150 a18 18 0 0 0 36 0 V34`;
+---
+
+<svg
+  class:list={['arte', `arte--${variante}`]}
+  viewBox="0 0 320 200"
+  preserveAspectRatio="xMidYMid meet"
+  aria-hidden="true"
+  focusable="false"
+>
+  <defs>
+    <filter
+      id={`${uid}-goo`}
+      filterUnits="userSpaceOnUse"
+      x="0"
+      y="0"
+      width="320"
+      height="200"
+      color-interpolation-filters="sRGB"
+    >
+      <feGaussianBlur in="SourceGraphic" stdDeviation="5" result="borrao"></feGaussianBlur>
+      <feColorMatrix in="borrao" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8" result="goo"
+      ></feColorMatrix>
+      <feMorphology in="goo" operator="dilate" radius="2.5" result="gordo"></feMorphology>
+      <feFlood class="arte__tinta" result="tinta"></feFlood>
+      <feComposite in="tinta" in2="gordo" operator="in" result="contorno"></feComposite>
+      <feMerge>
+        <feMergeNode in="contorno"></feMergeNode>
+        <feMergeNode in="goo"></feMergeNode>
+      </feMerge>
+    </filter>
+    {
+      variante === 1 &&
+        tubos.map((t, i) => (
+          <clipPath id={`${uid}-t${i}`}>
+            <path d={`${tubo(t.x)} Z`} />
+          </clipPath>
+        ))
+    }
+    {
+      variante === 2 && (
+        <clipPath id={`${uid}-balao`}>
+          <path d="M146 18 V60 A52 52 0 1 0 174 60 V18 Z" />
+        </clipPath>
+      )
+    }
+  </defs>
+
+  {
+    variante === 0 && (
+      <g>
+        <path class="arte__vidro arte__cheio" d="M36 108 V124 A124 52 0 0 0 284 124 V108" />
+        <ellipse class="arte__vidro arte__cheio" cx="160" cy="108" rx="124" ry="52" />
+        <ellipse class="arte__agar" cx="160" cy="110" rx="106" ry="40" />
+        <g filter={`url(#${uid}-goo)`}>
+          {colonias.map((c, i) => (
+            <circle class="arte__colonia" cx={c.x} cy={c.y} r={c.r} style={`transition-delay:${i * 30}ms`} />
+          ))}
+        </g>
+        <path class="arte__reflexo" d="M64 92 C78 76 104 68 128 66" />
+      </g>
+    )
+  }
+
+  {
+    variante === 1 && (
+      <g>
+        {tubos.map((t, i) => (
+          <g>
+            <g clip-path={`url(#${uid}-t${i})`}>
+              <g class="arte__liq" style={`transition-delay:${i * 60}ms`}>
+                <rect x={t.x - 4} y={t.nivel} width="44" height="160" class={`arte__cor--${t.cor}`} />
+                <path class="arte__linha" d={`M${t.x - 4} ${t.nivel} H${t.x + 40}`} />
+              </g>
+            </g>
+            <path class="arte__vidro" d={tubo(t.x)} />
+            <rect class="arte__vidro arte__cheio" x={t.x - 6} y="26" width="48" height="10" rx="4" />
+          </g>
+        ))}
+        <rect class="arte__vidro arte__cheio" x="44" y="118" width="232" height="18" rx="5" />
+        <path class="arte__vidro" d="M62 136 V176 M258 136 V176" />
+        <rect class="arte__vidro arte__cheio" x="40" y="174" width="240" height="10" rx="4" />
+      </g>
+    )
+  }
+
+  {
+    variante === 2 && (
+      <g>
+        <path class="arte__vapor" d="M150 12 C142 2 158 -6 150 -16 M170 10 C162 0 178 -8 170 -18" />
+        <g clip-path={`url(#${uid}-balao)`}>
+          <g class="arte__liq">
+            <rect x="96" y="104" width="128" height="80" class="arte__cor--plasma" />
+            <path class="arte__linha" d="M96 104 H224" />
+            <circle class="arte__furo" cx="140" cy="132" r="7" />
+            <circle class="arte__furo" cx="178" cy="142" r="5" />
+            <circle class="arte__furo" cx="160" cy="122" r="4" />
+          </g>
+        </g>
+        <path class="arte__vidro" d="M146 18 V60 A52 52 0 1 0 174 60 V18 Z" />
+        <rect class="arte__vidro arte__cheio" x="138" y="10" width="44" height="12" rx="4" />
+        <path class="arte__vidro" d="M100 166 H220 M114 166 L102 196 M206 166 L218 196" />
+        <path
+          class="arte__chama"
+          d="M160 196 C138 190 146 178 152 170 C154 178 160 178 160 166 C170 176 180 186 160 196 Z"
+        />
+      </g>
+    )
+  }
+</svg>
+
+<style>
+  .arte {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .arte__tinta {
+    flood-color: var(--ink);
+  }
+
+  .arte__vidro {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 5;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  .arte__cheio {
+    fill: var(--surface-raised);
+  }
+
+  .arte__agar {
+    fill: var(--gosma-soft);
+    stroke: var(--ink);
+    stroke-width: 2;
+    stroke-opacity: 0.35;
+  }
+
+  .arte__colonia {
+    fill: var(--gosma);
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform 400ms var(--ease-out);
+  }
+
+  .arte__reflexo,
+  .arte__vapor {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 4;
+    stroke-linecap: round;
+    opacity: 0.35;
+  }
+
+  .arte__vapor {
+    stroke-dasharray: 10 8;
+  }
+
+  .arte__liq {
+    transition: transform 450ms var(--ease-out);
+  }
+
+  .arte__linha {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 4;
+  }
+
+  .arte__cor--gosma {
+    fill: var(--gosma);
+  }
+
+  .arte__cor--plasma {
+    fill: var(--plasma);
+  }
+
+  .arte__cor--alerta {
+    fill: var(--alerta);
+  }
+
+  .arte__furo {
+    fill: var(--surface-raised);
+  }
+
+  .arte__chama {
+    fill: var(--alerta);
+    stroke: var(--ink);
+    stroke-width: 4;
+    stroke-linejoin: round;
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+  }
+
+  /* Reações no hover/foco do card (o card é o pai .amostra, na Home). */
+  :global(.amostra:is(:hover, :focus-within)) .arte__colonia {
+    transform: scale(1.3);
+  }
+
+  :global(.amostra:is(:hover, :focus-within)) .arte__liq {
+    transform: translateY(-14px);
+  }
+
+  :global(.amostra:is(:hover, :focus-within)) .arte__chama {
+    animation: r5-chama 0.5s ease-in-out infinite alternate;
+  }
+
+  :global(.amostra:is(:hover, :focus-within)) .arte__vapor {
+    animation: r5-vapor 0.9s linear infinite;
+  }
+
+  @keyframes r5-chama {
+    from {
+      transform: scale(1, 0.85);
+    }
+    to {
+      transform: scale(1.08, 1.15);
+    }
+  }
+
+  @keyframes r5-vapor {
+    to {
+      stroke-dashoffset: -36;
+    }
+  }
+</style>

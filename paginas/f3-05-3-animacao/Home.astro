@@ -1,0 +1,1750 @@
+---
+/**
+ * Final · conceito 3 · Animações e diferenciais — "Reação em cadeia".
+ * A home inteira é um único aparelho de laboratório: a gosma sai do reator do hero,
+ * desce por uma tubulação com a rolagem e, ao chegar em cada válvula, faz a estação
+ * reagir (projetos, artigos, sobre, contato).
+ */
+import Icon from '@/components/Icon.astro';
+import { site } from '@/config/site';
+import { path } from '@/i18n/routes';
+import { formatarData, ui, useT } from '@/i18n/ui';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { dataISO, getArtigos, getMinutosLeitura, getProjetos, slugOf } from '@/lib/content';
+
+const t = useT('pt');
+const txt = site.textos.pt;
+const ehPh = (s: string | undefined) => Boolean(s && /\[[^\]]+\]/.test(s));
+const ph = (s: string | undefined) => (ehPh(s) ? { 'data-placeholder': '' } : {});
+
+/* Hero */
+const palavras = t('hero.title')
+  .split(' ')
+  .map((w) => {
+    const m = /^\*(.+)\*(.*)$/.exec(w);
+    return m ? { texto: m[1] ?? '', resto: m[2] ?? '', marca: true } : { texto: w, resto: '', marca: false };
+  });
+const [subAntes = '', subDepois = ''] = ui.pt['hero.sub'].split('{area}');
+
+/* Estação 01 · Amostras */
+const todos = await getProjetos('pt');
+const marcados = todos.filter((p) => p.data.destaque);
+const projetos = (marcados.length ? marcados : todos).slice(0, 3);
+const STATUS = {
+  'no-ar': { cor: 'var(--gosma)', nivel: 0.78 },
+  'em-andamento': { cor: 'var(--alerta)', nivel: 0.42 },
+  'open-source': { cor: 'var(--plasma)', nivel: 0.64 },
+} as const;
+
+/* Estação 02 · Sismógrafo: cada artigo é um pico na data em que saiu; altura = minutos de leitura */
+const artigos = (await getArtigos('pt')).slice(0, 4).map((a, i) => ({
+  n: String(i + 1).padStart(2, '0'),
+  titulo: a.data.titulo,
+  descricao: a.data.descricao,
+  tags: a.data.tags,
+  data: a.data.data,
+  min: getMinutosLeitura(a),
+  href: path('pt', 'artigos', slugOf(a)),
+}));
+const DIA = 86_400_000;
+const tempos = artigos.map((a) => a.data.getTime());
+const tMin = tempos.length ? Math.min(...tempos) : Date.now();
+const tMax = tempos.length ? Math.max(...tempos) : Date.now();
+const folga = Math.max(14 * DIA, (tMax - tMin) * 0.16);
+const t0 = tMin - folga;
+const t1 = tMax + folga;
+const xDe = (ms: number) => ((ms - t0) / (t1 - t0)) * 1000;
+const BASE = 145;
+const maxMin = Math.max(1, ...artigos.map((a) => a.min));
+const picos = artigos.map((a) => ({ ...a, x: xDe(a.data.getTime()), h: 30 + 70 * (a.min / maxMin) }));
+let traco = '';
+for (let x = 0; x <= 1000; x += 2) {
+  let y = BASE + 2.2 * Math.sin(x * 0.21) + 1.3 * Math.sin(x * 0.057 + 1.3) + 0.8 * Math.sin(x * 0.73 + 0.4);
+  for (const p of picos) {
+    const dx = x - p.x;
+    if (Math.abs(dx) < 24) y -= p.h * Math.exp(-(dx * dx) / 50) * Math.cos(dx * 0.5);
+  }
+  traco += `${x === 0 ? 'M' : 'L'}${x} ${y.toFixed(1)}`;
+}
+const meses: { x: number; rotulo: string }[] = [];
+{
+  const ini = new Date(t0);
+  let m = new Date(Date.UTC(ini.getUTCFullYear(), ini.getUTCMonth() + 1, 1));
+  while (m.getTime() < t1) {
+    meses.push({ x: xDe(m.getTime()) / 10, rotulo: formatarData(m, 'pt').split(' ')[1] ?? '' });
+    m = new Date(Date.UTC(m.getUTCFullYear(), m.getUTCMonth() + 1, 1));
+  }
+}
+
+/* Estação 03 · Ficha */
+const elementos = site.tecnologias.map((nome, i) => ({
+  n: i + 1,
+  nome,
+  simbolo: ehPh(nome) ? '??' : nome.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).replace(/^./, (c) => c.toUpperCase()),
+}));
+const oi = t('sobre.oi', { nome: site.apelido });
+
+/* Estação 04 · Ebulição */
+const redes = [
+  { href: site.redes.github, label: 'GitHub', icon: 'github' as const },
+  { href: site.redes.linkedin, label: 'LinkedIn', icon: 'linkedin' as const },
+  { href: site.redes.x, label: 'X', icon: 'x' as const },
+  { href: site.redes.bluesky, label: 'Bluesky', icon: 'bluesky' as const },
+].filter((r): r is typeof r & { href: string } => Boolean(r.href));
+
+const estacoes = [
+  { i: 1, id: 'projetos', nome: 'Projetos' },
+  { i: 2, id: 'artigos', nome: 'Artigos' },
+  { i: 3, id: 'sobre', nome: 'Sobre' },
+  { i: 4, id: t('contato.id'), nome: 'Contato' },
+];
+---
+
+<BaseLayout alternates={{ pt: path('pt', 'home'), en: path('en', 'home') }}>
+  <div class="rx" data-rx>
+    <!-- A tubulação inteira: medida e desenhada pelo motor a partir dos pontos [data-no]. -->
+    <svg class="tubo" data-tubo aria-hidden="true" focusable="false">
+      <path class="tubo__casca" data-tubo-casca></path>
+      <path class="tubo__vazio" data-tubo-vazio></path>
+      <path class="tubo__liquido" data-tubo-liquido></path>
+      <path class="tubo__medida" data-tubo-medida></path>
+      <circle class="tubo__cabeca" data-tubo-cabeca r="7" cx="-20" cy="-20"></circle>
+    </svg>
+
+    <div class="barra" data-barra aria-hidden="true"></div>
+
+    <!-- ===================== Hero · Reator ===================== -->
+    <section class="hero" aria-labelledby="rx-titulo">
+      <div class="container hero__grade">
+        <div class="hero__texto">
+          <p class="label hero__eyebrow" data-hero-depois>
+            <span class="hero__led" aria-hidden="true"></span>{t('hero.eyebrow')}
+          </p>
+          <h1 id="rx-titulo" class="t-display hero__titulo">
+            {
+              palavras.map((p) => (
+                <>
+                  <span class="hero__palavra" data-palavra>
+                    {p.marca ? (
+                      <mark class="hero__marca" data-marca>
+                        {p.texto}
+                      </mark>
+                    ) : (
+                      p.texto
+                    )}
+                    {p.resto}
+                  </span>{' '}
+                </>
+              ))
+            }
+          </h1>
+          <p class="hero__sub" data-hero-depois>
+            {subAntes}<span data-placeholder>{txt.area}</span>{subDepois}
+          </p>
+          <div class="hero__ctas" data-hero-depois>
+            <a href="#projetos" class="btn btn--primary" data-bubbles>
+              {t('hero.ctaProjetos')}
+              <Icon name="arrow-right" size={18} />
+            </a>
+            <a href="#artigos" class="btn btn--outline">{t('hero.ctaArtigos')}</a>
+          </div>
+          <p class="hero__dica t-small" data-hero-depois>
+            <span class="hero__seta" aria-hidden="true">↓</span>
+            Role a página: a gosma desce pela tubulação e liga cada estação quando chega nela.
+          </p>
+        </div>
+
+        <div class="reator" data-hero-reator>
+          <div class="painel">
+            <p class="label painel__nome">Reator R-01 · lâmpada de lava</p>
+            <dl class="painel__leituras">
+              <div><dt>gotas</dt><dd data-leitura="gotas">09</dd></div>
+              <div><dt>agitação</dt><dd data-leitura="agitacao">0%</dd></div>
+            </dl>
+            <div class="painel__botoes">
+              <button type="button" class="painel__botao" data-acao="pingar">
+                <span aria-hidden="true">+</span> Pingar gota
+              </button>
+              <button type="button" class="painel__botao painel__botao--pausa" data-acao="pausar" aria-pressed="false">
+                <span data-rotulo>Pausar</span>
+              </button>
+            </div>
+          </div>
+          <div
+            class="reator__frasco"
+            data-reator
+            role="img"
+            aria-label="Simulação: gotas de gosma sobem quentes e descem frias dentro de um balão de vidro. Passe o ponteiro para mexer; clique no vidro para pingar uma gota."
+          >
+            <canvas class="reator__canvas" data-reator-canvas></canvas>
+            <svg class="reator__vidro" viewBox="0 0 240 320" aria-hidden="true" focusable="false">
+              <path class="vidro__brilho" d="M36 150 A86 86 0 0 1 74 82"></path>
+              <path class="vidro__brilho vidro__brilho--curto" d="M40 186 A84 84 0 0 1 38 168"></path>
+              <g class="vidro__escala">
+                <path d="M204 118 h-12 M208 148 h-16 M209 178 h-12 M208 208 h-16 M204 238 h-12"></path>
+                <text x="186" y="152" text-anchor="end">250</text>
+                <text x="186" y="212" text-anchor="end">100</text>
+              </g>
+              <path
+                class="vidro__contorno"
+                d="M94 4 H101 V61.7 A110 110 0 0 0 113 279.8 V318 M127 318 V279.8 A110 110 0 0 0 139 61.7 V4 H146"
+              ></path>
+              <g class="vidro__torneira">
+                <rect x="104" y="294" width="32" height="8" rx="4"></rect>
+                <circle cx="120" cy="298" r="8"></circle>
+              </g>
+            </svg>
+            <span class="no no--saida" data-no="0" aria-hidden="true"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Estação 01 · Amostras ===================== -->
+    <section id="projetos" class="estacao" data-estacao="1" aria-labelledby="projetos-titulo">
+      <div class="container estacao__grade">
+        <div class="estacao__corpo">
+          <header class="estacao__cabeca">
+            <p class="label estacao__etiqueta" data-entra>Estação 01 · Amostras</p>
+            <div class="estacao__linha">
+              <span class="valvula" data-no="1" aria-hidden="true"><span class="valvula__num">01</span></span>
+              <h2 id="projetos-titulo" class="t-h1" data-titulo>{t('home.projetosTitulo')}</h2>
+            </div>
+            <p class="estacao__sub t-muted" data-entra>{t('projetos.descricao')}</p>
+          </header>
+
+          <ul role="list" class="amostras">
+            {
+              projetos.map((p, i) => {
+                const s = STATUS[p.data.status];
+                return (
+                  <li class="amostra" data-amostra data-entra style={`--cor: ${s.cor}; --nivel: ${s.nivel}`}>
+                    <div class="amostra__frasco" aria-hidden="true">
+                      <div class="amostra__nivel" data-nivel>
+                        <div class="amostra__liquido" data-liquido>
+                          <div class="amostra__onda" data-onda>
+                            <svg viewBox="0 0 200 14" preserveAspectRatio="none">
+                              <path class="amostra__onda-corpo" d="M0 7 Q12.5 1 25 7 T50 7 T75 7 T100 7 T125 7 T150 7 T175 7 T200 7 V14 H0 Z" />
+                              <path class="amostra__onda-linha" d="M0 7 Q12.5 1 25 7 T50 7 T75 7 T100 7 T125 7 T150 7 T175 7 T200 7" />
+                            </svg>
+                          </div>
+                        </div>
+                      </div>
+                      <span class="amostra__rotulo label">Amostra {String(i + 1).padStart(2, '0')}</span>
+                      <span class="amostra__escala" />
+                    </div>
+                    <div class="amostra__corpo">
+                      <p class="amostra__meta">
+                        <span class="amostra__status label">{t(`status.${p.data.status}`)}</span>
+                        <span class="label t-muted" {...ph(p.data.categoria)}>
+                          {p.data.categoria}
+                        </span>
+                      </p>
+                      <h3 class="t-h3 amostra__titulo">
+                        <a href={path('pt', 'projetos', slugOf(p))} class="amostra__link" {...ph(p.data.titulo)}>
+                          {p.data.titulo}
+                        </a>
+                      </h3>
+                      <p class="t-small t-muted" {...ph(p.data.descricao)}>
+                        {p.data.descricao}
+                      </p>
+                      <ul role="list" class="chip-list amostra__stack">
+                        {p.data.stack.map((s) => (
+                          <li class="chip" {...ph(s)}>
+                            {s}
+                          </li>
+                        ))}
+                      </ul>
+                      {(p.data.demo || p.data.codigo) && (
+                        <p class="amostra__links">
+                          {p.data.demo && (
+                            <a href={p.data.demo} class="link-arrow" target="_blank" rel="noopener noreferrer">
+                              {t('projetos.demo')} <Icon name="arrow-up-right" size={14} />
+                              <span class="visually-hidden">{t('newTab')}</span>
+                            </a>
+                          )}
+                          {p.data.codigo && (
+                            <a href={p.data.codigo} class="link-arrow" target="_blank" rel="noopener noreferrer">
+                              {t('projetos.codigo')} <Icon name="arrow-up-right" size={14} />
+                              <span class="visually-hidden">{t('newTab')}</span>
+                            </a>
+                          )}
+                        </p>
+                      )}
+                    </div>
+                  </li>
+                );
+              })
+            }
+          </ul>
+          <p class="estacao__mais" data-entra>
+            <a href={path('pt', 'projetos')} class="link-arrow">{t('projetos.todos')} →</a>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Estação 02 · Sismógrafo ===================== -->
+    <section id="artigos" class="estacao" data-estacao="2" aria-labelledby="artigos-titulo">
+      <div class="container estacao__grade">
+        <div class="estacao__corpo">
+          <header class="estacao__cabeca">
+            <p class="label estacao__etiqueta" data-entra>Estação 02 · Sismógrafo</p>
+            <div class="estacao__linha">
+              <span class="valvula" data-no="2" aria-hidden="true"><span class="valvula__num">02</span></span>
+              <h2 id="artigos-titulo" class="t-h1" data-titulo>{t('home.artigosTitulo')}</h2>
+            </div>
+            <p class="estacao__sub t-muted" data-entra>{t('home.artigosSub')}</p>
+          </header>
+
+          <figure class="sismo" data-entra>
+            <div class="sismo__tela">
+              <svg class="sismo__svg" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                {meses.map((m) => <line class="sismo__mes" x1={m.x * 10} x2={m.x * 10} y1="0" y2="200" />)}
+                <line class="sismo__base" x1="0" x2="1000" y1={BASE} y2={BASE} />
+                <path class="sismo__traco" data-sismo-traco d={traco} />
+              </svg>
+              <span class="sismo__pena" data-sismo-pena aria-hidden="true"></span>
+              {
+                picos.map((p) => (
+                  <span class:list={['sismo__pico', p.x > 600 && 'sismo__pico--esq']} data-pico data-x={(p.x / 10).toFixed(2)} style={`left: ${(p.x / 10).toFixed(2)}%; top: ${(((BASE - p.h) / 200) * 100).toFixed(2)}%`} aria-hidden="true">
+                    <span class="sismo__pico-n">{p.n}</span>
+                    <span class="sismo__pico-min">{p.min} min</span>
+                  </span>
+                ))
+              }
+              {
+                meses.map((m) => (
+                  <span class="sismo__rotulo" style={`left: ${m.x.toFixed(2)}%`} aria-hidden="true">
+                    {m.rotulo}
+                  </span>
+                ))
+              }
+            </div>
+            <figcaption class="sismo__legenda t-small t-muted">
+              Cada pico é um artigo, na data em que saiu. A altura é o tempo de leitura.
+            </figcaption>
+          </figure>
+
+          <ol role="list" class="leituras">
+            {
+              artigos.map((a) => (
+                <li class="leitura" data-linha data-entra>
+                  <span class="leitura__n label" aria-hidden="true">{a.n}</span>
+                  <div class="leitura__corpo">
+                    <h3 class="leitura__titulo">
+                      <a href={a.href} class="leitura__link" {...ph(a.titulo)}>
+                        {a.titulo}
+                      </a>
+                    </h3>
+                    <p class="t-small t-muted" {...ph(a.descricao)}>
+                      {a.descricao}
+                    </p>
+                  </div>
+                  <p class="leitura__meta label t-muted">
+                    <time datetime={dataISO(a.data)}>{formatarData(a.data, 'pt')}</time>
+                    <span>{t('artigos.leitura', { min: a.min })}</span>
+                    <span {...ph(a.tags.join(' '))}>{a.tags.map((tag) => `#${tag}`).join(' ')}</span>
+                  </p>
+                </li>
+              ))
+            }
+          </ol>
+          <p class="estacao__mais" data-entra>
+            <a href={path('pt', 'artigos')} class="link-arrow">{t('home.verTodosArtigos')}</a>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Estação 03 · Ficha ===================== -->
+    <section id="sobre" class="estacao" data-estacao="3" aria-labelledby="sobre-titulo">
+      <div class="container estacao__grade">
+        <div class="estacao__corpo">
+          <header class="estacao__cabeca">
+            <p class="label estacao__etiqueta" data-entra>Estação 03 · Ficha do pesquisador</p>
+            <div class="estacao__linha">
+              <span class="valvula" data-no="3" aria-hidden="true"><span class="valvula__num">03</span></span>
+              <h2 id="sobre-titulo" class="t-h1" data-titulo>{t('sobre.titulo')}</h2>
+            </div>
+          </header>
+
+          <div class="ficha">
+            <div class="ficha__cartao" data-entra>
+              <div class="ficha__foto" data-placeholder>
+                <span class="label">{txt.fotoAlt}</span>
+              </div>
+              <div class="ficha__texto">
+                <h3 class="t-h2 ficha__oi">
+                  <span class="visually-hidden">{oi}</span>
+                  <span aria-hidden="true" data-embaralha data-texto={oi}>{oi}</span>
+                </h3>
+                <p class="label ficha__cargo" data-placeholder>{txt.cargo}</p>
+                <p class="ficha__bio" data-placeholder>{txt.bioCurta}</p>
+                <p class="ficha__links">
+                  <a href={path('pt', 'sobre')} class="link-arrow">Mais sobre mim →</a>
+                  <a href={txt.curriculo} class="link-arrow">
+                    <Icon name="download" size={16} />{t('sobre.cv')}
+                  </a>
+                </p>
+              </div>
+            </div>
+
+            <div class="tabela" data-entra>
+              <h3 class="label tabela__titulo">{t('sobre.tecnologias')} · tabela de elementos</h3>
+              <ul role="list" class="tabela__grade">
+                {
+                  elementos.map((e) => (
+                    <li class="elemento" data-elemento>
+                      <span class="elemento__n" aria-hidden="true">{e.n}</span>
+                      <span class="elemento__simbolo" aria-hidden="true">{e.simbolo}</span>
+                      <span class="elemento__nome" {...ph(e.nome)}>
+                        {e.nome}
+                      </span>
+                    </li>
+                  ))
+                }
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Estação 04 · Ebulição (contato) ===================== -->
+    <section id={t('contato.id')} class="estacao estacao--fim" data-estacao="4" aria-labelledby="contato-titulo">
+      <div class="container estacao__grade">
+        <div class="estacao__corpo fim">
+          <div class="fim__aparelho">
+            <div class="erlen" data-ebulicao aria-hidden="true">
+              <canvas class="erlen__canvas" data-ebulicao-canvas></canvas>
+              <svg class="erlen__vidro" viewBox="0 0 240 300" focusable="false">
+                <path class="vidro__brilho" d="M64 236 L96 158"></path>
+                <path class="vidro__contorno" d="M94 4 H102 V94 L30 262 Q22 282 46 282 H194 Q218 282 210 262 L138 94 V4 H146"></path>
+              </svg>
+              <span class="no no--entrada" data-no="4"></span>
+            </div>
+            <div class="chapa">
+              <svg class="chapa__resistencia" viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                <path d="M4 12 L18 4 L32 20 L46 4 L60 20 L74 4 L88 20 L102 4 L116 20 L130 4 L144 20 L158 4 L172 20 L186 4 L196 12"></path>
+              </svg>
+              <div class="chapa__painel">
+                <span class="label">chapa · <span data-leitura="calor">0%</span></span>
+                <button type="button" class="painel__botao" data-acao="chapa" aria-pressed="true">
+                  <span data-rotulo>Chapa ligada</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="fim__texto">
+            <p class="label estacao__etiqueta" data-entra>Estação 04 · Ebulição</p>
+            <h2 id="contato-titulo" class="t-h1" data-titulo>{t('contato.titulo')}</h2>
+            <p class="fim__sub t-muted" data-entra>{t('contato.sub')}</p>
+            <div class="fim__ima" data-entra>
+              <span class="fim__ima-alvo" data-ima>
+                <a href={`mailto:${site.email}`} class="btn btn--primary btn--lg fim__email" data-bubbles data-email>
+                  <Icon name="mail" size={22} />
+                  <span data-placeholder>{site.email}</span>
+                </a>
+              </span>
+            </div>
+            <p class="fim__dica t-small t-muted" data-entra>Chegar perto do botão esquenta a chapa.</p>
+            <ul role="list" class="fim__redes" data-entra>
+              {
+                redes.map((r) => (
+                  <li>
+                    <a href={r.href} class="link-arrow" target="_blank" rel="noopener noreferrer me" {...ph(r.href)}>
+                      <Icon name={r.icon} size={18} />
+                      {r.label}
+                      <span class="visually-hidden">{t('newTab')}</span>
+                    </a>
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Índice lateral em forma de proveta (telas largas): enche junto com a tubulação. -->
+    <nav class="proveta" aria-label="Estações da página">
+      <div class="proveta__vidro" aria-hidden="true">
+        <span class="proveta__nivel" data-proveta></span>
+      </div>
+      <ol role="list" class="proveta__lista">
+        {
+          estacoes.map((e) => (
+            <li class="proveta__marca" data-marca-estacao={e.i}>
+              <a href={`#${e.id}`} class="proveta__link">
+                <span class="proveta__num">{String(e.i).padStart(2, '0')}</span>
+                <span class="proveta__nome">{e.nome}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </nav>
+  </div>
+</BaseLayout>
+
+<script>
+  import { iniciar } from './motor';
+
+  let parar: (() => void) | null = null;
+  document.addEventListener('astro:page-load', () => {
+    parar?.();
+    parar = null;
+    const raiz = document.querySelector<HTMLElement>('[data-rx]');
+    if (!raiz) return;
+    try {
+      parar = iniciar(raiz);
+    } catch (erro) {
+      // Se algo falhar, a página fica no estado final e legível.
+      console.error('[reação em cadeia]', erro);
+      raiz.classList.remove('rx-vivo');
+      raiz.classList.add('rx-solto', 'rx-estatico');
+    }
+  });
+  document.addEventListener('astro:before-swap', () => {
+    parar?.();
+    parar = null;
+  });
+</script>
+
+<style>
+  /* ---------- Raiz e tubulação ---------- */
+  .rx {
+    --trilho: 34px;
+    --vao: 14px;
+    --valvula: 30px;
+    --tubo-casca: 13px;
+    --tubo-miolo: 7px;
+    position: relative;
+    isolation: isolate;
+    padding-bottom: var(--space-16);
+  }
+
+  @media (min-width: 768px) {
+    .rx {
+      --trilho: 72px;
+      --vao: 24px;
+      --valvula: 40px;
+      --tubo-casca: 16px;
+      --tubo-miolo: 9px;
+    }
+  }
+
+  .tubo {
+    position: absolute;
+    inset: 0 auto auto 0;
+    z-index: 0;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .tubo path {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .tubo__casca {
+    stroke: var(--ink);
+    stroke-width: var(--tubo-casca);
+  }
+
+  .tubo__vazio {
+    stroke: var(--surface);
+    stroke-width: calc(var(--tubo-casca) - 6px);
+  }
+
+  .tubo__liquido {
+    stroke: var(--gosma);
+    stroke-width: var(--tubo-miolo);
+    stroke-dasharray: 0 999999;
+  }
+
+  .rx-estatico .tubo__liquido {
+    stroke-dasharray: none;
+  }
+
+  .tubo__medida {
+    stroke: none;
+  }
+
+  .tubo__cabeca {
+    fill: var(--gosma);
+    stroke: var(--ink);
+    stroke-width: 3px;
+  }
+
+  .rx-estatico .tubo__cabeca {
+    display: none;
+  }
+
+  .rx > section {
+    position: relative;
+    z-index: 1;
+  }
+
+  .no {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    pointer-events: none;
+  }
+
+  /* ---------- Progresso: barra (telas menores) e proveta (telas largas) ---------- */
+  .barra {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 60;
+    height: 4px;
+    background: var(--gosma);
+    transform-origin: 0 50%;
+    transform: scaleX(var(--nivel, 0));
+    pointer-events: none;
+  }
+
+  .rx-estatico .barra {
+    display: none;
+  }
+
+  .proveta {
+    display: none;
+  }
+
+  @media (min-width: 1400px) {
+    .barra {
+      display: none;
+    }
+
+    .proveta {
+      position: fixed;
+      z-index: 40;
+      right: 28px;
+      top: 50%;
+      display: block;
+      width: 26px;
+      height: min(52vh, 440px);
+      transform: translateY(-50%);
+    }
+
+    .proveta__vidro {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: var(--surface-raised);
+      border: 3px solid var(--ink);
+      border-radius: 0 0 13px 13px;
+      border-top-width: 0;
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+
+    .proveta__vidro::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: repeating-linear-gradient(to bottom, transparent 0 15px, var(--line) 15px 17px);
+      mask: linear-gradient(to right, transparent 55%, #000 55%);
+    }
+
+    .proveta__nivel {
+      position: absolute;
+      inset: 0;
+      background: var(--gosma);
+      transform-origin: 50% 0;
+      transform: scaleY(var(--nivel, 0));
+    }
+
+    .proveta__lista {
+      position: absolute;
+      inset: 0;
+    }
+
+    .proveta__marca {
+      position: absolute;
+      right: 0;
+      top: calc(var(--pos, 0) * 100%);
+      transform: translateY(-50%);
+    }
+
+    .proveta__link {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      min-height: 28px;
+      padding-right: 34px;
+      font-family: var(--font-mono);
+      font-size: var(--text-label);
+      font-weight: 700;
+      text-decoration: none;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .proveta__link::after {
+      content: '';
+      position: absolute;
+      right: 14px;
+      width: 18px;
+      height: 3px;
+      background: var(--ink);
+    }
+
+    .proveta__nome {
+      position: absolute;
+      right: calc(100% + 4px);
+      padding: 2px 8px;
+      background: var(--surface-raised);
+      border: 2px solid var(--ink);
+      border-radius: var(--radius-sm);
+      color: var(--ink);
+      opacity: 0;
+      transform: translateX(6px);
+      transition:
+        opacity var(--dur-fast) var(--ease-out),
+        transform var(--dur-fast) var(--ease-out);
+      pointer-events: none;
+    }
+
+    .proveta__link:hover .proveta__nome,
+    .proveta__link:focus-visible .proveta__nome {
+      opacity: 1;
+      transform: none;
+    }
+
+    .proveta__marca.is-ativa .proveta__num {
+      color: var(--gosma-ink);
+    }
+  }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    padding-block: var(--space-6) var(--space-16);
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image:
+      linear-gradient(var(--grid) 1.5px, transparent 1.5px),
+      linear-gradient(90deg, var(--grid) 1.5px, transparent 1.5px);
+    background-size: 32px 32px;
+    mask: radial-gradient(ellipse 80% 70% at 70% 40%, #000 30%, transparent 75%);
+  }
+
+  .hero__grade {
+    display: grid;
+    gap: var(--space-8);
+    align-items: center;
+  }
+
+  @media (min-width: 960px) {
+    .hero__grade {
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+      gap: var(--space-16);
+      min-height: calc(100dvh - 88px - var(--space-6));
+    }
+  }
+
+  .hero__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--ink-muted);
+  }
+
+  .hero__led {
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    background: var(--gosma);
+  }
+
+  .hero__titulo {
+    margin-top: var(--space-4);
+    max-width: 17ch;
+  }
+
+  .hero__palavra {
+    display: inline-block;
+    transform-origin: 50% 100%;
+  }
+
+  .hero__marca {
+    --enche: 100%;
+    padding: 0 0.12em;
+    border: 3px solid var(--ink);
+    border-radius: var(--radius-md);
+    background: linear-gradient(var(--gosma), var(--gosma)) bottom / 100% var(--enche) no-repeat;
+    color: var(--on-accent);
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+
+  .hero__sub {
+    margin-top: var(--space-6);
+    max-width: 56ch;
+    color: var(--ink-muted);
+  }
+
+  .hero__ctas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    margin-top: var(--space-8);
+  }
+
+  .hero__dica {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    margin-top: var(--space-8);
+    max-width: 44ch;
+    color: var(--ink-muted);
+  }
+
+  .hero__seta {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    color: var(--gosma-ink);
+  }
+
+  /* Antes do motor rodar, o hero espera; se o motor falhar, aparece sozinho. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .rx:not(.rx-solto) [data-palavra],
+    :global(.js) .rx:not(.rx-solto) [data-hero-depois],
+    :global(.js) .rx:not(.rx-solto) [data-hero-reator] {
+      opacity: 0;
+      animation: rx-mostra 0.01s 2.5s forwards;
+    }
+  }
+
+  @keyframes rx-mostra {
+    to {
+      opacity: 1;
+    }
+  }
+
+  /* Painel do reator */
+  .reator {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-4);
+    width: 100%;
+  }
+
+  .painel {
+    width: min(100%, 340px);
+    padding: var(--space-4);
+    background: var(--surface-raised);
+    border: var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow);
+    transform: rotate(-1.2deg);
+  }
+
+  .painel__nome {
+    color: var(--ink-muted);
+  }
+
+  .painel__leituras {
+    display: flex;
+    gap: var(--space-6);
+    margin-top: var(--space-2);
+  }
+
+  .painel__leituras div {
+    display: grid;
+  }
+
+  .painel__leituras dt {
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    color: var(--ink-muted);
+  }
+
+  .painel__leituras dd {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 1.5rem;
+    line-height: 2rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .painel__botoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+  }
+
+  .painel__botao {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 8px 14px;
+    background: var(--surface);
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-sm);
+    box-shadow: 3px 3px 0 var(--ink);
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    touch-action: manipulation;
+    transition:
+      transform var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-out);
+  }
+
+  .painel__botao:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+
+  .painel__botao:active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--ink);
+  }
+
+  .painel__botao[aria-pressed='true'] {
+    background: var(--gosma);
+    color: var(--on-accent);
+  }
+
+  .painel__botao--pausa[aria-pressed='true'] {
+    background: var(--alerta);
+  }
+
+  .rx-estatico .painel__botao--pausa {
+    display: none;
+  }
+
+  .reator__frasco {
+    position: relative;
+    width: min(72vw, 300px);
+    aspect-ratio: 240 / 320;
+    cursor: crosshair;
+    touch-action: pan-y;
+  }
+
+  @media (min-width: 960px) {
+    .reator__frasco {
+      width: min(100%, 330px);
+    }
+  }
+
+  .reator__canvas,
+  .reator__vidro,
+  .erlen__canvas,
+  .erlen__vidro {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .reator__vidro,
+  .erlen__vidro {
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .vidro__contorno {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .vidro__brilho {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 4;
+    stroke-linecap: round;
+    opacity: 0.25;
+  }
+
+  .vidro__escala path {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2;
+    opacity: 0.6;
+  }
+
+  .vidro__escala text {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    fill: var(--ink-muted);
+  }
+
+  .vidro__torneira rect,
+  .vidro__torneira circle {
+    fill: var(--surface-raised);
+    stroke: var(--ink);
+    stroke-width: 3;
+  }
+
+  .no--saida {
+    left: 50%;
+    top: calc(318 / 320 * 100%);
+  }
+
+  /* ---------- Estações ---------- */
+  .estacao {
+    padding-block: var(--space-16);
+  }
+
+  .estacao__grade {
+    padding-left: calc(var(--gutter) + var(--trilho) + var(--vao));
+  }
+
+  .estacao__cabeca {
+    max-width: 62ch;
+    margin-bottom: var(--space-8);
+  }
+
+  .estacao__etiqueta {
+    color: var(--ink-muted);
+  }
+
+  .estacao__linha {
+    position: relative;
+    margin-top: var(--space-2);
+  }
+
+  .valvula {
+    position: absolute;
+    top: 50%;
+    left: calc(-1 * (var(--vao) + var(--trilho) / 2));
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: var(--valvula);
+    height: var(--valvula);
+    margin: calc(var(--valvula) / -2) 0 0 calc(var(--valvula) / -2);
+    background: var(--surface-raised);
+    border: 3px solid var(--ink);
+    border-radius: 50%;
+    transition:
+      background-color var(--dur) var(--ease-out),
+      color var(--dur) var(--ease-out);
+  }
+
+  .valvula__num {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    line-height: 1;
+    font-weight: 700;
+  }
+
+  @media (min-width: 768px) {
+    .valvula__num {
+      font-size: 12px;
+    }
+  }
+
+  .is-ativa .valvula,
+  .rx-estatico .valvula {
+    background: var(--gosma);
+    color: var(--on-accent);
+  }
+
+  .valvula :global(.rx-respingo) {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 9px;
+    height: 9px;
+    margin: -4.5px 0 0 -4.5px;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    background: var(--gosma);
+    pointer-events: none;
+  }
+
+  .estacao__sub {
+    margin-top: var(--space-4);
+  }
+
+  .estacao__mais {
+    margin-top: var(--space-8);
+  }
+
+  .estacao :global(.rx-char) {
+    display: inline-block;
+    transform-origin: 50% 100%;
+  }
+
+  /* Estações esperando a gosma (só com o motor rodando e movimento liberado). */
+  @media (prefers-reduced-motion: no-preference) {
+    .rx-vivo .estacao:not(.is-ativa) [data-entra],
+    .rx-vivo .estacao:not(.is-ativa) [data-titulo] {
+      opacity: 0;
+    }
+  }
+
+  /* ---------- 01 · Amostras ---------- */
+  .amostras {
+    display: grid;
+    gap: var(--space-6);
+  }
+
+  @media (min-width: 720px) {
+    .amostras {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1120px) {
+    .amostras {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .amostra {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface-raised);
+    border: var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    transition:
+      transform var(--dur) var(--ease-out),
+      box-shadow var(--dur) var(--ease-out);
+  }
+
+  .amostra:hover,
+  .amostra:focus-within {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 var(--cor);
+  }
+
+  .amostra__frasco {
+    position: relative;
+    height: 156px;
+    overflow: hidden;
+    border-bottom: var(--border);
+    background-color: var(--surface);
+    background-image:
+      linear-gradient(var(--grid) 1.5px, transparent 1.5px),
+      linear-gradient(90deg, var(--grid) 1.5px, transparent 1.5px);
+    background-size: 24px 24px;
+  }
+
+  .amostra__nivel {
+    position: absolute;
+    left: -30%;
+    right: -30%;
+    bottom: 0;
+    height: calc(var(--nivel) * 100%);
+  }
+
+  .amostra__liquido {
+    position: absolute;
+    inset: 0 0 -80% 0;
+    background: var(--cor);
+    transform-origin: 50% 0;
+  }
+
+  .amostra__onda {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% - 7px);
+    width: 200%;
+    height: 14px;
+  }
+
+  .amostra__onda svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .amostra__onda-corpo {
+    fill: var(--cor);
+  }
+
+  .amostra__onda-linha {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 3;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .amostra__rotulo {
+    position: absolute;
+    top: var(--space-4);
+    left: var(--space-4);
+    padding: 2px 8px;
+    background: var(--surface-raised);
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-sm);
+  }
+
+  .amostra__escala {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: 14px;
+    background: repeating-linear-gradient(to bottom, var(--ink) 0 2px, transparent 2px 22px);
+    mask: linear-gradient(to left, #000 60%, transparent 60%);
+    opacity: 0.55;
+  }
+
+  .amostra__corpo {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-6);
+  }
+
+  .amostra__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .amostra__status {
+    padding: 2px 8px;
+    background: var(--cor);
+    color: var(--on-accent);
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-sm);
+  }
+
+  .amostra__titulo {
+    margin-top: var(--space-2);
+  }
+
+  .amostra__link {
+    text-decoration: none;
+  }
+
+  .amostra__link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  .amostra__link:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  .amostra__link:focus-visible {
+    outline: none;
+  }
+
+  .amostra:has(.amostra__link:focus-visible) {
+    outline: 3px solid var(--gosma);
+    outline-offset: 4px;
+  }
+
+  .amostra__stack {
+    margin-top: var(--space-2);
+  }
+
+  .amostra__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    margin-top: auto;
+    padding-top: var(--space-4);
+  }
+
+  .amostra__links a {
+    position: relative;
+    z-index: 2;
+    min-height: 32px;
+  }
+
+  /* ---------- 02 · Sismógrafo ---------- */
+  .sismo {
+    margin: 0 0 var(--space-8);
+  }
+
+  .sismo__tela {
+    position: relative;
+    height: clamp(170px, 24vw, 250px);
+    margin-bottom: 28px;
+    background-color: var(--surface-raised);
+    background-image: linear-gradient(var(--grid) 1.5px, transparent 1.5px);
+    background-size: 100% 25%;
+    border: var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow);
+  }
+
+  .sismo__svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .sismo__mes {
+    stroke: var(--line);
+    stroke-width: 2;
+    stroke-dasharray: 4 6;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .sismo__base {
+    stroke: var(--line);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .sismo__traco {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .rx-vivo .estacao:not(.is-ativa) .sismo__traco {
+      clip-path: inset(0 100% 0 0);
+    }
+
+    .rx-vivo .estacao:not(.is-ativa) .sismo__pico {
+      opacity: 0;
+    }
+  }
+
+  .sismo__pena {
+    position: absolute;
+    left: 100%;
+    top: 72.5%;
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    background: var(--plasma);
+    border: 3px solid var(--ink);
+    border-radius: 50%;
+  }
+
+  .rx-estatico .sismo__pena {
+    display: none;
+  }
+
+  .sismo__pico {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 6px;
+    transform-origin: 0 100%;
+    translate: -4px calc(-100% - 6px);
+    background: var(--surface-raised);
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    white-space: nowrap;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+
+  .sismo__pico-n {
+    font-weight: 700;
+  }
+
+  .sismo__pico--esq {
+    transform-origin: 100% 100%;
+    translate: calc(-100% + 4px) calc(-100% - 6px);
+  }
+
+  @media (max-width: 599px) {
+    .sismo__pico-min {
+      display: none;
+    }
+  }
+
+  .sismo__pico.is-foco {
+    background: var(--gosma);
+    color: var(--on-accent);
+  }
+
+  .sismo__rotulo {
+    position: absolute;
+    top: calc(100% + 6px);
+    transform: translateX(-50%);
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    color: var(--ink-muted);
+  }
+
+  .sismo__legenda {
+    margin-top: var(--space-2);
+  }
+
+  .leituras {
+    display: grid;
+    border-top: var(--border);
+  }
+
+  .leitura {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-2) var(--space-4);
+    padding-block: var(--space-6);
+    border-bottom: 2px solid var(--line);
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+
+  @media (min-width: 900px) {
+    .leitura {
+      grid-template-columns: 56px minmax(0, 1fr) 220px;
+      align-items: start;
+    }
+  }
+
+  .leitura.is-foco {
+    background: color-mix(in srgb, var(--gosma) 12%, transparent);
+  }
+
+  .leitura__n {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+  }
+
+  .leitura.is-foco .leitura__n {
+    background: var(--gosma);
+    color: var(--on-accent);
+  }
+
+  .leitura__titulo {
+    font-size: var(--text-h3);
+    line-height: var(--leading-h3);
+  }
+
+  .leitura__link {
+    text-decoration: none;
+  }
+
+  .leitura__link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .leitura__link:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  .leitura__link:focus-visible {
+    outline: none;
+  }
+
+  .leitura:has(.leitura__link:focus-visible) {
+    outline: 3px solid var(--gosma);
+    outline-offset: 2px;
+  }
+
+  .leitura__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px var(--space-4);
+    grid-column: 2;
+  }
+
+  @media (min-width: 900px) {
+    .leitura__meta {
+      grid-column: 3;
+      flex-direction: column;
+      text-align: right;
+    }
+  }
+
+  /* ---------- 03 · Ficha ---------- */
+  .ficha {
+    display: grid;
+    gap: var(--space-8);
+  }
+
+  @media (min-width: 1000px) {
+    .ficha {
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+
+  .ficha__cartao {
+    display: grid;
+    gap: var(--space-6);
+    padding: var(--space-6);
+    background: var(--surface-raised);
+    border: var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow);
+  }
+
+  @media (min-width: 600px) {
+    .ficha__cartao {
+      grid-template-columns: 150px minmax(0, 1fr);
+    }
+  }
+
+  .ficha__foto {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    max-width: 150px;
+    padding: var(--space-2);
+    border: 3px dashed var(--ink-muted);
+    border-radius: var(--radius-md);
+    background: var(--gosma-soft);
+    text-align: center;
+    color: var(--ink-muted);
+  }
+
+  .ficha__oi {
+    font-weight: 800;
+    overflow-wrap: anywhere;
+  }
+
+  .ficha__cargo {
+    margin-top: var(--space-2);
+    color: var(--gosma-ink);
+  }
+
+  .ficha__bio {
+    margin-top: var(--space-4);
+    color: var(--ink-muted);
+  }
+
+  .ficha__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    margin-top: var(--space-6);
+  }
+
+  .ficha__links a {
+    min-height: 32px;
+  }
+
+  .tabela__titulo {
+    font-family: var(--font-mono);
+    margin-bottom: var(--space-4);
+    color: var(--ink-muted);
+  }
+
+  .tabela__grade {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: var(--space-2);
+    perspective: 700px;
+  }
+
+  .elemento {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    min-height: 112px;
+    padding: var(--space-2);
+    background: var(--surface-raised);
+    border: 3px solid var(--ink);
+    border-radius: var(--radius-sm);
+    box-shadow: 3px 3px 0 var(--ink);
+    transform-origin: 0 50%;
+  }
+
+  .elemento:nth-child(3n + 1) {
+    background: var(--gosma-soft);
+  }
+
+  .elemento__n {
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    font-weight: 700;
+  }
+
+  .elemento__simbolo {
+    align-self: center;
+    font-family: var(--font-display);
+    font-size: 2rem;
+    line-height: 1;
+    font-weight: 800;
+  }
+
+  .elemento__nome {
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    color: var(--ink-muted);
+    overflow-wrap: anywhere;
+  }
+
+  /* ---------- 04 · Ebulição ---------- */
+  .fim {
+    display: grid;
+    gap: var(--space-8);
+    align-items: center;
+  }
+
+  @media (min-width: 900px) {
+    .fim {
+      grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.2fr);
+      gap: var(--space-16);
+    }
+  }
+
+  .fim__aparelho {
+    --calor: 0.4;
+    display: grid;
+    justify-items: center;
+  }
+
+  .erlen {
+    position: relative;
+    width: min(64vw, 260px);
+    aspect-ratio: 240 / 300;
+  }
+
+  .no--entrada {
+    left: 50%;
+    top: calc(26 / 300 * 100%);
+  }
+
+  .chapa {
+    position: relative;
+    width: min(76vw, 300px);
+    margin-top: -6px;
+    padding: var(--space-2) var(--space-4) var(--space-4);
+    background: var(--surface-raised);
+    border: var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow);
+  }
+
+  .chapa__resistencia {
+    display: block;
+    width: 100%;
+    height: 18px;
+  }
+
+  .chapa__resistencia path {
+    fill: none;
+    stroke: var(--plasma);
+    stroke-width: 3;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    opacity: calc(0.25 + var(--calor, 0.4) * 0.75);
+    filter: drop-shadow(0 0 calc(var(--calor, 0.4) * 6px) var(--plasma));
+  }
+
+  .chapa__painel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+
+  .chapa__painel .label {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fim__texto {
+    max-width: 52ch;
+  }
+
+  .fim__texto h2 {
+    margin-top: var(--space-2);
+  }
+
+  .fim__sub {
+    margin-top: var(--space-4);
+  }
+
+  .fim__ima {
+    display: inline-block;
+    max-width: 100%;
+    margin-top: var(--space-2);
+    padding-block: var(--space-4);
+  }
+
+  @media (min-width: 768px) {
+    .fim__ima {
+      margin-inline: calc(var(--space-8) * -1);
+      padding-inline: var(--space-8);
+    }
+  }
+
+  .fim__ima-alvo {
+    display: inline-block;
+    max-width: 100%;
+  }
+
+  .fim__email {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+
+  .fim__dica {
+    margin-top: var(--space-2);
+  }
+
+  .fim__redes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    margin-top: var(--space-6);
+    list-style: none;
+    padding: 0;
+  }
+
+  .fim__redes a {
+    min-height: 32px;
+  }
+
+  /* ---------- Troca de tema por inundação ---------- */
+  :global(html.rx-inunda::view-transition-old(root)),
+  :global(html.rx-inunda::view-transition-new(root)) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  :global(html.rx-inunda::view-transition-new(root)) {
+    z-index: 2;
+  }
+</style>

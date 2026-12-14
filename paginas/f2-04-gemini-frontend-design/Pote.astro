@@ -1,0 +1,228 @@
+---
+/**
+ * Pote de amostra (projeto conservado em gosma). Três camadas:
+ * fundo do vidro + líquido, a "tela" do projeto boiando (slot), e a frente
+ * (tinta do líquido por cima da tela, contorno, brilho e tampa).
+ * O líquido sobe quando o pote entra na tela; no hover/foco do projeto ele ferve.
+ */
+interface Props {
+  uid: string;
+}
+const { uid } = Astro.props;
+
+const corpo = 'M30 104 Q30 68 66 68 H234 Q270 68 270 104 V352 Q270 388 234 388 H66 Q30 388 30 352 Z';
+const y = 124;
+const onda = `M-40 ${y} Q-20 ${y - 12} 0 ${y} T40 ${y} T80 ${y} T120 ${y} T160 ${y} T200 ${y} T240 ${y} T280 ${y} T320 ${y} T360 ${y}`;
+const furos = [
+  { cx: 76, cy: 344, r: 11 },
+  { cx: 226, cy: 330, r: 8 },
+  { cx: 120, cy: 362, r: 6 },
+  { cx: 238, cy: 290, r: 5 },
+  { cx: 62, cy: 300, r: 5 },
+];
+---
+
+<div class="pote">
+  <svg class="pote__camada" viewBox="0 0 300 400" aria-hidden="true" focusable="false">
+    <defs>
+      <clipPath id={`${uid}-dentro`}><path d={corpo}></path></clipPath>
+      <mask id={`${uid}-furos`}>
+        <rect x="-60" y="-40" width="440" height="500" fill="white"></rect>
+        {furos.map((f) => <circle cx={f.cx} cy={f.cy} r={f.r} fill="black" />)}
+      </mask>
+    </defs>
+    <path class="pote__fundo" d={corpo}></path>
+    <g clip-path={`url(#${uid}-dentro)`}>
+      <g class="pote__liquido">
+        <g class="pote__onda">
+          <path class="pote__cor" mask={`url(#${uid}-furos)`} d={`${onda} V460 H-40 Z`}></path>
+          <path class="pote__traco" d={onda}></path>
+        </g>
+      </g>
+    </g>
+  </svg>
+
+  <div class="pote__tela"><slot /></div>
+
+  <svg class="pote__camada pote__frente" viewBox="0 0 300 400" aria-hidden="true" focusable="false">
+    <g clip-path={`url(#${uid}-dentro)`}>
+      <g class="pote__liquido">
+        <g class="pote__onda">
+          <path class="pote__tinta" d={`${onda} V460 H-40 Z`}></path>
+        </g>
+      </g>
+    </g>
+    <path class="pote__vidro" d={corpo}></path>
+    <path class="pote__brilho" d="M54 132 V300 M54 322 V334"></path>
+    <rect class="pote__vidro pote__aro" x="48" y="50" width="204" height="22" rx="8"></rect>
+    <rect class="pote__vidro pote__tampa" x="62" y="10" width="176" height="42" rx="10"></rect>
+    <path class="pote__ranhuras" d="M96 18 V44 M130 18 V44 M164 18 V44 M198 18 V44"></path>
+    <g class="pote__bolhas">
+      {[96, 214, 150].map((x, i) => <circle class="pote__bolha" cx={x} cy="340" r={[8, 6, 10][i]} style={`--i:${i}`} />)}
+    </g>
+  </svg>
+</div>
+
+<style>
+  .pote {
+    position: relative;
+    aspect-ratio: 3 / 4;
+  }
+
+  .pote__camada {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .pote__frente {
+    pointer-events: none;
+  }
+
+  .pote__fundo {
+    fill: var(--surface-raised);
+  }
+
+  .pote__cor,
+  .pote__bolha {
+    fill: var(--liquido, var(--gosma));
+  }
+
+  .pote__tinta {
+    fill: var(--liquido, var(--gosma));
+    opacity: 0.22;
+  }
+
+  .pote__traco,
+  .pote__vidro,
+  .pote__ranhuras {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 6;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  .pote__tampa {
+    fill: var(--ink);
+  }
+
+  .pote__aro {
+    fill: var(--surface-raised);
+  }
+
+  .pote__ranhuras {
+    stroke: var(--surface-raised);
+    stroke-width: 4;
+    opacity: 0.7;
+  }
+
+  .pote__brilho {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 7;
+    stroke-linecap: round;
+    opacity: 0.55;
+  }
+
+  .pote__bolha {
+    stroke: var(--ink);
+    stroke-width: 4;
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  /* A "tela" do projeto boia no meio do líquido, levemente torta. */
+  .pote__tela {
+    position: absolute;
+    left: 17%;
+    width: 66%;
+    top: 38%;
+    aspect-ratio: 16 / 9;
+    border: 3px solid var(--ink);
+    border-radius: 10px;
+    /* Tela sempre clara: lê bem dentro do pote escuro (tema escuro) e do claro. */
+    background: #f6f4ec;
+    color: #0f1218;
+    overflow: hidden;
+    rotate: -4deg;
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+
+  .pote__tela :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .pote__tela :global(.ph) {
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    padding: 8px 12px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .pote__liquido {
+      transform: translateY(260px);
+      transition: transform 1100ms var(--ease-out) 150ms;
+    }
+
+    :global(.js) .pote__tela {
+      opacity: 0;
+      translate: 0 40px;
+      transition:
+        opacity 500ms var(--ease-out) 600ms,
+        translate 900ms var(--ease-out) 600ms,
+        rotate 240ms var(--ease-out);
+    }
+
+    :global(.js .is-in) .pote__liquido {
+      transform: none;
+    }
+
+    :global(.js .is-in) .pote__tela {
+      opacity: 1;
+      translate: 0 0;
+    }
+
+    :global(.projeto:hover) .pote__tela,
+    :global(.projeto:focus-within) .pote__tela {
+      rotate: 3deg;
+    }
+
+    :global(.projeto:hover) .pote__onda,
+    :global(.projeto:focus-within) .pote__onda {
+      animation: pote-onda 900ms linear infinite;
+    }
+
+    :global(.projeto:hover) .pote__bolha,
+    :global(.projeto:focus-within) .pote__bolha {
+      animation: pote-bolha 1500ms var(--ease-out) infinite;
+      animation-delay: calc(var(--i) * 380ms);
+    }
+  }
+
+  @keyframes pote-onda {
+    to {
+      transform: translateX(40px);
+    }
+  }
+
+  @keyframes pote-bolha {
+    0% {
+      opacity: 0;
+      transform: translateY(10px) scale(0.4);
+    }
+    20% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-200px) scale(1);
+    }
+  }
+</style>

@@ -1,0 +1,40 @@
+---
+/* Foto de câmara de bolhas (gerada em evento.ts). Desenha-se ao entrar na tela. */
+import type { Evento } from './evento';
+
+interface Props {
+  ev: Evento;
+  /** preserveAspectRatio do SVG; "xMidYMid slice" preenche molduras de outra proporção. */
+  ajuste?: string;
+}
+const { ev, ajuste = 'xMidYMid meet' } = Astro.props;
+---
+
+<svg class="evento" viewBox={`0 0 ${ev.largura} ${ev.altura}`} preserveAspectRatio={ajuste} aria-hidden="true">
+  <defs>
+    {ev.tracos.map((tr) => <path id={tr.id} d={tr.d} />)}
+    <mask id={`${ev.id}-m`} maskUnits="userSpaceOnUse" x="-40" y="-40" width={ev.largura + 80} height={ev.altura + 80}>
+      {
+        ev.tracos.map((tr) => (
+          <use href={`#${tr.id}`} class:list={['m', tr.tipo]} style={`--l:${tr.comp};--a:${tr.atraso}s;--t:${tr.dur}s`} />
+        ))
+      }
+    </mask>
+  </defs>
+  <g class="fid">
+    {ev.fiduciais.map((f) => <path d={`M${f.x - 7} ${f.y}h14M${f.x} ${f.y - 7}v14`} />)}
+  </g>
+  {ev.neutros.map((nu) => <path class="neutro" d={nu.d} style={`--a:${nu.atraso}s`} />)}
+  <g mask={`url(#${ev.id}-m)`}>
+    {ev.tracos.map((tr) => <use href={`#${tr.id}`} class="l" />)}
+    {ev.tracos.map((tr) => <use href={`#${tr.id}`} class:list={['b', tr.tipo]} />)}
+  </g>
+  {
+    ev.vertices.map((v) => (
+      <Fragment>
+        <circle class="flash" cx={v.x.toFixed(1)} cy={v.y.toFixed(1)} r="11" style={`--a:${v.atraso}s`} />
+        <circle class="vtx" cx={v.x.toFixed(1)} cy={v.y.toFixed(1)} r="5" style={`--a:${v.atraso}s`} />
+      </Fragment>
+    ))
+  }
+</svg>

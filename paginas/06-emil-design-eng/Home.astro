@@ -1,0 +1,2567 @@
+---
+/**
+ * Rinha de IA · 06 · emil-design-eng (Emil Kowalski)
+ *
+ * Conceito: "bancada de instrumentos". O laboratório do site deixa de ser cenário e vira
+ * coisa que se toca: cada bloco da home é um instrumento com movimento afinado pelo método
+ * da skill (frequência → propósito → easing → duração). Um modo "câmera lenta" deixa ver
+ * os detalhes que normalmente passam despercebidos. Interações em ./rx.ts.
+ */
+import { Image } from 'astro:assets';
+import Cover from '@/components/Cover.astro';
+import Icon, { type IconName } from '@/components/Icon.astro';
+import StatusBadge from '@/components/StatusBadge.astro';
+import Tag from '@/components/Tag.astro';
+import { site } from '@/config/site';
+import { path } from '@/i18n/routes';
+import { formatarData, useT } from '@/i18n/ui';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { dataISO, getArtigos, getMinutosLeitura, getProjetos, slugOf } from '@/lib/content';
+
+const lang = 'pt';
+const t = useT(lang);
+const textos = site.textos[lang];
+
+/* ---------- Aleatório com semente: capas e código de barras iguais a cada build ---------- */
+function semente(texto: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < texto.length; i++) {
+    h ^= texto.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function aleatorio(seed: number): () => number {
+  let s = seed;
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let x = Math.imul(s ^ (s >>> 15), 1 | s);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Colônias numa placa de Petri (capa gerada para projetos sem imagem). */
+function colonias(chave: string) {
+  const r = aleatorio(semente(chave));
+  const lista: { x: number; y: number; r: number }[] = [];
+  const alvo = 7 + Math.floor(r() * 5);
+  for (let tentativa = 0; tentativa < 500 && lista.length < alvo; tentativa++) {
+    const raio = 4 + r() ** 1.6 * 15;
+    const ang = r() * Math.PI * 2;
+    const dist = Math.sqrt(r()) * (62 - raio);
+    const x = 160 + Math.cos(ang) * dist;
+    const y = 100 + Math.sin(ang) * dist;
+    if (lista.every((c) => Math.hypot(c.x - x, c.y - y) > c.r + raio + 4)) {
+      lista.push({ x: +x.toFixed(1), y: +y.toFixed(1), r: +raio.toFixed(1) });
+    }
+  }
+  return lista;
+}
+
+/* ---------- Hero ---------- */
+const palavras = t('hero.title')
+  .split(' ')
+  .map((p, i) => {
+    const destaque = /^\*.+\*$/.test(p);
+    // Atrasos não uniformes: cada palavra chega um pouco mais perto da anterior.
+    return { texto: destaque ? p.slice(1, -1) : p, destaque, atraso: Math.round(90 + 46 * i ** 0.82) };
+  });
+const fimTitulo = (palavras.at(-1)?.atraso ?? 0) + 120;
+
+/** Onda da superfície do líquido: período de 80 unidades, larga o bastante para girar e deslizar. */
+function onda(y: number, de: number, ate: number, amp = 11, periodo = 80): string {
+  let d = `M${de} ${y} Q${de + periodo / 4} ${y - amp} ${de + periodo / 2} ${y}`;
+  for (let x = de + periodo / 2; x < ate; x += periodo / 2) d += ` T${x + periodo / 2} ${y}`;
+  return d;
+}
+const superficie = onda(176, -160, 400);
+const massa = `${superficie} V470 H-160 Z`;
+const frasco = 'M100 40 V122 L30 246 C21 262 31 280 50 280 H190 C209 280 219 262 210 246 L140 122 V40 Z';
+const subindo = [
+  { x: 112, r: 8, atraso: 0, dur: 2.6 },
+  { x: 128, r: 5, atraso: 0.8, dur: 2.2 },
+  { x: 118, r: 10, atraso: 1.5, dur: 3 },
+  { x: 132, r: 6, atraso: 2.2, dur: 2.4 },
+];
+const tubos = [
+  { x: -92, nivel: 292, cor: 'var(--plasma)' },
+  { x: -64, nivel: 322, cor: 'var(--alerta)' },
+  { x: -36, nivel: 276, cor: 'var(--gosma)' },
+];
+const furos = [
+  { x: 80, y: 222, r: 10 },
+  { x: 150, y: 240, r: 7 },
+  { x: 118, y: 198, r: 5 },
+  { x: 172, y: 212, r: 8 },
+  { x: 104, y: 256, r: 5 },
+];
+
+/* ---------- Projetos ---------- */
+const STATUS = ['no-ar', 'em-andamento', 'open-source'] as const;
+type Status = (typeof STATUS)[number];
+const COR: Record<Status, string> = {
+  'no-ar': 'var(--gosma)',
+  'em-andamento': 'var(--alerta)',
+  'open-source': 'var(--plasma)',
+};
+
+const projetos = (await getProjetos(lang)).slice(0, 6).map((p, i) => {
+  const id = slugOf(p);
+  return {
+    id,
+    href: path(lang, 'projetos', id),
+    data: p.data,
+    numero: String(i + 1).padStart(2, '0'),
+    colonias: colonias(id),
+    cor: COR[p.data.status],
+  };
+});
+
+const filtros = [
+  { id: 'todos', rotulo: 'Todos', n: projetos.length },
+  ...STATUS.map((s) => ({
+    id: s,
+    rotulo: t(`status.${s}`),
+    n: projetos.filter((p) => p.data.status === s).length,
+  })).filter((f) => f.n > 0),
+];
+
+/* ---------- Artigos ---------- */
+const artigos = (await getArtigos(lang)).slice(0, 4).map((a) => {
+  const id = slugOf(a);
+  return {
+    id,
+    href: path(lang, 'artigos', id),
+    titulo: a.data.titulo,
+    descricao: a.data.descricao,
+    iso: dataISO(a.data.data),
+    data: formatarData(a.data.data, lang),
+    tag: a.data.tags[0],
+    minutos: getMinutosLeitura(a),
+  };
+});
+
+/* ---------- Sobre / crachá ---------- */
+const barras = (() => {
+  const r = aleatorio(semente(site.nome));
+  const lista: { x: number; w: number }[] = [];
+  let x = 0;
+  while (x < 148) {
+    const w = 1 + Math.floor(r() * 3.2);
+    lista.push({ x, w });
+    x += w + 1 + Math.floor(r() * 2.4);
+  }
+  return lista;
+})();
+
+/* ---------- Contato ---------- */
+const redes: { href: string | undefined; nome: string; icone: IconName }[] = [
+  { href: site.redes.github, nome: 'GitHub', icone: 'github' },
+  { href: site.redes.linkedin, nome: 'LinkedIn', icone: 'linkedin' },
+  { href: site.redes.x, nome: 'X', icone: 'x' },
+  { href: site.redes.bluesky, nome: 'Bluesky', icone: 'bluesky' },
+];
+const redesVisiveis = redes.filter((r): r is typeof r & { href: string } => Boolean(r.href));
+
+/* Notas de bancada (aparecem no modo câmera lenta). */
+const nota = {
+  titulo: 'palavras: 520ms ease-out · atrasos não uniformes, cada vez mais curtos',
+  bancada: 'mola: rigidez 120, amortecimento 14 · o líquido gira ao contrário e fica no nível',
+  segurar: 'segurar: clip-path em 1,6s linear · soltar: 200ms ease-out',
+  filtro: 'aba ativa: cópia da lista recortada com clip-path · pelo teclado: sem animação',
+  cards: 'filtro: 340ms, blur 4px → 0, atrasos 0/45/80ms · capas: clip-path de baixo pra cima',
+  artigos: 'um só destaque desliza entre as linhas: 200ms ease-in-out · pelo teclado: na hora',
+  cracha: 'pointer capture · atrito depois de 28° · solta com a velocidade do gesto',
+  email: 'troca de estado com blur de 2px · toast: 400ms ease, arraste pra baixo pra fechar',
+  redes: '1º tooltip espera 400ms · os vizinhos abrem na hora, sem animação',
+};
+---
+
+<BaseLayout>
+  <div class="rx" data-rx06>
+    <!-- ================= HERO ================= -->
+    <section class="hero grid-bg" aria-labelledby="rx-titulo">
+      <div class="container hero__inner">
+        <div class="hero__texto">
+          <p class="eyebrow label entra" style="--d:0ms">
+            <span class="eyebrow__ponto" aria-hidden="true"></span>
+            {t('hero.eyebrow')}
+          </p>
+          <h1 id="rx-titulo" class="titulo" data-spec={nota.titulo}>
+            {
+              palavras.map((p, i) => (
+                <>
+                  <span class:list={['palavra', { 'palavra--marca': p.destaque }]} style={`--d:${p.atraso}ms`}>
+                    {p.texto}
+                  </span>
+                  {i < palavras.length - 1 && ' '}
+                </>
+              ))
+            }
+          </h1>
+          <p class="hero__sub entra" style={`--d:${fimTitulo}ms`}>
+            {t('hero.sub', { area: textos.area })}
+          </p>
+          <div class="hero__acoes entra" style={`--d:${fimTitulo + 70}ms`}>
+            <a href={path(lang, 'projetos')} class="rb rb--gosma" data-bubbles>
+              {t('hero.ctaProjetos')}
+              <Icon name="arrow-right" size={18} />
+            </a>
+            <a href={path(lang, 'artigos')} class="rb">{t('hero.ctaArtigos')}</a>
+          </div>
+        </div>
+
+        <div class="bancada entra" style={`--d:${fimTitulo + 140}ms`} data-bench data-state="idle" data-spec={nota.bancada}>
+          <div class="bancada__topo">
+            <p class="label">Exp. nº <span class="num" data-read-exp>001</span></p>
+            <p class="label bancada__leituras" aria-hidden="true">
+              <span>Temp <span class="num" data-read-temp>21</span>°C</span>
+              <span>Nível <span class="num" data-read-level>34</span>%</span>
+            </p>
+          </div>
+
+          <div class="bancada__palco">
+            <svg class="frasco" viewBox="-124 -46 484 452" aria-hidden="true" focusable="false">
+              <defs>
+                <clipPath id="rx06-dentro">
+                  <path d={frasco}></path>
+                </clipPath>
+              </defs>
+
+              <!-- Bancada: estante de tubos (esq.), béquer (dir.) e o chão -->
+              <g class="cena">
+                {
+                  tubos.map((tb) => (
+                    <g>
+                      <path
+                        class="cena__liquido"
+                        style={`fill:${tb.cor}`}
+                        d={`M${tb.x - 9} ${tb.nivel} V374 a9 9 0 0 0 18 0 V${tb.nivel} Z`}
+                      />
+                      <path class="cena__vidro" d={`M${tb.x - 9} 250 V374 a9 9 0 0 0 18 0 V250`} />
+                      <path class="cena__boca" d={`M${tb.x - 13} 250 H${tb.x + 13}`} />
+                    </g>
+                  ))
+                }
+                <rect class="cena__peca" x="-114" y="300" width="100" height="14" rx="4"></rect>
+                <path class="cena__traco" d="M-106 314 V392 M-22 314 V392"></path>
+                <rect class="cena__peca" x="-118" y="392" width="108" height="14" rx="4"></rect>
+
+                <path
+                  class="cena__liquido cena__liquido--bequer"
+                  d="M264 358 Q285 352 305 358 T346 358 V398 Q346 406 338 406 H272 Q264 406 264 398 Z"
+                ></path>
+                <path class="cena__vidro" d="M256 314 L264 320 V398 Q264 406 272 406 H338 Q346 406 346 398 V320"></path>
+                <path class="cena__marcas" d="M346 338 H334 M346 358 H338 M346 378 H334"></path>
+              </g>
+
+              <!-- Suporte, tela e bico de Bunsen -->
+              <g class="suporte">
+                <path class="tinta" d="M52 288 L34 404 M188 288 L206 404"></path>
+                <rect class="bico" x="110" y="346" width="20" height="48" rx="3"></rect>
+                <rect class="bico" x="82" y="392" width="76" height="14" rx="7"></rect>
+                <g class="chama">
+                  <g class="chama__tremor">
+                    <path
+                      class="chama__fora"
+                      d="M120 298 C131 311 139 320 138 329 C137 337 129 342 120 342 C111 342 103 337 102 329 C101 320 109 311 120 298 Z"
+                    ></path>
+                    <path
+                      class="chama__dentro"
+                      d="M120 316 C125 322 128 327 127.5 332 C127 337 124 340 120 340 C116 340 113 337 112.5 332 C112 327 115 322 120 316 Z"
+                    ></path>
+                  </g>
+                </g>
+                <path class="tela" d="M26 288 H214"></path>
+              </g>
+
+              <g class="bolhas">
+                {
+                  subindo.map((b) => (
+                    <circle
+                      class="bolha"
+                      cx={b.x}
+                      cy="22"
+                      r={b.r}
+                      style={`animation-delay:${b.atraso}s;--dur:${b.dur}s`}
+                    />
+                  ))
+                }
+              </g>
+              <g class="estouro" data-burst></g>
+
+              <g data-flask-body>
+                <g clip-path="url(#rx06-dentro)">
+                  <g data-liquid-level>
+                    <g class="liquido">
+                      <g class="liquido__onda">
+                        <path class="liquido__massa" d={massa}></path>
+                        <path class="liquido__linha" d={superficie}></path>
+                      </g>
+                      {furos.map((f) => <circle class="liquido__furo" cx={f.x} cy={f.y} r={f.r} />)}
+                    </g>
+                  </g>
+                </g>
+                <path class="vidro" d={frasco}></path>
+                <path class="brilho" d="M118 60 V114"></path>
+                <path class="marcas" d="M140 62 H128 M140 82 H131 M140 102 H128"></path>
+                <rect class="vidro" x="88" y="28" width="64" height="18" rx="6"></rect>
+              </g>
+            </svg>
+          </div>
+
+          <div class="bancada__controles" data-spec={nota.segurar}>
+            <button type="button" class="segurar" data-hold aria-describedby="rx06-dica">
+              <span class="segurar__base">
+                <svg class="segurar__icone" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                  <path d="M12 2.5c.7 3.4 4.8 5.2 4.8 9.8a4.8 4.8 0 0 1-9.6 0c0-2.3 1.2-3.8 2.4-4.8.1 2 1 3.2 2.1 3.3-.4-2.8-.4-5.3.3-8.3Z"></path>
+                </svg>
+                Segure para destilar
+              </span>
+              <span class="segurar__cheio" data-hold-fill aria-hidden="true">
+                <span class="segurar__rotulo">
+                  <svg class="segurar__icone" viewBox="0 0 24 24" width="18" height="18">
+                    <path d="M12 2.5c.7 3.4 4.8 5.2 4.8 9.8a4.8 4.8 0 0 1-9.6 0c0-2.3 1.2-3.8 2.4-4.8.1 2 1 3.2 2.1 3.3-.4-2.8-.4-5.3.3-8.3Z"></path>
+                  </svg>
+                  Segure para destilar
+                </span>
+                <span class="segurar__feito">
+                  <svg class="segurar__icone segurar__icone--ok" viewBox="0 0 24 24" width="18" height="18">
+                    <path d="m5 12 5 5 9-10"></path>
+                  </svg>
+                  Destilado!
+                </span>
+              </span>
+            </button>
+            <p id="rx06-dica" class="bancada__dica">Mantenha pressionado: mouse, toque ou barra de espaço.</p>
+
+            <label class="chave">
+              <input type="checkbox" role="switch" class="chave__input" data-inspect-toggle />
+              <span class="chave__trilho" aria-hidden="true"><span class="chave__bolinha"></span></span>
+              <span class="chave__texto">Câmera lenta <span class="chave__extra">5× + notas de bancada</span></span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="fita" aria-hidden="true">
+      <span class="fita__rotulo label">Área de testes · pode mexer</span>
+    </div>
+
+    <!-- ================= PROJETOS ================= -->
+    <section class="section" aria-labelledby="rx06-projetos">
+      <div class="container">
+        <header class="cabeca" data-rx-reveal>
+          <div>
+            <p class="label cabeca__etiqueta">{t('home.projetosLabel')}</p>
+            <h2 id="rx06-projetos" class="t-h2 cabeca__titulo">{t('home.projetosTitulo')}</h2>
+          </div>
+          <a href={path(lang, 'projetos')} class="link-arrow cabeca__link">{t('home.verTodos')}</a>
+        </header>
+
+        <div class="filtro" data-rx-reveal style="--d:60ms" data-spec={nota.filtro}>
+          <div class="seg" role="group" aria-label="Filtrar projetos por status" data-filter-group>
+            <div class="seg__trilho" data-filter-track>
+              {
+                filtros.map((f) => (
+                  <button
+                    type="button"
+                    class="seg__item"
+                    data-filter={f.id}
+                    aria-pressed={f.id === 'todos' ? 'true' : 'false'}
+                  >
+                    {f.rotulo}
+                    <span class="seg__n">{f.n}</span>
+                  </button>
+                ))
+              }
+              <div class="seg__copia" aria-hidden="true" data-filter-overlay>
+                {
+                  filtros.map((f) => (
+                    <span class="seg__item">
+                      {f.rotulo}
+                      <span class="seg__n">{f.n}</span>
+                    </span>
+                  ))
+                }
+              </div>
+            </div>
+          </div>
+          <p class="visually-hidden" aria-live="polite" data-filter-status></p>
+        </div>
+
+        <ul role="list" class="grade" data-spec={nota.cards}>
+          {
+            projetos.map((p, i) => (
+              <li class="grade__item" data-card data-status={p.data.status} data-rx-reveal style={`--d:${[0, 70, 120, 160, 190, 215][i] ?? 230}ms`}>
+                <article class="pcard">
+                  <div class="pcard__midia">
+                    {p.data.capa ? (
+                      <div class="pcard__arte">
+                        <Cover src={p.data.capa} alt={p.data.capaAlt ?? ''} />
+                      </div>
+                    ) : (
+                      <svg class="pcard__arte placa" viewBox="0 0 320 200" aria-hidden="true" focusable="false">
+                        <circle class="placa__sombra" cx="166" cy="106" r="80" />
+                        <circle class="placa__vidro" cx="160" cy="100" r="80" />
+                        <circle class="placa__borda" cx="160" cy="100" r="70" />
+                        <g class="placa__colonias" style={`--cor:${p.cor}`}>
+                          {p.colonias.map((c, j) => (
+                            <circle cx={c.x} cy={c.y} r={c.r} style={`--i:${j}`} />
+                          ))}
+                        </g>
+                        <path class="placa__brilho" d="M106 58 A68 68 0 0 1 146 34" />
+                        <g class="placa__etiqueta" transform="rotate(8 238 46)">
+                          <rect x="206" y="34" width="64" height="24" rx="5" />
+                          <text x="238" y="50.5" text-anchor="middle">
+                            Nº {p.numero}
+                          </text>
+                        </g>
+                      </svg>
+                    )}
+                  </div>
+                  <div class="pcard__corpo">
+                    <div class="pcard__meta">
+                      <span class="label t-muted">{p.data.categoria}</span>
+                      <StatusBadge status={p.data.status} />
+                    </div>
+                    <h3 class="t-h3 pcard__titulo">
+                      <a href={p.href}>{p.data.titulo}</a>
+                    </h3>
+                    <p class="pcard__desc t-muted">{p.data.descricao}</p>
+                    {p.data.stack.length > 0 && (
+                      <ul class="chip-list" aria-label={t('projetos.stack')}>
+                        {p.data.stack.map((s) => (
+                          <li class="chip">{s}</li>
+                        ))}
+                      </ul>
+                    )}
+                    {(p.data.demo || p.data.codigo) && (
+                      <div class="pcard__links">
+                        {p.data.demo && (
+                          <a href={p.data.demo} class="link-arrow" target="_blank" rel="noopener noreferrer">
+                            {t('projetos.demo')} <Icon name="arrow-up-right" size={16} />
+                            <span class="visually-hidden">{t('newTab')}</span>
+                          </a>
+                        )}
+                        {p.data.codigo && (
+                          <a href={p.data.codigo} class="link-arrow" target="_blank" rel="noopener noreferrer">
+                            {t('projetos.codigo')}
+                            <span class="visually-hidden">{t('newTab')}</span>
+                          </a>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </article>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    <!-- ================= ARTIGOS ================= -->
+    <section class="section" aria-labelledby="rx06-artigos">
+      <div class="container">
+        <header class="cabeca" data-rx-reveal>
+          <div>
+            <p class="label cabeca__etiqueta">{t('home.artigosLabel')}</p>
+            <h2 id="rx06-artigos" class="t-h2 cabeca__titulo">{t('home.artigosTitulo')}</h2>
+            <p class="cabeca__sub t-muted">{t('home.artigosSub')}</p>
+          </div>
+          <a href={path(lang, 'artigos')} class="link-arrow cabeca__link">{t('home.verTodosArtigos')}</a>
+        </header>
+
+        <div class="artigos" data-hl-list data-spec={nota.artigos}>
+          <div class="artigos__destaque" data-hl aria-hidden="true"></div>
+          <ol role="list" class="artigos__lista">
+            {
+              artigos.map((a, i) => (
+                <li class="artigo" data-hl-row data-rx-reveal style={`--d:${[0, 60, 105, 140][i] ?? 160}ms`}>
+                  <span class="artigo__n" aria-hidden="true">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  <div class="artigo__principal">
+                    <time class="label t-muted" datetime={a.iso}>
+                      {a.data}
+                    </time>
+                    <h3 class="artigo__titulo">
+                      <a href={a.href}>{a.titulo}</a>
+                    </h3>
+                    <p class="artigo__desc t-muted">{a.descricao}</p>
+                  </div>
+                  <div class="artigo__meta">
+                    {a.tag && <Tag tag={a.tag} />}
+                    <span class="t-small t-muted">{t('artigos.leitura', { min: a.minutos })}</span>
+                  </div>
+                  <span class="artigo__seta" aria-hidden="true">
+                    <Icon name="arrow-right" size={22} />
+                  </span>
+                </li>
+              ))
+            }
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SOBRE ================= -->
+    <section class="section" aria-labelledby="rx06-sobre">
+      <div class="container">
+        <div class="sobre" data-rx-reveal>
+          <div class="sobre__pendurado" data-badge-mount data-spec={nota.cracha}>
+            <span class="gancho" aria-hidden="true"></span>
+            <div class="rig" data-badge aria-hidden="true">
+              <span class="alca"></span>
+              <span class="presilha"></span>
+              <div class="cracha">
+                <span class="cracha__fenda"></span>
+                <span class="cracha__faixa"></span>
+                <div class="cracha__foto">
+                  {
+                    site.foto ? (
+                      <Image src={site.foto} alt="" width={240} height={240} loading="lazy" decoding="async" />
+                    ) : (
+                      <span class="cracha__iniciais">MC</span>
+                    )
+                  }
+                </div>
+                <p class="cracha__nome">{site.apelido}</p>
+                <p class="cracha__cargo label">{textos.cargo}</p>
+                <svg class="cracha__barras" viewBox="0 0 150 28" preserveAspectRatio="none">
+                  {barras.map((b) => <rect x={b.x} y="0" width={b.w} height="28" />)}
+                </svg>
+                <p class="cracha__rodape label">Acesso · bancada 06</p>
+              </div>
+            </div>
+            <p class="sobre__dica label" aria-hidden="true">← arraste o crachá →</p>
+          </div>
+
+          <div class="sobre__texto">
+            <p class="label sobre__etiqueta">{t('home.sobreLabel')}</p>
+            <h2 id="rx06-sobre" class="t-h2">{t('sobre.oi', { nome: site.apelido })}</h2>
+            <p class="sobre__bio">{textos.bioCurta}</p>
+            <ul class="chip-list" aria-label={t('sobre.tecnologias')}>
+              {site.tecnologias.map((tec) => <li class="chip">{tec}</li>)}
+            </ul>
+            <a href={textos.curriculo} class="rb sobre__cv" download>
+              {t('sobre.cv')}
+              <Icon name="download" size={18} />
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= CONTATO ================= -->
+    <section id={t('contato.id')} class="section contato" aria-labelledby="rx06-contato">
+      <div class="container contato__inner" data-rx-reveal>
+        <p class="label contato__etiqueta">04 · Contato</p>
+        <h2 id="rx06-contato" class="contato__titulo">{t('contato.titulo')}</h2>
+        <p class="contato__sub t-muted">{t('contato.sub')}</p>
+
+        <div class="email-caixa" data-spec={nota.email}>
+        <div class="email">
+          <a href={`mailto:${site.email}`} class="email__link">
+            <Icon name="mail" size={22} />
+            <span class="email__endereco">{site.email}</span>
+          </a>
+          <button type="button" class="email__copiar" data-copy={site.email} aria-label="Copiar e-mail">
+            <span class="troca">
+              <span class="troca__a">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                  <rect x="8" y="8" width="12" height="12" rx="2"></rect>
+                  <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path>
+                </svg>
+                Copiar
+              </span>
+              <span class="troca__b">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                  <path d="m5 12 5 5 9-10"></path>
+                </svg>
+                Copiado
+              </span>
+            </span>
+          </button>
+        </div>
+        </div>
+
+        <ul role="list" class="redes" data-tips data-spec={nota.redes}>
+          {
+            redesVisiveis.map((r) => (
+              <li>
+                <a
+                  href={r.href}
+                  class="quadrado"
+                  target="_blank"
+                  rel="noopener noreferrer me"
+                  aria-label={`${r.nome} ${t('newTab')}`}
+                  data-tip-item
+                >
+                  <Icon name={r.icone} size={22} />
+                  <span class="dica" aria-hidden="true">
+                    {r.nome}
+                  </span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    <!-- Avisos (toasts) e pílula da câmera lenta -->
+    <section class="avisos" aria-label="Avisos" aria-live="polite">
+      <ol class="avisos__lista" data-toaster></ol>
+    </section>
+
+    <div class="inspecao">
+      <span class="inspecao__ponto" aria-hidden="true"></span>
+      <span class="label">Câmera lenta · 5×</span>
+      <button type="button" class="inspecao__desligar label" data-inspect-off>Desligar</button>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import { montar } from './rx';
+
+  let desmontar: (() => void) | null = null;
+  document.addEventListener('astro:page-load', () => {
+    desmontar?.();
+    const raiz = document.querySelector<HTMLElement>('[data-rx06]');
+    desmontar = raiz ? montar(raiz) : null;
+  });
+  document.addEventListener('astro:before-swap', () => {
+    desmontar?.();
+    desmontar = null;
+  });
+</script>
+
+<style>
+  /* =====================================================================
+     Movimento: curvas fortes (as nativas do CSS são fracas demais) e durações
+     multiplicadas por --rx-slow, que vira 5 no modo câmera lenta.
+     ===================================================================== */
+  .rx {
+    --rx-slow: 1;
+    --rx-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --rx-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --rx-press: calc(90ms * var(--rx-slow));
+    --rx-release: calc(160ms * var(--rx-slow));
+    --rx-tip-in: calc(125ms * var(--rx-slow));
+    --rx-tip-out: calc(90ms * var(--rx-slow));
+    --rx-hover: calc(200ms * var(--rx-slow));
+    --rx-ui: calc(220ms * var(--rx-slow));
+    --rx-hold: calc(1600ms * var(--rx-slow));
+    --rx-let-go: calc(200ms * var(--rx-slow));
+    --rx-liquid-back: calc(320ms * var(--rx-slow));
+    --rx-drain: calc(700ms * var(--rx-slow));
+    --rx-toast: calc(400ms * var(--rx-slow));
+    --rx-toast-out: calc(220ms * var(--rx-slow));
+    --rx-reveal: calc(560ms * var(--rx-slow));
+  }
+
+  .rx[data-inspect] {
+    --rx-slow: 5;
+  }
+
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  /* ---------- Botões da casa: sobem no hover (só com mouse), afundam rápido no clique ---------- */
+  .rb {
+    --bg: var(--surface-raised);
+    --fg: var(--ink);
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: 48px;
+    padding: 12px 20px;
+    background: var(--bg);
+    color: var(--fg);
+    border: var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow);
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    text-decoration: none;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      transform var(--rx-release) var(--rx-ease-out),
+      box-shadow var(--rx-release) var(--rx-ease-out);
+  }
+
+  .rb--gosma {
+    --bg: var(--gosma);
+    --fg: var(--on-accent);
+  }
+
+  .rb:active {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 var(--ink);
+    transition-duration: var(--rx-press);
+  }
+
+  /* =====================================================================
+     HERO
+     ===================================================================== */
+  .hero__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: center;
+    gap: var(--space-8) 56px;
+    padding-block: 56px 72px;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 6px 12px;
+    background: var(--gosma-soft);
+    color: var(--gosma-ink);
+    border-radius: var(--radius-sm);
+  }
+
+  .eyebrow__ponto {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--gosma);
+    box-shadow: 0 0 0 2px var(--ink);
+  }
+
+  .titulo {
+    margin-top: var(--space-6);
+    font-weight: 800;
+    font-size: clamp(2.75rem, 1.1rem + 4.9vw, 5.25rem);
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+  }
+
+  .palavra {
+    display: inline-block;
+  }
+
+  .palavra--marca {
+    padding: 0 0.12em;
+    background: var(--gosma);
+    color: var(--on-accent);
+    border-radius: var(--radius-sm);
+    box-shadow: 0.05em 0.05em 0 var(--ink);
+    rotate: -2deg;
+  }
+
+  .hero__sub {
+    max-width: 54ch;
+    margin-top: var(--space-6);
+    color: var(--ink-muted);
+  }
+
+  .hero__acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    margin-top: var(--space-8);
+  }
+
+  /* Entrada da primeira visita: rara, então pode ter charme. Uma vez, em CSS (roda no compositor). */
+  .palavra,
+  .entra {
+    animation: rx06-chega calc(520ms * var(--rx-slow)) var(--rx-ease-out) backwards;
+    animation-delay: calc(var(--d, 0ms) * var(--rx-slow));
+  }
+
+  @keyframes rx06-chega {
+    from {
+      opacity: 0;
+      transform: translateY(0.4em);
+      filter: blur(6px);
+    }
+  }
+
+  .entra {
+    animation-name: rx06-chega-bloco;
+  }
+
+  @keyframes rx06-chega-bloco {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+      filter: blur(4px);
+    }
+  }
+
+  /* ---------- Bancada ---------- */
+  .bancada {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface-raised);
+    border: var(--border);
+    border-radius: var(--radius-blob);
+    box-shadow: 6px 6px 0 var(--ink);
+  }
+
+  .bancada__topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: 14px 20px;
+    border-bottom: var(--border);
+  }
+
+  .bancada__leituras {
+    display: flex;
+    gap: var(--space-4);
+    color: var(--gosma-ink);
+  }
+
+  .bancada__palco {
+    position: relative;
+    height: 380px;
+    padding-top: var(--space-4);
+    overflow: hidden;
+    border-bottom: var(--border);
+    background-color: var(--surface);
+    background-image:
+      linear-gradient(var(--grid) 1.5px, transparent 1.5px),
+      linear-gradient(90deg, var(--grid) 1.5px, transparent 1.5px);
+    background-size: 24px 24px;
+    background-position: center -1px;
+  }
+
+  .frasco {
+    display: block;
+    height: 100%;
+    width: auto;
+    margin-inline: auto;
+    overflow: visible;
+  }
+
+  .cena__vidro,
+  .cena__traco,
+  .cena__boca,
+  .cena__marcas {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .cena__marcas {
+    stroke-width: 3;
+  }
+
+  .cena__peca {
+    fill: var(--surface-raised);
+    stroke: var(--ink);
+    stroke-width: 4;
+  }
+
+  .cena__liquido--bequer {
+    fill: var(--plasma);
+  }
+
+  .tinta,
+  .tela {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 6;
+    stroke-linecap: round;
+  }
+
+  .tela {
+    stroke-width: 7;
+  }
+
+  .bico {
+    fill: var(--surface-raised);
+    stroke: var(--ink);
+    stroke-width: 4;
+  }
+
+  .chama {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    transform: scale(0.42);
+    transition: transform var(--rx-liquid-back) var(--rx-ease-out);
+  }
+
+  .chama__tremor {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: rx06-tremor calc(180ms * var(--rx-slow)) ease-in-out infinite alternate;
+  }
+
+  .chama__fora {
+    fill: var(--plasma);
+    stroke: var(--ink);
+    stroke-width: 3.5;
+    stroke-linejoin: round;
+  }
+
+  .chama__dentro {
+    fill: var(--alerta);
+  }
+
+  @keyframes rx06-tremor {
+    from {
+      transform: scale(0.96, 0.93);
+    }
+    to {
+      transform: scale(1.02, 1.05);
+    }
+  }
+
+  .vidro {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 6;
+    stroke-linejoin: round;
+  }
+
+  .brilho,
+  .marcas {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+
+  .brilho {
+    opacity: 0.35;
+  }
+
+  .marcas {
+    stroke-width: 3;
+  }
+
+  .liquido {
+    transition: transform var(--rx-liquid-back) var(--rx-ease-out);
+  }
+
+  .liquido__massa {
+    fill: var(--gosma);
+  }
+
+  .liquido__linha {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 6;
+  }
+
+  .liquido__furo {
+    fill: var(--surface);
+    stroke: var(--ink);
+    stroke-width: 3;
+  }
+
+  .liquido__onda {
+    animation: rx06-onda calc(3.2s * var(--rx-slow)) linear infinite;
+  }
+
+  @keyframes rx06-onda {
+    to {
+      transform: translateX(-80px);
+    }
+  }
+
+  .bolha {
+    fill: var(--gosma);
+    stroke: var(--ink);
+    stroke-width: 3.5;
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: rx06-bolha calc(var(--dur, 2.6s) * var(--rx-slow)) linear infinite;
+  }
+
+  @keyframes rx06-bolha {
+    0% {
+      opacity: 0;
+      transform: translateY(18px) scale(0.4);
+    }
+    15%,
+    75% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-70px) scale(1);
+    }
+  }
+
+  .estouro :global(.bolha-extra) {
+    fill: var(--gosma);
+    stroke: var(--ink);
+    stroke-width: 3;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  /* Fora da tela: as animações contínuas param. */
+  .bancada[data-offscreen] .bolha,
+  .bancada[data-offscreen] .liquido__onda,
+  .bancada[data-offscreen] .chama__tremor {
+    animation-play-state: paused;
+  }
+
+  /* Estados do experimento. Segurar = lento e linear (a pessoa está decidindo);
+     soltar = rápido e ease-out (o sistema está respondendo). */
+  .bancada[data-state='holding'] .liquido,
+  .bancada[data-state='done'] .liquido {
+    transform: translateY(-100px);
+  }
+
+  .bancada[data-state='holding'] .liquido {
+    transition: transform var(--rx-hold) linear;
+  }
+
+  .bancada[data-state='holding'] .chama,
+  .bancada[data-state='done'] .chama {
+    transform: scale(1);
+  }
+
+  .bancada[data-state='holding'] .chama {
+    transition: transform var(--rx-hold) linear;
+  }
+
+  .bancada[data-drain] .liquido,
+  .bancada[data-drain] .chama {
+    transition: transform var(--rx-drain) var(--rx-ease-in-out);
+  }
+
+  .bancada__controles {
+    display: grid;
+    gap: var(--space-4);
+    padding: 20px;
+  }
+
+  .segurar {
+    position: relative;
+    display: grid;
+    min-height: 56px;
+    background: var(--surface);
+    color: var(--ink);
+    border: var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    overflow: hidden;
+    transition:
+      transform var(--rx-release) var(--rx-ease-out),
+      box-shadow var(--rx-release) var(--rx-ease-out);
+  }
+
+  .bancada[data-state='holding'] .segurar {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 var(--ink);
+    transition-duration: var(--rx-press);
+  }
+
+  .segurar__base,
+  .segurar__rotulo,
+  .segurar__feito {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 0 16px;
+  }
+
+  .segurar__base {
+    place-self: center;
+  }
+
+  .segurar__icone {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .segurar__icone--ok {
+    stroke-width: 3;
+  }
+
+  /* Cópia do rótulo, em gosma, revelada por clip-path da esquerda para a direita. */
+  .segurar__cheio {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: var(--gosma);
+    color: var(--on-accent);
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path var(--rx-let-go) var(--rx-ease-out);
+  }
+
+  .segurar__rotulo,
+  .segurar__feito {
+    grid-area: 1 / 1;
+    transition:
+      opacity var(--rx-ui) ease,
+      filter var(--rx-ui) ease,
+      transform var(--rx-ui) var(--rx-ease-out);
+  }
+
+  .segurar__feito {
+    opacity: 0;
+    filter: blur(2px);
+    transform: scale(0.92);
+  }
+
+  .bancada[data-state='holding'] .segurar__cheio {
+    clip-path: inset(0 0 0 0);
+    transition: clip-path var(--rx-hold) linear;
+  }
+
+  .bancada[data-state='done'] .segurar__cheio {
+    clip-path: inset(0 0 0 0);
+    transition: none;
+  }
+
+  .bancada[data-drain] .segurar__cheio {
+    transition: clip-path var(--rx-drain) var(--rx-ease-in-out);
+  }
+
+  .bancada[data-state='done'] .segurar__rotulo {
+    opacity: 0;
+    filter: blur(2px);
+    transform: scale(0.92);
+  }
+
+  .bancada[data-state='done'] .segurar__feito {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+
+  .bancada__dica {
+    margin-top: -6px;
+    font-size: var(--text-small);
+    line-height: var(--leading-small);
+    color: var(--ink-muted);
+    text-align: center;
+  }
+
+  /* ---------- Chave "câmera lenta" ---------- */
+  .chave {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding-top: var(--space-4);
+    border-top: 2px dashed var(--line);
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .chave__texto {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 8px;
+  }
+
+  .chave__extra {
+    color: var(--ink-muted);
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  .chave__input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+  }
+
+  .chave__trilho {
+    position: relative;
+    flex: none;
+    width: 44px;
+    height: 26px;
+    background: var(--surface);
+    border: 3px solid var(--ink);
+    border-radius: 999px;
+    transition: background-color var(--rx-ui) ease;
+  }
+
+  .chave__bolinha {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 14px;
+    height: 14px;
+    background: var(--ink);
+    border-radius: 50%;
+    transition: transform var(--rx-ui) var(--rx-ease-out);
+  }
+
+  .chave__input:checked + .chave__trilho {
+    background: var(--plasma);
+  }
+
+  .chave__input:checked + .chave__trilho .chave__bolinha {
+    transform: translateX(18px);
+  }
+
+  .chave__input:focus-visible + .chave__trilho {
+    outline: 2px solid var(--gosma);
+    outline-offset: 3px;
+  }
+
+  /* ---------- Fita de perigo ---------- */
+  .fita {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 44px;
+    border-block: var(--border);
+    background: repeating-linear-gradient(-45deg, var(--alerta) 0 20px, var(--surface) 20px 40px);
+  }
+
+  .fita__rotulo {
+    padding: 4px 12px;
+    background: var(--surface);
+    color: var(--ink);
+    border: var(--border);
+    border-radius: var(--radius-sm);
+    rotate: -1deg;
+  }
+
+  /* =====================================================================
+     Seções
+     ===================================================================== */
+  .cabeca {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-4) var(--space-8);
+    margin-bottom: var(--space-8);
+  }
+
+  .cabeca > div {
+    max-width: 62ch;
+  }
+
+  .cabeca__etiqueta {
+    margin-bottom: var(--space-2);
+    color: var(--plasma-ink);
+  }
+
+  .cabeca__sub {
+    margin-top: var(--space-2);
+  }
+
+  .cabeca__link {
+    padding-block: var(--space-2);
+  }
+
+  /* Entradas no scroll: escondidas só depois que o JS confirmou o que já está na tela. */
+  .rx[data-rx-ready] [data-rx-reveal]:not([data-revealed]) {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(4px);
+  }
+
+  [data-rx-reveal][data-revealed] {
+    transition:
+      opacity var(--rx-reveal) var(--rx-ease-out),
+      transform var(--rx-reveal) var(--rx-ease-out),
+      filter var(--rx-reveal) var(--rx-ease-out);
+    transition-delay: calc(var(--d, 0ms) * var(--rx-slow));
+  }
+
+  /* ---------- Filtro segmentado ---------- */
+  .filtro {
+    margin-bottom: var(--space-8);
+  }
+
+  .seg {
+    display: inline-flex;
+    max-width: 100%;
+    background: var(--surface-raised);
+    border: var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow);
+  }
+
+  /* Com pouco espaço a lista quebra em linhas; a cópia recortada quebra igual. */
+  .seg__trilho,
+  .seg__copia {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+  }
+
+  .seg__trilho {
+    position: relative;
+  }
+
+  .seg__item {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 7px;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--ink);
+    -webkit-tap-highlight-color: transparent;
+    transition: transform var(--rx-release) var(--rx-ease-out);
+  }
+
+  button.seg__item:active {
+    transform: scale(0.97);
+    transition-duration: var(--rx-press);
+  }
+
+  .seg__n {
+    display: inline-grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 4px;
+    border: 2px solid currentColor;
+    border-radius: 5px;
+    font-size: 11px;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .seg__copia {
+    position: absolute;
+    inset: 0;
+    background: var(--gosma);
+    color: var(--on-accent);
+    pointer-events: none;
+    transition: clip-path var(--rx-ui) var(--rx-ease-in-out);
+  }
+
+  .seg__copia .seg__item {
+    color: var(--on-accent);
+  }
+
+  /* Sem JS (ou antes dele): a aba ativa é pintada direto. */
+  .seg:not([data-ready]) .seg__copia {
+    display: none;
+  }
+
+  .seg:not([data-ready]) .seg__item[aria-pressed='true'] {
+    background: var(--gosma);
+    color: var(--on-accent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    button.seg__item:hover {
+      background: var(--gosma-soft);
+    }
+  }
+
+  /* ---------- Cards de projeto ---------- */
+  .grade {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: var(--space-8);
+  }
+
+  .grade__item {
+    display: flex;
+  }
+
+  .pcard {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--surface-raised);
+    border: var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow);
+    transition:
+      transform var(--rx-hover) var(--rx-ease-out),
+      box-shadow var(--rx-hover) var(--rx-ease-out);
+  }
+
+  .pcard:focus-within {
+    box-shadow: 6px 6px 0 var(--gosma);
+  }
+
+  .pcard__midia {
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border-bottom: var(--border);
+    background-color: var(--gosma-soft);
+    background-image:
+      linear-gradient(color-mix(in srgb, var(--gosma-ink) 22%, transparent) 1.5px, transparent 1.5px),
+      linear-gradient(90deg, color-mix(in srgb, var(--gosma-ink) 22%, transparent) 1.5px, transparent 1.5px);
+    background-size: 24px 24px;
+    background-position: -1px -1px;
+  }
+
+  .pcard__arte {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .pcard__arte :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* Capa revelada de baixo para cima quando o card entra na tela. */
+  .rx[data-rx-ready] [data-card]:not([data-revealed]) .pcard__arte {
+    clip-path: inset(100% 0 0 0);
+  }
+
+  [data-card][data-revealed] .pcard__arte {
+    transition: clip-path calc(800ms * var(--rx-slow)) var(--rx-ease-in-out);
+    transition-delay: calc((var(--d, 0ms) + 120ms) * var(--rx-slow));
+  }
+
+  .placa {
+    overflow: visible;
+  }
+
+  .placa__sombra {
+    fill: var(--ink);
+  }
+
+  .placa__vidro {
+    fill: var(--surface-raised);
+    stroke: var(--ink);
+    stroke-width: 3.5;
+  }
+
+  .placa__borda {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 3;
+  }
+
+  .placa__colonias circle {
+    fill: var(--cor);
+    stroke: var(--ink);
+    stroke-width: 2.5;
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform var(--rx-hover) var(--rx-ease-out);
+    transition-delay: calc(var(--i) * 14ms * var(--rx-slow));
+  }
+
+  .placa__brilho {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 3;
+    stroke-linecap: round;
+    opacity: 0.3;
+  }
+
+  .placa__etiqueta rect {
+    fill: var(--surface-raised);
+    stroke: var(--ink);
+    stroke-width: 2.5;
+  }
+
+  .placa__etiqueta text {
+    fill: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+
+  .pcard__corpo {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-6);
+  }
+
+  .pcard__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .pcard__titulo a {
+    text-decoration: none;
+  }
+
+  /* O título cobre o card inteiro: um alvo grande, um link só para o leitor de tela. */
+  .pcard__titulo a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  .pcard__titulo a:focus-visible {
+    outline: none;
+  }
+
+  .pcard__titulo a:focus-visible::after {
+    outline: 2px solid var(--gosma);
+    outline-offset: -8px;
+    border-radius: 8px;
+  }
+
+  .pcard__desc {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .pcard__links {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    gap: var(--space-6);
+    margin-top: auto;
+    padding-top: var(--space-2);
+  }
+
+  .pcard:active {
+    transform: translate(1px, 1px);
+    box-shadow: 2px 2px 0 var(--ink);
+    transition-duration: var(--rx-press);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .pcard:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0 var(--gosma);
+    }
+
+    .pcard:hover .placa__colonias circle {
+      transform: scale(1.14);
+    }
+
+    .pcard:hover .pcard__titulo a {
+      color: var(--gosma-ink);
+    }
+
+    .pcard:active {
+      transform: translate(1px, 1px);
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+  }
+
+  /* ---------- Lista de artigos com destaque único ---------- */
+  .artigos {
+    position: relative;
+    border-top: var(--border);
+  }
+
+  .artigos__destaque {
+    position: absolute;
+    inset: 0;
+    background: var(--gosma-soft);
+    box-shadow: inset 6px 0 0 var(--gosma);
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+    pointer-events: none;
+    transition: opacity var(--rx-tip-out) ease;
+  }
+
+  .artigos__destaque[data-visivel] {
+    opacity: 1;
+  }
+
+  .artigos__destaque[data-modo='aparece'] {
+    transition: opacity calc(150ms * var(--rx-slow)) ease;
+  }
+
+  .artigos__destaque[data-modo='desliza'] {
+    transition:
+      clip-path var(--rx-hover) var(--rx-ease-in-out),
+      opacity calc(150ms * var(--rx-slow)) ease;
+  }
+
+  .artigos__destaque[data-modo='instantaneo'] {
+    transition: none;
+  }
+
+  .artigo {
+    position: relative;
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1fr) auto 28px;
+    align-items: center;
+    gap: var(--space-2) var(--space-6);
+    padding: var(--space-6) var(--space-4);
+    border-bottom: 2px solid var(--line);
+  }
+
+  .artigo__n {
+    align-self: start;
+    padding-top: 2px;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 28px;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--ink-muted);
+  }
+
+  .artigo__principal {
+    display: grid;
+    gap: 6px;
+  }
+
+  .artigo__titulo {
+    font-weight: 700;
+    font-size: 24px;
+    line-height: 30px;
+  }
+
+  .artigo__titulo a {
+    text-decoration: none;
+  }
+
+  .artigo__titulo a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  .artigo__titulo a:focus-visible {
+    outline: none;
+  }
+
+  .artigo__desc {
+    max-width: 64ch;
+    font-size: var(--text-small);
+    line-height: var(--leading-small);
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .artigo__meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    justify-self: end;
+    white-space: nowrap;
+  }
+
+  .artigo__seta {
+    color: var(--gosma-ink);
+    opacity: 0;
+    transform: translateX(-6px);
+    transition:
+      opacity var(--rx-tip-out) ease,
+      transform var(--rx-hover) var(--rx-ease-out);
+  }
+
+  .artigo:has(:focus-visible) .artigo__seta {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .artigo:hover .artigo__seta {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* ---------- Sobre: crachá pendurado ---------- */
+  .sobre {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-8) 64px;
+    padding: 0 var(--space-8) var(--space-8);
+    background: var(--surface-raised);
+    border: var(--border);
+    border-radius: var(--radius-blob);
+    box-shadow: 4px 4px 0 var(--plasma);
+  }
+
+  .sobre__pendurado {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    align-self: start;
+  }
+
+  .gancho {
+    position: absolute;
+    top: -14px;
+    left: 50%;
+    z-index: 3;
+    width: 34px;
+    height: 22px;
+    translate: -50% 0;
+    background: var(--ink);
+    border-radius: 6px;
+  }
+
+  .rig {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transform-origin: 50% 0;
+    cursor: grab;
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .rig[data-arrastando] {
+    cursor: grabbing;
+  }
+
+  .alca {
+    width: 22px;
+    height: 76px;
+    background: repeating-linear-gradient(180deg, var(--plasma) 0 10px, color-mix(in srgb, var(--plasma) 70%, var(--ink)) 10px 12px);
+    border-inline: 3px solid var(--ink);
+  }
+
+  .presilha {
+    position: relative;
+    z-index: 2;
+    width: 30px;
+    height: 18px;
+    margin-bottom: -10px;
+    background: var(--surface-raised);
+    border: 3px solid var(--ink);
+    border-radius: 5px;
+  }
+
+  .cracha {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 236px;
+    padding: 22px 18px 16px;
+    background: var(--surface);
+    border: var(--border);
+    border-radius: 18px;
+    box-shadow: 5px 5px 0 var(--ink);
+    text-align: center;
+    overflow: hidden;
+  }
+
+  .cracha__fenda {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 40px;
+    height: 8px;
+    translate: -50% 0;
+    background: var(--surface-raised);
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+  }
+
+  .cracha__faixa {
+    width: calc(100% + 36px);
+    height: 14px;
+    margin: 8px -18px 16px;
+    border-block: 3px solid var(--ink);
+    background: repeating-linear-gradient(-45deg, var(--alerta) 0 8px, var(--surface) 8px 16px);
+  }
+
+  .cracha__foto {
+    display: grid;
+    place-items: center;
+    width: 124px;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border: var(--border);
+    border-radius: 16px;
+    background-color: var(--gosma-soft);
+    background-image:
+      linear-gradient(color-mix(in srgb, var(--gosma-ink) 22%, transparent) 1.5px, transparent 1.5px),
+      linear-gradient(90deg, color-mix(in srgb, var(--gosma-ink) 22%, transparent) 1.5px, transparent 1.5px);
+    background-size: 20px 20px;
+    rotate: -2deg;
+  }
+
+  .cracha__foto :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+
+  .cracha__iniciais {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 48px;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: var(--gosma-ink);
+  }
+
+  .cracha__nome {
+    margin-top: 14px;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 32px;
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+
+  .cracha__cargo {
+    margin-top: 6px;
+    color: var(--plasma-ink);
+  }
+
+  .cracha__barras {
+    width: 100%;
+    height: 30px;
+    margin-top: 14px;
+    fill: var(--ink);
+  }
+
+  .cracha__rodape {
+    margin-top: 8px;
+    font-size: 10px;
+    color: var(--ink-muted);
+  }
+
+  .sobre__dica {
+    margin-top: var(--space-6);
+    color: var(--ink-muted);
+  }
+
+  .sobre__texto {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+    padding-top: var(--space-8);
+  }
+
+  .sobre__etiqueta {
+    color: var(--plasma-ink);
+  }
+
+  .sobre__bio {
+    max-width: 60ch;
+  }
+
+  .sobre__cv {
+    margin-top: var(--space-2);
+  }
+
+  /* ---------- Contato ---------- */
+  .contato {
+    scroll-margin-top: var(--space-8);
+  }
+
+  .contato__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-4);
+    text-align: center;
+  }
+
+  .contato__etiqueta {
+    color: var(--plasma-ink);
+  }
+
+  .contato__titulo {
+    font-weight: 800;
+    font-size: clamp(2.5rem, 1.4rem + 4vw, 4.5rem);
+    line-height: 1;
+    letter-spacing: -0.035em;
+  }
+
+  .contato__sub {
+    max-width: 48ch;
+  }
+
+  .email-caixa {
+    max-width: 100%;
+    margin-top: var(--space-6);
+  }
+
+  .email {
+    display: flex;
+    align-items: stretch;
+    max-width: 100%;
+    border: var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .email__link,
+  .email__copiar {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--rx-hover) ease;
+  }
+
+  .email__link {
+    position: relative;
+    min-width: 0;
+    padding: 0 24px;
+    background: var(--gosma);
+    color: var(--on-accent);
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    font-weight: 700;
+    text-decoration: none;
+    overflow: hidden;
+  }
+
+  .email__endereco {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .email__link > :global(svg),
+  .email__endereco {
+    transition: transform var(--rx-release) var(--rx-ease-out);
+  }
+
+  .email__link:active > :global(svg),
+  .email__link:active .email__endereco {
+    transform: scale(0.97);
+    transition-duration: var(--rx-press);
+  }
+
+  .email__link:focus-visible,
+  .email__copiar:focus-visible {
+    outline-offset: -6px;
+    outline-color: var(--ink);
+  }
+
+  .email__copiar {
+    flex: none;
+    justify-content: center;
+    padding: 0 20px;
+    background: var(--surface-raised);
+    color: var(--ink);
+    border-left: var(--border);
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .troca {
+    display: grid;
+    transition: transform var(--rx-release) var(--rx-ease-out);
+  }
+
+  .email__copiar:active .troca {
+    transform: scale(0.95);
+    transition-duration: var(--rx-press);
+  }
+
+  .troca__a,
+  .troca__b {
+    grid-area: 1 / 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition:
+      opacity var(--rx-ui) ease,
+      filter var(--rx-ui) ease,
+      transform var(--rx-ui) var(--rx-ease-out);
+  }
+
+  .troca svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .troca__b {
+    color: var(--gosma-ink);
+    opacity: 0;
+    filter: blur(2px);
+    transform: scale(0.9);
+  }
+
+  .troca__b svg {
+    stroke-width: 3;
+  }
+
+  .email__copiar[data-copied] .troca__a {
+    opacity: 0;
+    filter: blur(2px);
+    transform: scale(0.9);
+  }
+
+  .email__copiar[data-copied] .troca__b {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .email__copiar:hover {
+      background: var(--gosma-soft);
+    }
+
+    .email__link:hover {
+      background: color-mix(in srgb, var(--gosma) 86%, var(--surface-raised));
+    }
+  }
+
+  /* ---------- Redes com tooltip ---------- */
+  .redes {
+    display: flex;
+    gap: var(--space-4);
+    justify-content: center;
+    margin-top: var(--space-8);
+  }
+
+  .quadrado {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    background: var(--surface-raised);
+    color: var(--ink);
+    border: var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow);
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      transform var(--rx-release) var(--rx-ease-out),
+      box-shadow var(--rx-release) var(--rx-ease-out);
+  }
+
+  .quadrado:active {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 var(--ink);
+    transition-duration: var(--rx-press);
+  }
+
+  .dica {
+    position: absolute;
+    bottom: calc(100% + 12px);
+    left: 50%;
+    translate: -50% 0;
+    padding: 5px 9px;
+    background: var(--ink);
+    color: var(--surface);
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    pointer-events: none;
+    /* Nasce do gatilho (embaixo), não do centro. */
+    transform-origin: 50% 100%;
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+    transition:
+      opacity var(--rx-tip-out) var(--rx-ease-out),
+      transform var(--rx-tip-out) var(--rx-ease-out);
+  }
+
+  .dica::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    width: 8px;
+    height: 8px;
+    translate: -50% -50%;
+    rotate: 45deg;
+    background: inherit;
+    border-radius: 1px;
+  }
+
+  .quadrado[data-tip-open] .dica,
+  .quadrado:focus-visible .dica {
+    opacity: 1;
+    transform: none;
+    transition-duration: var(--rx-tip-in);
+  }
+
+  .redes[data-instant] .dica,
+  .quadrado:focus-visible .dica {
+    transition-duration: 0ms;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rb:hover,
+    .quadrado:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0 var(--ink);
+    }
+
+    .rb:active,
+    .quadrado:active {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    .segurar:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 5px 5px 0 var(--ink);
+    }
+
+    .bancada[data-state='holding'] .segurar {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+  }
+
+  /* ---------- Toasts ---------- */
+  .avisos__lista {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 60;
+    width: 360px;
+    height: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .avisos__lista :global(.toast) {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 12px;
+    padding: 14px 14px 14px 16px;
+    background: var(--surface-raised);
+    color: var(--ink);
+    border: var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow);
+    transform-origin: 50% 100%;
+    touch-action: none;
+    cursor: grab;
+    -webkit-user-select: none;
+    user-select: none;
+    /* Toast: o tempo do Sonner, 400ms com ease. Transição (não keyframe): retoma se outro chegar no meio. */
+    transition:
+      transform var(--rx-toast) ease,
+      opacity var(--rx-toast) ease;
+  }
+
+  .avisos__lista :global(.toast[data-arrastando]) {
+    cursor: grabbing;
+    transition: none;
+  }
+
+  .avisos__lista :global(.toast[data-saindo]) {
+    transition-duration: var(--rx-toast-out);
+    transition-timing-function: var(--rx-ease-out);
+    pointer-events: none;
+  }
+
+  .avisos__lista :global(.toast__icone) {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    margin-top: 1px;
+    background: var(--gosma);
+    color: var(--on-accent);
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+  }
+
+  .avisos__lista :global(.toast[data-tom='plasma'] .toast__icone) {
+    background: var(--plasma);
+  }
+
+  .avisos__lista :global(.toast__titulo) {
+    font-weight: 500;
+    font-size: 15px;
+    line-height: 22px;
+  }
+
+  .avisos__lista :global(.toast__desc) {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--ink-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .avisos__lista :global(.toast__fechar) {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    color: var(--ink-muted);
+    border-radius: 6px;
+    transition: transform var(--rx-release) var(--rx-ease-out);
+  }
+
+  .avisos__lista :global(.toast__fechar:active) {
+    transform: scale(0.92);
+    transition-duration: var(--rx-press);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .avisos__lista :global(.toast__fechar:hover) {
+      color: var(--ink);
+      background: var(--gosma-soft);
+    }
+  }
+
+  /* ---------- Pílula da câmera lenta (aparece com @starting-style) ---------- */
+  .inspecao {
+    position: fixed;
+    left: 24px;
+    bottom: 24px;
+    z-index: 59;
+    display: none;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 6px 6px 14px;
+    background: var(--surface-raised);
+    border: var(--border);
+    border-radius: 999px;
+    box-shadow: 4px 4px 0 var(--plasma);
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 250ms var(--rx-ease-out),
+      transform 250ms var(--rx-ease-out),
+      display 250ms allow-discrete;
+  }
+
+  .rx[data-inspect] .inspecao {
+    display: flex;
+  }
+
+  @starting-style {
+    .rx[data-inspect] .inspecao {
+      opacity: 0;
+      transform: translateY(100%);
+    }
+  }
+
+  .inspecao__ponto {
+    width: 10px;
+    height: 10px;
+    background: var(--plasma);
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+  }
+
+  .inspecao__desligar {
+    padding: 8px 12px;
+    background: var(--plasma);
+    color: var(--on-accent);
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    transition: transform 120ms var(--rx-ease-out);
+  }
+
+  .inspecao__desligar:active {
+    transform: scale(0.96);
+  }
+
+  /* ---------- Notas de bancada (modo câmera lenta) ---------- */
+  [data-spec] {
+    position: relative;
+  }
+
+  [data-spec]::before {
+    content: attr(data-spec);
+    position: absolute;
+    left: -3px;
+    bottom: calc(100% + 10px);
+    z-index: 20;
+    width: max-content;
+    max-width: min(48ch, calc(100vw - 2 * var(--gutter)));
+    padding: 3px 8px;
+    background: var(--plasma);
+    color: var(--on-accent);
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 15px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-align: left;
+    text-transform: none;
+    white-space: normal;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(4px);
+    transition:
+      opacity 200ms ease,
+      transform 200ms var(--rx-ease-out),
+      visibility 0s linear 200ms;
+  }
+
+  .rx[data-inspect] [data-spec]::before {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition-delay: 0s;
+  }
+
+  .rx[data-inspect] [data-spec] {
+    outline: 2px dashed var(--plasma-ink);
+    outline-offset: 6px;
+  }
+
+  /* =====================================================================
+     Responsivo
+     ===================================================================== */
+  @media (max-width: 1023px) {
+    .hero__inner {
+      grid-template-columns: minmax(0, 1fr);
+      padding-block: var(--space-8) var(--space-16);
+    }
+
+    .bancada {
+      width: 100%;
+      max-width: 520px;
+    }
+
+    .sobre {
+      grid-template-columns: 260px minmax(0, 1fr);
+      gap: var(--space-8);
+    }
+  }
+
+  @media (max-width: 767px) {
+    .bancada__palco {
+      height: 280px;
+    }
+
+    .bancada__topo {
+      padding: 12px 16px;
+    }
+
+    .bancada__controles {
+      padding: 16px;
+    }
+
+    .chave {
+      justify-content: flex-start;
+    }
+
+    .seg__item {
+      padding: 0 12px;
+      letter-spacing: 0.06em;
+    }
+
+    .artigo {
+      grid-template-columns: 2.25rem minmax(0, 1fr);
+      padding-inline: var(--space-2);
+    }
+
+    .artigo__n {
+      font-size: 22px;
+    }
+
+    .artigo__meta {
+      grid-column: 2;
+      justify-self: start;
+    }
+
+    .artigo__seta {
+      display: none;
+    }
+
+    .sobre {
+      grid-template-columns: minmax(0, 1fr);
+      padding: 0 var(--space-6) var(--space-8);
+    }
+
+    .sobre__texto {
+      padding-top: 0;
+    }
+
+    .email-caixa {
+      width: 100%;
+    }
+
+    .email {
+      flex-direction: column;
+      width: 100%;
+    }
+
+    .email__link {
+      justify-content: center;
+      padding: 0 16px;
+    }
+
+    .email__copiar {
+      min-height: 52px;
+      border-left: 0;
+      border-top: var(--border);
+    }
+
+    .avisos__lista {
+      right: 16px;
+      bottom: 16px;
+      left: 16px;
+      width: auto;
+    }
+
+    .inspecao {
+      left: 16px;
+      bottom: 16px;
+    }
+
+    .rx[data-inspect] .avisos__lista {
+      bottom: 76px;
+    }
+  }
+
+  /* =====================================================================
+     Movimento reduzido: menos e mais suave, não zero. Fica a opacidade que ajuda a entender;
+     sai tudo que desloca. O global zera durações com !important; aqui devolvo só o necessário.
+     ===================================================================== */
+  @media (prefers-reduced-motion: reduce) {
+    .palavra,
+    .entra {
+      animation-name: rx06-so-opacidade !important;
+      animation-duration: 300ms !important;
+    }
+
+    .bolha {
+      animation: none !important;
+      opacity: 1;
+    }
+
+    .bolha:nth-child(1) {
+      transform: translateY(-24px);
+    }
+
+    .bolha:nth-child(2) {
+      transform: translateY(-58px);
+    }
+
+    .bolha:nth-child(n + 3) {
+      display: none;
+    }
+
+    .liquido__onda,
+    .chama__tremor {
+      animation: none !important;
+    }
+
+    /* O enchimento é a informação (progresso), então continua — sem balanço nem bolhas. */
+    .bancada[data-state='holding'] .segurar__cheio,
+    .bancada[data-state='holding'] .liquido,
+    .bancada[data-state='holding'] .chama {
+      transition-duration: var(--rx-hold) !important;
+    }
+
+    .segurar__rotulo,
+    .segurar__feito,
+    .troca__a,
+    .troca__b {
+      transition-property: opacity !important;
+      transition-duration: 200ms !important;
+    }
+
+    .avisos__lista :global(.toast) {
+      transition-property: opacity !important;
+      transition-duration: 200ms !important;
+    }
+
+    .dica {
+      transform: none !important;
+      transition-property: opacity !important;
+      transition-duration: 120ms !important;
+    }
+
+    .quadrado:focus-visible .dica {
+      transition-duration: 0ms !important;
+    }
+  }
+
+  @keyframes rx06-so-opacidade {
+    from {
+      opacity: 0;
+    }
+  }
+</style>

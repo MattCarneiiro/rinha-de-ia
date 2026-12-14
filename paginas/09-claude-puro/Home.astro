@@ -1,0 +1,2489 @@
+---
+/**
+ * Rinha de IA · 09 · Claude puro (sem skill).
+ * Conceito: a home é uma bancada de laboratório funcionando. Ideias fervem no balão,
+ * passam pelo condensador de IA e pingam no Erlenmeyer de projetos. O visitante
+ * controla o fogo (e pode fazer transbordar). O resto da página segue a mesma
+ * metáfora: amostras (projetos), caderno de anotações (artigos), crachá (sobre)
+ * e botão de emergência (contato). Uma proveta fixa mostra o progresso na página.
+ */
+import Cover from '@/components/Cover.astro';
+import Icon, { type IconName } from '@/components/Icon.astro';
+import Photo from '@/components/Photo.astro';
+import StatusBadge from '@/components/StatusBadge.astro';
+import Tag from '@/components/Tag.astro';
+import { site } from '@/config/site';
+import { path } from '@/i18n/routes';
+import { formatarData, useT } from '@/i18n/ui';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { dataISO, getArtigos, getMinutosLeitura, getProjetos, slugOf } from '@/lib/content';
+
+const lang = 'pt' as const;
+const t = useT(lang);
+const textos = site.textos[lang];
+
+const projetos = await getProjetos(lang);
+const marcados = projetos.filter((p) => p.data.destaque);
+const destaques = (marcados.length ? marcados : projetos).slice(0, 3);
+const todosArtigos = await getArtigos(lang);
+const artigos = todosArtigos.slice(0, 3);
+const ultima = todosArtigos[0];
+
+// Título do hero quebrado por palavra (stagger do GSAP do layout). *palavra* = marcador gosma.
+const palavras = t('hero.title')
+  .split(' ')
+  .map((p) => (/^\*.+\*$/.test(p) ? { texto: p.slice(1, -1), destaque: true } : { texto: p, destaque: false }));
+
+// Cor do líquido de cada amostra = status do projeto.
+const corDoStatus = { 'no-ar': 'gosma', 'em-andamento': 'alerta', 'open-source': 'plasma' } as const;
+const vidrarias = ['erlenmeyer', 'bequer', 'tubos'] as const;
+const statusLegenda = ['no-ar', 'em-andamento', 'open-source'] as const;
+
+// Frasco Erlenmeyer (mesmo desenho do Flask.astro do site).
+const erlenmeyer = 'M100 40 V122 L30 246 C21 262 31 280 50 280 H190 C209 280 219 262 210 246 L140 122 V40 Z';
+const balao = 'M152 112 V190.2 A74 74 0 1 0 188 190.2 V112';
+const condensador = 'M170 96 V74 Q170 50 194 57 L428 146 Q450 154 450 178 V292';
+const ondaErl = 'M-80 176 Q-60 164 -40 176 T0 176 T40 176 T80 176 T120 176 T160 176 T200 176 T240 176 T280 176 T320 176';
+const ondaBalao = 'M20 256 Q35 248 50 256 T80 256 T110 256 T140 256 T170 256 T200 256 T230 256 T260 256 T290 256 T320 256';
+
+// Fita de aviso com dados reais do site.
+const fita = [
+  `${projetos.length} ${projetos.length === 1 ? 'projeto' : 'projetos'} na bancada`,
+  `${todosArtigos.length} ${todosArtigos.length === 1 ? 'artigo' : 'artigos'} no caderno`,
+  ultima ? `última anotação: ${formatarData(ultima.data.data, lang)}` : undefined,
+  'contém IA',
+  'manuseie com curiosidade',
+].filter((x): x is string => Boolean(x));
+
+const redes: { href: string | undefined; label: string; icon: IconName }[] = [
+  { href: site.redes.github, label: 'GitHub', icon: 'github' },
+  { href: site.redes.linkedin, label: 'LinkedIn', icon: 'linkedin' },
+  { href: site.redes.x, label: 'X', icon: 'x' },
+  { href: site.redes.bluesky, label: 'Bluesky', icon: 'bluesky' },
+];
+const redesVisiveis = redes.filter((r): r is typeof r & { href: string } => Boolean(r.href));
+
+const secoes = [
+  { id: 'c9-topo', num: '00', nome: 'Início' },
+  { id: 'c9-projetos', num: '01', nome: t('nav.projetos') },
+  { id: 'c9-artigos', num: '02', nome: t('nav.artigos') },
+  { id: 'c9-sobre', num: '03', nome: t('nav.sobre') },
+  { id: t('contato.id'), num: '04', nome: t('nav.contato') },
+];
+
+// Código de barras do crachá, derivado do nome (decorativo).
+const barras = [...`${site.nome}${site.apelido}`].map((c) => (c.charCodeAt(0) % 4) + 1);
+---
+
+<BaseLayout>
+  <div class="c9" data-c9 data-fogo="1">
+    <!-- ===================== HERO: a bancada ===================== -->
+    <section id="c9-topo" class="c9-hero grid-bg" data-hero data-c9-secao aria-labelledby="c9-hero-titulo">
+      <div class="c9-hero__bolhas" aria-hidden="true">
+        {Array.from({ length: 7 }, (_, i) => <span style={`--i:${i}`} />)}
+      </div>
+
+      <div class="container c9-hero__inner">
+        <div class="c9-hero__texto">
+          <p class="label c9-eyebrow" data-hero-after>
+            <span class="c9-eyebrow__luz" aria-hidden="true"></span>
+            {t('hero.eyebrow')}
+          </p>
+          <h1 id="c9-hero-titulo" class="c9-hero__titulo">
+            {
+              palavras.map((p, i) => (
+                <>
+                  <span class:list={['c9-palavra', { 'c9-marca': p.destaque }]} data-hero-word>
+                    {p.texto}
+                    {p.destaque && (
+                      <>
+                        <svg class="c9-marca__pingos" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
+                          <path d="M0 0 H100 V5 C94 5 92 8 92 13 C92 21 85 22 84 14 C83 8 76 6 68 6 C60 6 58 9 58 18 C58 33 47 34 46 20 C45 10 38 6 28 6 C20 6 18 9 18 14 C18 19 12 19 12 13 C12 7 6 5 0 5 Z" />
+                        </svg>
+                        <span class="c9-marca__gota" aria-hidden="true" />
+                      </>
+                    )}
+                  </span>
+                  {i < palavras.length - 1 && ' '}
+                </>
+              ))
+            }
+          </h1>
+          <p class="c9-hero__sub" data-hero-after>{t('hero.sub', { area: textos.area })}</p>
+          <div class="c9-hero__acoes" data-hero-after>
+            <a href={path(lang, 'projetos')} class="btn btn--primary btn--lg" data-bubbles>
+              {t('hero.ctaProjetos')}
+              <Icon name="arrow-right" size={20} />
+            </a>
+            <a href={path(lang, 'artigos')} class="btn btn--outline btn--lg">{t('hero.ctaArtigos')}</a>
+          </div>
+        </div>
+
+        <div class="c9-hero__arte" data-hero-after>
+          <svg class="c9-bancada" viewBox="0 30 600 500" aria-hidden="true" focusable="false">
+            <defs>
+              <clipPath id="c9-clip-balao"><path d={`${balao} Z`} /></clipPath>
+              <clipPath id="c9-clip-erl"><path d={erlenmeyer} /></clipPath>
+              <clipPath id="c9-clip-t1"><path d="M252 404 V478 A10 10 0 0 0 272 478 V404 Z" /></clipPath>
+              <clipPath id="c9-clip-t2"><path d="M280 404 V478 A10 10 0 0 0 300 478 V404 Z" /></clipPath>
+              <clipPath id="c9-clip-t3"><path d="M308 404 V478 A10 10 0 0 0 328 478 V404 Z" /></clipPath>
+            </defs>
+
+            <!-- Bancada -->
+            <rect class="c9-peca" x="6" y="500" width="588" height="22" rx="6" />
+
+            <!-- Suporte universal -->
+            <rect class="c9-peca" x="24" y="486" width="110" height="14" rx="4" />
+            <rect class="c9-peca" x="51" y="84" width="10" height="402" rx="5" />
+            <rect class="c9-peca" x="56" y="140" width="92" height="10" rx="3" />
+            <rect class="c9-peca c9-peca--escura" x="44" y="134" width="24" height="22" rx="5" />
+
+            <!-- Bico de Bunsen + chama -->
+            <g class="c9-chama">
+              <g class="c9-chama__tremor">
+                <path class="c9-chama__fora" d="M170 344 C186 362 196 376 192 388 C189 397 180 402 170 402 C160 402 151 397 148 388 C144 376 154 362 170 344 Z" />
+                <path class="c9-chama__dentro" d="M170 366 C177 374 181 382 179 389 C177 395 174 397 170 397 C166 397 163 395 161 389 C159 382 163 374 170 366 Z" />
+              </g>
+            </g>
+            <rect class="c9-peca" x="158" y="400" width="24" height="80" rx="3" />
+            <rect class="c9-peca c9-peca--escura" x="152" y="440" width="36" height="12" rx="3" />
+            <path class="c9-peca" d="M126 500 L138 476 H202 L214 500 Z" />
+
+            <!-- Condensador (camisa) e tubo -->
+            <rect class="c9-peca" x="222" y="80" width="176" height="42" rx="21" transform="rotate(20.8 310 101)" />
+            <path class="c9-tubo__vidro" d={condensador} />
+            <path class="c9-tubo__dentro" d={condensador} />
+            <path class="c9-tubo__fluxo" d={condensador} />
+
+            <!-- Balão de fundo redondo: ideias -->
+            <g clip-path="url(#c9-clip-balao)">
+              <g class="c9-onda c9-onda--balao">
+                <path class="c9-liq c9-liq--plasma" d={`${ondaBalao} V360 H20 Z`} />
+                <path class="c9-linha" d={ondaBalao} />
+              </g>
+              <g class="c9-bolhas c9-bolhas--balao">
+                <circle cx="146" cy="326" r="7" style="--d:0s" />
+                <circle cx="176" cy="330" r="5" style="--d:-0.7s" />
+                <circle cx="196" cy="322" r="8" style="--d:-1.3s" />
+                <circle cx="160" cy="328" r="4" style="--d:-1.8s" />
+                <circle cx="186" cy="326" r="6" style="--d:-0.35s" />
+              </g>
+            </g>
+            <path class="c9-vidro" d={balao} />
+            <path class="c9-brilho" d="M120 236 Q116 270 130 300" />
+            <rect class="c9-peca c9-peca--rolha" x="148" y="94" width="44" height="22" rx="5" />
+            <rect class="c9-peca" x="144" y="136" width="52" height="18" rx="6" />
+            <g transform="rotate(-6 170 301)">
+              <rect class="c9-etiqueta" x="126" y="288" width="88" height="26" rx="6" />
+              <text class="c9-etiqueta__txt" x="170" y="306">IDEIAS</text>
+            </g>
+
+            <!-- Etiqueta IA no condensador -->
+            <g transform="rotate(20.8 310 101)">
+              <rect class="c9-etiqueta c9-etiqueta--ia" x="280" y="81" width="60" height="40" rx="9" />
+              <text class="c9-etiqueta__ia" x="310" y="111">IA</text>
+            </g>
+
+            <!-- Estante de tubos de ensaio -->
+            <g clip-path="url(#c9-clip-t1)"><rect class="c9-liq c9-liq--gosma" x="250" y="446" width="24" height="50" /></g>
+            <g clip-path="url(#c9-clip-t2)"><rect class="c9-liq c9-liq--plasma" x="278" y="430" width="24" height="70" /></g>
+            <g clip-path="url(#c9-clip-t3)"><rect class="c9-liq c9-liq--alerta" x="306" y="456" width="24" height="40" /></g>
+            <path class="c9-vidro c9-vidro--fino" d="M252 404 V478 A10 10 0 0 0 272 478 V404 M280 404 V478 A10 10 0 0 0 300 478 V404 M308 404 V478 A10 10 0 0 0 328 478 V404" />
+            <rect class="c9-peca" x="238" y="424" width="104" height="14" rx="4" />
+            <rect class="c9-peca" x="244" y="438" width="10" height="62" rx="2" />
+            <rect class="c9-peca" x="326" y="438" width="10" height="62" rx="2" />
+
+            <!-- Erlenmeyer: projetos -->
+            <g transform="translate(330 220)">
+              <g class="c9-derrame">
+                <ellipse class="c9-derrame__poca c9-liq c9-liq--gosma" cx="120" cy="281" rx="118" ry="9" />
+              </g>
+              <g clip-path="url(#c9-clip-erl)">
+                <g class="c9-erl__nivel">
+                  <g class="c9-onda c9-onda--erl">
+                    <path class="c9-liq c9-liq--gosma" d={`${ondaErl} V460 H-80 Z`} />
+                    <path class="c9-linha" d={ondaErl} />
+                  </g>
+                  <g class="c9-bolhas c9-bolhas--erl">
+                    <circle cx="84" cy="262" r="10" style="--d:-0.2s" />
+                    <circle cx="150" cy="266" r="7" style="--d:-1.1s" />
+                    <circle cx="118" cy="258" r="6" style="--d:-1.9s" />
+                    <circle cx="170" cy="262" r="9" style="--d:-0.6s" />
+                    <circle cx="102" cy="268" r="5" style="--d:-1.5s" />
+                  </g>
+                  <ellipse class="c9-respingo" cx="120" cy="177" rx="20" ry="5" />
+                </g>
+              </g>
+              <path class="c9-vidro" d={erlenmeyer} />
+              <path class="c9-brilho" d="M112 60 V118" />
+              <rect class="c9-vidro" x="88" y="28" width="64" height="18" rx="6" />
+              <circle class="c9-gota" cx="120" cy="72" r="7" />
+              <g transform="rotate(4 120 228)">
+                <rect class="c9-etiqueta" x="60" y="214" width="120" height="28" rx="6" />
+                <text class="c9-etiqueta__txt" x="120" y="233">PROJETOS</text>
+              </g>
+              <g class="c9-derrame">
+                <path class="c9-derrame__coroa c9-liq c9-liq--gosma" d="M84 46 C76 32 90 18 104 23 C112 11 128 11 136 23 C150 18 164 32 156 46 Z" />
+                <path class="c9-derrame__pingo c9-liq c9-liq--gosma" d="M84 42 H97 V104 A6.5 6.5 0 0 1 84 104 Z" />
+                <path class="c9-derrame__pingo c9-derrame__pingo--2 c9-liq c9-liq--gosma" d="M143 42 H156 V86 A6.5 6.5 0 0 1 143 86 Z" />
+              </g>
+            </g>
+          </svg>
+
+          <p class="c9-aviso" aria-hidden="true">Transbordou!</p>
+
+          <div class="c9-controle">
+            <button type="button" class="btn c9-controle__botao" data-c9-fogo aria-describedby="c9-visor">
+              <span class="c9-botao-giro" aria-hidden="true"></span>
+              <span data-c9-fogo-rotulo>Aumentar o fogo</span>
+            </button>
+            <p id="c9-visor" class="c9-visor" aria-live="polite">
+              <span class="c9-visor__temp" data-c9-temp>38°C</span>{' '}
+              <span class="c9-visor__estado" data-c9-estado>fogo baixo</span>
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Fitas de aviso ===================== -->
+    <div class="c9-fitas" aria-hidden="true">
+      <div class="c9-fita c9-fita--listras"></div>
+      <div class="c9-fita c9-fita--texto">
+        <div class="c9-fita__trilho">
+          {
+            [0, 1].map(() => (
+              <span class="c9-fita__grupo">
+                {[...fita, ...fita].map((f) => (
+                  <span class="c9-fita__item">
+                    <span class="c9-fita__icone">!</span>
+                    {f}
+                  </span>
+                ))}
+              </span>
+            ))
+          }
+        </div>
+      </div>
+      <svg class="c9-enchente" viewBox="0 0 1440 120" preserveAspectRatio="none">
+        <path d="M0 0 H1440 V22 C1400 22 1392 40 1380 70 C1372 92 1352 92 1348 66 C1344 40 1320 26 1270 26 C1210 26 1196 34 1190 58 C1184 82 1162 84 1160 56 C1158 34 1120 24 1040 24 C980 24 960 30 952 46 C946 60 930 62 928 44 C926 30 880 22 800 22 C720 22 700 30 692 52 C686 74 664 108 650 108 C636 108 632 80 630 60 C628 36 600 26 520 26 C450 26 430 34 422 52 C416 66 400 66 398 50 C396 36 360 24 300 24 C240 24 220 32 214 60 C208 92 190 96 186 70 C182 44 160 28 100 26 C50 24 20 22 0 22 Z" />
+      </svg>
+    </div>
+
+    <!-- ===================== Projetos: amostras ===================== -->
+    <section id="c9-projetos" class="section c9-projetos" data-c9-secao aria-labelledby="c9-projetos-titulo">
+      <div class="container">
+        <header class="c9-cabeca" data-reveal>
+          <div>
+            <p class="label c9-cabeca__label">01 · Amostras em análise</p>
+            <h2 id="c9-projetos-titulo" class="c9-cabeca__titulo">{t('home.projetosTitulo')}</h2>
+            <ul class="c9-legenda" role="list" aria-label="Legenda das cores">
+              {
+                statusLegenda.map((s) => (
+                  <li>
+                    <span class:list={['c9-legenda__cor', `c9-legenda__cor--${corDoStatus[s]}`]} aria-hidden="true" />
+                    {t(`status.${s}`)}
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+          <a href={path(lang, 'projetos')} class="link-arrow">{t('home.verTodos')}</a>
+        </header>
+
+        <ul role="list" class="c9-amostras">
+          {
+            destaques.map((p, i) => {
+              const id = slugOf(p);
+              const href = path(lang, 'projetos', id);
+              const cor = corDoStatus[p.data.status];
+              const tipo = vidrarias[i % vidrarias.length];
+              return (
+                <li data-reveal>
+                  <article class:list={['card card--interactive c9-amostra', `c9-amostra--${cor}`]}>
+                    <div class="c9-amostra__midia">
+                      {p.data.capa ? (
+                        <Cover src={p.data.capa} alt={p.data.capaAlt ?? ''} />
+                      ) : (
+                        <svg class="c9-amostra__arte" viewBox="60 18 200 174" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
+                          {tipo === 'tubos' ? (
+                            <>
+                              <defs>
+                                {[108, 148, 188].map((x, j) => (
+                                  <clipPath id={`c9-am-${i}-${j}`}>
+                                    <path d={`M${x} 36 V160 A12 12 0 0 0 ${x + 24} 160 V36 Z`} />
+                                  </clipPath>
+                                ))}
+                              </defs>
+                              {[118, 84, 132].map((nivel, j) => (
+                                <g clip-path={`url(#c9-am-${i}-${j})`}>
+                                  <g class="c9-onda c9-onda--amostra" style={`animation-delay:${-j * 0.7}s`}>
+                                    <path class="c9-liq" d={`M-40 ${nivel} q20 -8 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 V240 H-40 Z`} />
+                                  </g>
+                                  <g class="c9-bolhas c9-bolhas--amostra c9-bolhas--tubo">
+                                    <circle cx={120 + j * 40} cy="166" r="5" style={`--d:${-j * 0.9}s`} />
+                                  </g>
+                                </g>
+                              ))}
+                              <path class="c9-vidro c9-vidro--ns" d="M108 36 V160 A12 12 0 0 0 132 160 V36 M148 36 V160 A12 12 0 0 0 172 160 V36 M188 36 V160 A12 12 0 0 0 212 160 V36" />
+                              <path class="c9-vidro c9-vidro--ns" d="M104 36 H136 M144 36 H176 M184 36 H216" />
+                              <rect class="c9-peca c9-vidro--ns" x="88" y="122" width="144" height="16" rx="4" />
+                              <rect class="c9-peca c9-vidro--ns" x="94" y="138" width="10" height="52" rx="2" />
+                              <rect class="c9-peca c9-vidro--ns" x="216" y="138" width="10" height="52" rx="2" />
+                            </>
+                          ) : (
+                            <>
+                              <defs>
+                                <clipPath id={`c9-am-${i}`}>
+                                  {tipo === 'erlenmeyer' ? (
+                                    <path transform="translate(86 14) scale(0.62)" d={erlenmeyer} />
+                                  ) : (
+                                    <path d="M110 40 V172 Q110 186 124 186 H196 Q210 186 210 172 V40 Z" />
+                                  )}
+                                </clipPath>
+                              </defs>
+                              <g clip-path={`url(#c9-am-${i})`}>
+                                <g class="c9-onda c9-onda--amostra">
+                                  <path class="c9-liq" d={`M-40 ${tipo === 'bequer' ? 92 : 118} q20 -10 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 V240 H-40 Z`} />
+                                </g>
+                                <g class="c9-bolhas c9-bolhas--amostra">
+                                  <circle cx="140" cy="176" r="7" style="--d:-0.3s" />
+                                  <circle cx="168" cy="180" r="5" style="--d:-1.2s" />
+                                  <circle cx="186" cy="174" r="6" style="--d:-2s" />
+                                  <circle cx="122" cy="178" r="4" style="--d:-0.9s" />
+                                </g>
+                              </g>
+                              {tipo === 'erlenmeyer' ? (
+                                <g transform="translate(86 14) scale(0.62)">
+                                  <path class="c9-vidro c9-vidro--ns" d={erlenmeyer} />
+                                  <rect class="c9-vidro c9-vidro--ns" x="88" y="28" width="64" height="18" rx="6" />
+                                  <path class="c9-brilho c9-vidro--ns" d="M112 60 V118" />
+                                </g>
+                              ) : (
+                                <g>
+                                  <path class="c9-vidro c9-vidro--ns" d="M98 38 Q110 38 110 50 V172 Q110 186 124 186 H196 Q210 186 210 172 V38" />
+                                  <path class="c9-marcas c9-vidro--ns" d="M190 70 H204 M196 100 H204 M190 130 H204 M196 160 H204" />
+                                </g>
+                              )}
+                            </>
+                          )}
+                        </svg>
+                      )}
+                      <span class="c9-amostra__selo label" aria-hidden="true">
+                        Amostra {String(i + 1).padStart(3, '0')}
+                      </span>
+                    </div>
+                    <div class="c9-amostra__corpo">
+                      <div class="c9-amostra__meta">
+                        <span class="label t-muted">{p.data.categoria}</span>
+                        <StatusBadge status={p.data.status} />
+                      </div>
+                      <h3 class="c9-amostra__titulo">
+                        <a href={href}>{p.data.titulo}</a>
+                      </h3>
+                      <p class="c9-amostra__desc t-muted">{p.data.descricao}</p>
+                      {p.data.stack.length > 0 && (
+                        <ul class="chip-list" aria-label={t('projetos.stack')}>
+                          {p.data.stack.map((s) => (
+                            <li class="chip">{s}</li>
+                          ))}
+                        </ul>
+                      )}
+                      {(p.data.demo || p.data.codigo) && (
+                        <div class="c9-amostra__links">
+                          {p.data.demo && (
+                            <a href={p.data.demo} class="link-arrow" target="_blank" rel="noopener noreferrer">
+                              {t('projetos.demo')} <Icon name="arrow-up-right" size={16} />
+                              <span class="visually-hidden">{t('newTab')}</span>
+                            </a>
+                          )}
+                          {p.data.codigo && (
+                            <a href={p.data.codigo} class="link-arrow" target="_blank" rel="noopener noreferrer">
+                              {t('projetos.codigo')} <Icon name="arrow-up-right" size={16} />
+                              <span class="visually-hidden">{t('newTab')}</span>
+                            </a>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </article>
+                </li>
+              );
+            })
+          }
+        </ul>
+      </div>
+    </section>
+
+    <!-- ===================== Artigos: caderno ===================== -->
+    <section id="c9-artigos" class="section c9-artigos" data-c9-secao aria-labelledby="c9-artigos-titulo">
+      <div class="container">
+        <div class="c9-caderno" data-reveal>
+          <div class="c9-caderno__espiral" aria-hidden="true"></div>
+          <header class="c9-caderno__cabeca">
+            <p class="label c9-cabeca__label">02 · Caderno de anotações</p>
+            <h2 id="c9-artigos-titulo" class="c9-cabeca__titulo">{t('home.artigosTitulo')}</h2>
+            <p class="t-muted c9-caderno__sub">{t('home.artigosSub')}</p>
+          </header>
+
+          <ol role="list" class="c9-notas">
+            {
+              artigos.map((a, i) => {
+                const id = slugOf(a);
+                const tema = a.data.tags[0];
+                return (
+                  <li class="c9-nota">
+                    <div class="c9-nota__margem">
+                      <span class="c9-nota__num label" aria-hidden="true">
+                        Nº {String(todosArtigos.length - i).padStart(2, '0')}
+                      </span>
+                      <time class="c9-nota__data label" datetime={dataISO(a.data.data)}>
+                        {formatarData(a.data.data, lang)}
+                      </time>
+                    </div>
+                    <div class="c9-nota__texto">
+                      <h3 class="c9-nota__titulo">
+                        <a href={path(lang, 'artigos', id)}>{a.data.titulo}</a>
+                      </h3>
+                      <p class="c9-nota__desc t-muted">{a.data.descricao}</p>
+                    </div>
+                    <div class="c9-nota__meta">
+                      {tema && <Tag tag={tema} />}
+                      <span class="t-small t-muted">{t('artigos.leitura', { min: getMinutosLeitura(a) })}</span>
+                    </div>
+                  </li>
+                );
+              })
+            }
+          </ol>
+
+          <p class="c9-caderno__fim">
+            <a href={path(lang, 'artigos')} class="link-arrow">{t('home.verTodosArtigos')}</a>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Sobre: crachá ===================== -->
+    <section id="c9-sobre" class="section c9-sobre" data-c9-secao aria-labelledby="c9-sobre-titulo">
+      <div class="container c9-sobre__grade">
+        <div class="c9-sobre__texto" data-reveal>
+          <p class="label c9-cabeca__label">03 · Ficha do responsável</p>
+          <h2 id="c9-sobre-titulo" class="c9-cabeca__titulo">{t('sobre.oi', { nome: site.apelido })}</h2>
+          <p class="c9-sobre__bio">{textos.bioCurta}</p>
+          <p class="label t-muted c9-sobre__reagentes" id="c9-tec">{t('sobre.tecnologias')}</p>
+          <ul class="chip-list" aria-labelledby="c9-tec">
+            {site.tecnologias.map((tec) => <li class="chip">{tec}</li>)}
+          </ul>
+          <div class="c9-sobre__acoes">
+            <a href={textos.curriculo} class="btn btn--outline" download>
+              {t('sobre.cv')} <Icon name="download" size={18} />
+            </a>
+            <a href={path(lang, 'sobre')} class="link-arrow">Ficha completa →</a>
+          </div>
+        </div>
+
+        <div class="c9-sobre__pendurado">
+          <div class="c9-pendulo">
+            <div aria-hidden="true" class="c9-prego"></div>
+            <div aria-hidden="true" class="c9-cordao"><span>{site.nome} · {site.nome} · {site.nome}</span></div>
+            <div aria-hidden="true" class="c9-presilha"></div>
+            <div class="c9-cracha">
+              <div aria-hidden="true" class="c9-cracha__topo"><span class="c9-cracha__furo"></span></div>
+              <div class="c9-cracha__corpo">
+                <p class="label c9-cracha__tipo" aria-hidden="true">Acesso autorizado</p>
+                <div class="c9-cracha__foto"><Photo size={132} /></div>
+                <p class="c9-cracha__nome">{site.apelido}</p>
+                <p class="label t-muted">{textos.cargo}</p>
+                <dl class="c9-cracha__dados">
+                  <div><dt>Setor</dt><dd>Projetos com IA</dd></div>
+                  <div><dt>Acesso</dt><dd>Total à gosma</dd></div>
+                </dl>
+                <div aria-hidden="true" class="c9-cracha__barras">
+                  {barras.map((b) => <span style={`--w:${b}px`} />)}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Contato: botão de emergência ===================== -->
+    <section id={t('contato.id')} class="section c9-contato" data-c9-secao aria-labelledby="c9-contato-titulo">
+      <div class="container">
+        <div class="c9-contato__moldura" data-reveal>
+          <div class="c9-contato__painel">
+            <div class="c9-contato__texto">
+              <p class="label c9-cabeca__label">04 · Contato</p>
+              <h2 id="c9-contato-titulo" class="c9-contato__titulo">{t('contato.titulo')}</h2>
+              <p class="t-muted c9-contato__sub">{t('contato.sub')}</p>
+              <div class="c9-contato__email">
+                <code>{site.email}</code>
+                <button type="button" class="btn btn--outline c9-copiar" data-c9-copiar={site.email}>
+                  <span data-c9-copiar-rotulo>Copiar</span>
+                </button>
+              </div>
+              <ul role="list" class="c9-contato__redes">
+                {
+                  redesVisiveis.map((r) => (
+                    <li>
+                      <a href={r.href} class="link-arrow" target="_blank" rel="noopener noreferrer me">
+                        <Icon name={r.icon} size={18} />
+                        {r.label}
+                        <span class="visually-hidden">{t('newTab')}</span>
+                      </a>
+                    </li>
+                  ))
+                }
+              </ul>
+            </div>
+
+            <div class="c9-emergencia">
+              <div class="c9-emergencia__base">
+                <a href={`mailto:${site.email}`} class="c9-emergencia__botao" data-bubbles>
+                  <Icon name="mail" size={34} />
+                  <span class="c9-emergencia__txt"><span>Mandar</span> <span>e-mail</span></span>
+                  <span class="visually-hidden">para {site.email}</span>
+                </a>
+              </div>
+              <p class="label t-muted c9-emergencia__legenda" aria-hidden="true">Em caso de ideia, aperte</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Proveta: progresso e atalhos ===================== -->
+    <nav class="c9-proveta" aria-label="Seções desta página" data-c9-proveta>
+      <div class="c9-proveta__tubo" aria-hidden="true">
+        <span class="c9-proveta__liquido"></span>
+      </div>
+      <ol role="list" class="c9-proveta__lista">
+        {
+          secoes.map((s) => (
+            <li>
+              <a href={`#${s.id}`} class="c9-proveta__link" data-c9-alvo={s.id}>
+                <span class="c9-proveta__nome">{s.nome}</span>
+                <span class="c9-proveta__num" aria-hidden="true">{s.num}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </nav>
+  </div>
+</BaseLayout>
+
+<style>
+  /* ------------------------------------------------------------------
+     Estado do fogo (1 = baixo, 2 = médio, 3 = transbordou)
+     ------------------------------------------------------------------ */
+  .c9 {
+    --vel: 1;
+    --chama: 1;
+  }
+
+  .c9[data-fogo='2'] {
+    --vel: 1.9;
+    --chama: 1.22;
+  }
+
+  .c9[data-fogo='3'] {
+    --vel: 3.2;
+    --chama: 1.45;
+  }
+
+  /* ------------------------------------------------------------------
+     Peças comuns dos desenhos
+     ------------------------------------------------------------------ */
+  .c9 svg {
+    overflow: visible;
+  }
+
+  .c9-peca {
+    fill: var(--surface-raised);
+    stroke: var(--ink);
+    stroke-width: 4;
+    stroke-linejoin: round;
+  }
+
+  .c9-peca--escura {
+    fill: var(--ink);
+  }
+
+  .c9-peca--rolha {
+    fill: var(--line);
+  }
+
+  .c9-vidro {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 6;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  .c9-vidro--fino {
+    stroke-width: 4;
+  }
+
+  /* Nos desenhos das amostras o traço não escala com o card */
+  .c9-vidro--ns {
+    vector-effect: non-scaling-stroke;
+    stroke-width: 3.5;
+  }
+
+  .c9-linha {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+
+  .c9-brilho {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 4;
+    stroke-linecap: round;
+    opacity: 0.3;
+  }
+
+  .c9-liq--gosma {
+    fill: var(--gosma);
+  }
+
+  .c9-liq--plasma {
+    fill: var(--plasma);
+  }
+
+  .c9-liq--alerta {
+    fill: var(--alerta);
+  }
+
+  .c9-etiqueta {
+    fill: var(--surface-raised);
+    stroke: var(--ink);
+    stroke-width: 3;
+  }
+
+  .c9-etiqueta--ia {
+    fill: var(--gosma);
+    stroke-width: 4;
+  }
+
+  .c9-etiqueta__txt {
+    fill: var(--ink);
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    text-anchor: middle;
+  }
+
+  .c9-etiqueta__ia {
+    fill: var(--on-accent);
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 27px;
+    letter-spacing: -0.02em;
+    text-anchor: middle;
+  }
+
+  /* Ondas: o líquido corre na horizontal, um comprimento de onda por ciclo */
+  .c9-onda {
+    animation: c9-onda calc(3s / var(--vel)) linear infinite;
+  }
+
+  .c9-onda--balao {
+    animation-name: c9-onda-60;
+  }
+
+  .c9-onda--amostra {
+    animation-duration: 4s;
+  }
+
+  @keyframes c9-onda {
+    to {
+      transform: translateX(-80px);
+    }
+  }
+
+  @keyframes c9-onda-60 {
+    to {
+      transform: translateX(-60px);
+    }
+  }
+
+  /* Bolhas: furos que sobem pelo líquido */
+  .c9-bolhas circle {
+    fill: var(--surface);
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: c9-sobe calc(2.4s / var(--vel)) ease-in infinite;
+    animation-delay: var(--d, 0s);
+  }
+
+  .c9-bolhas--balao circle {
+    --sobe: -64px;
+  }
+
+  .c9-bolhas--erl circle {
+    --sobe: -78px;
+  }
+
+  .c9-bolhas--amostra circle {
+    --sobe: -70px;
+    animation-duration: 3.2s;
+  }
+
+  @keyframes c9-sobe {
+    0% {
+      opacity: 0;
+      transform: translateY(0) scale(0.5);
+    }
+    20% {
+      opacity: 1;
+    }
+    85% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(var(--sobe, -60px)) scale(1);
+    }
+  }
+
+  /* ------------------------------------------------------------------
+     HERO
+     ------------------------------------------------------------------ */
+  .c9-hero {
+    position: relative;
+    overflow: clip;
+  }
+
+  @media (max-width: 899px) {
+    .c9-hero__bolhas {
+      display: none;
+    }
+  }
+
+  .c9-hero__bolhas span {
+    position: absolute;
+    bottom: -60px;
+    left: calc(6% + var(--i) * 14%);
+    width: calc(14px + var(--i) * 5px);
+    aspect-ratio: 1;
+    border: 3px solid var(--line);
+    border-radius: 50%;
+    animation: c9-bolha-fundo calc(14s + var(--i) * 2.3s) linear infinite;
+    animation-delay: calc(var(--i) * -3.1s);
+  }
+
+  @keyframes c9-bolha-fundo {
+    to {
+      transform: translateY(-110vh) translateX(30px);
+    }
+  }
+
+  .c9-hero__inner {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-8) 48px;
+    padding-block: 40px 72px;
+  }
+
+  .c9-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 6px 12px;
+    background: var(--gosma-soft);
+    color: var(--gosma-ink);
+    border-radius: var(--radius-sm);
+  }
+
+  .c9-eyebrow__luz {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--gosma);
+    box-shadow: 0 0 0 2px var(--ink);
+    animation: c9-pisca 1.6s steps(2, jump-none) infinite;
+  }
+
+  @keyframes c9-pisca {
+    50% {
+      background: transparent;
+    }
+  }
+
+  .c9-hero__titulo {
+    margin-top: var(--space-6);
+    font-weight: 800;
+    font-size: clamp(2.6rem, 1.1rem + 4.4vw, 5rem);
+    line-height: 1.06;
+    letter-spacing: -0.035em;
+  }
+
+  /* As palavras ficam por cima dos pingos da marca (que escorrem para a linha de baixo) */
+  .c9-palavra {
+    position: relative;
+    z-index: 1;
+    display: inline-block;
+  }
+
+  .c9-marca {
+    z-index: 0;
+    padding: 0 0.12em;
+    background: var(--gosma);
+    color: var(--on-accent);
+    border-radius: var(--radius-sm);
+    rotate: -2deg;
+  }
+
+  .c9-marca__pingos {
+    position: absolute;
+    left: 0;
+    top: calc(100% - 2px);
+    width: 100%;
+    height: 0.34em;
+    fill: var(--gosma);
+    pointer-events: none;
+  }
+
+  .c9-marca__gota {
+    position: absolute;
+    left: 52%;
+    top: calc(100% + 0.24em);
+    width: 0.16em;
+    height: 0.2em;
+    border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+    background: var(--gosma);
+    opacity: 0;
+    animation: c9-gota-marca 3.6s cubic-bezier(0.55, 0, 0.9, 0.4) 1.4s infinite;
+  }
+
+  @keyframes c9-gota-marca {
+    0%,
+    55% {
+      opacity: 0;
+      transform: translateY(-0.15em) scale(0.4);
+    }
+    65% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(1.6em) scale(1);
+    }
+  }
+
+  .c9-hero__sub {
+    max-width: 52ch;
+    margin-top: var(--space-8);
+    color: var(--ink-muted);
+  }
+
+  .c9-hero__acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    margin-top: var(--space-8);
+  }
+
+  .c9-hero__arte {
+    position: relative;
+    width: 100%;
+    max-width: 600px;
+    justify-self: end;
+  }
+
+  .c9-bancada {
+    width: 100%;
+    height: auto;
+  }
+
+  /* Chama */
+  .c9-chama {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    transform: scale(var(--chama));
+    transition: transform 0.45s var(--ease-out);
+  }
+
+  .c9-chama__tremor {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: c9-tremor calc(0.9s / var(--vel)) ease-in-out infinite alternate;
+  }
+
+  .c9-chama__fora {
+    fill: var(--alerta);
+    stroke: var(--ink);
+    stroke-width: 4;
+    stroke-linejoin: round;
+  }
+
+  .c9-chama__dentro {
+    fill: var(--plasma);
+  }
+
+  @keyframes c9-tremor {
+    0% {
+      transform: scaleY(0.92) skewX(-3deg);
+    }
+    100% {
+      transform: scaleY(1.06) skewX(3deg);
+    }
+  }
+
+  /* Tubo do condensador: contorno de vidro + gotas de gosma correndo por dentro */
+  .c9-tubo__vidro,
+  .c9-tubo__dentro,
+  .c9-tubo__fluxo {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .c9-tubo__vidro {
+    stroke: var(--ink);
+    stroke-width: 20;
+  }
+
+  .c9-tubo__dentro {
+    stroke: var(--surface);
+    stroke-width: 10;
+  }
+
+  .c9-tubo__fluxo {
+    stroke: var(--gosma);
+    stroke-width: 6;
+    stroke-dasharray: 9 23;
+    animation: c9-fluxo calc(1.4s / var(--vel)) linear infinite;
+  }
+
+  @keyframes c9-fluxo {
+    to {
+      stroke-dashoffset: -32;
+    }
+  }
+
+  /* Gota que cai do tubo + respingo na superfície */
+  .c9-gota {
+    fill: var(--gosma);
+    stroke: var(--ink);
+    stroke-width: 3;
+    transform-box: fill-box;
+    transform-origin: 50% 0;
+    animation: c9-gota calc(1.8s / var(--vel)) ease-in infinite;
+  }
+
+  .c9-respingo {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 3;
+    transform-box: fill-box;
+    transform-origin: center;
+    opacity: 0;
+    animation: c9-respingo calc(1.8s / var(--vel)) ease-out infinite;
+  }
+
+  @keyframes c9-gota {
+    0% {
+      opacity: 1;
+      transform: translateY(0) scale(0.2);
+    }
+    25% {
+      transform: translateY(0) scale(1);
+    }
+    70% {
+      opacity: 1;
+      transform: translateY(98px) scale(1);
+    }
+    71%,
+    100% {
+      opacity: 0;
+      transform: translateY(98px) scale(1);
+    }
+  }
+
+  @keyframes c9-respingo {
+    0%,
+    69% {
+      opacity: 0;
+      transform: scale(0.2);
+    }
+    72% {
+      opacity: 1;
+      transform: scale(0.3);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.3);
+    }
+  }
+
+  /* Transbordar */
+  .c9-erl__nivel {
+    transition: transform 1.4s var(--ease-out);
+  }
+
+  .c9[data-fogo='3'] .c9-erl__nivel {
+    transform: translateY(-150px);
+  }
+
+  .c9[data-fogo='3'] .c9-gota,
+  .c9[data-fogo='3'] .c9-respingo {
+    visibility: hidden;
+  }
+
+  .c9-derrame .c9-liq {
+    stroke: var(--ink);
+    stroke-width: 3.5;
+    stroke-linejoin: round;
+  }
+
+  .c9-derrame__coroa,
+  .c9-derrame__pingo,
+  .c9-derrame__poca {
+    transform-box: fill-box;
+    transition: transform 0.6s var(--ease-out);
+  }
+
+  .c9-derrame__coroa {
+    transform-origin: 50% 100%;
+    transform: scale(0);
+  }
+
+  .c9-derrame__pingo {
+    transform-origin: 50% 0;
+    transform: scaleY(0);
+  }
+
+  .c9-derrame__poca {
+    transform-origin: 50% 50%;
+    transform: scaleX(0);
+  }
+
+  .c9[data-fogo='3'] .c9-derrame__coroa {
+    transform: scale(1);
+    transition-delay: 1s;
+  }
+
+  .c9[data-fogo='3'] .c9-derrame__pingo {
+    transform: scaleY(1);
+    transition-duration: 1.2s;
+    transition-delay: 1.3s;
+  }
+
+  .c9[data-fogo='3'] .c9-derrame__pingo--2 {
+    transition-delay: 1.6s;
+  }
+
+  .c9[data-fogo='3'] .c9-derrame__poca {
+    transform: scaleX(1);
+    transition-duration: 1.4s;
+    transition-delay: 1.9s;
+  }
+
+  .c9-aviso {
+    position: absolute;
+    top: 4%;
+    right: 2%;
+    padding: 8px 14px;
+    background: var(--plasma);
+    color: var(--on-accent);
+    border: var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow);
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.5rem;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    rotate: 6deg;
+    scale: 0;
+    transition: scale 0.35s var(--ease-out);
+    pointer-events: none;
+  }
+
+  .c9[data-fogo='3'] .c9-aviso {
+    scale: 1;
+    transition-delay: 1.1s;
+    transition-timing-function: cubic-bezier(0.34, 1.8, 0.64, 1);
+  }
+
+  /* Controle do fogo + visor */
+  .c9-controle {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-4);
+    margin-top: var(--space-6);
+  }
+
+  .c9-botao-giro {
+    position: relative;
+    width: 22px;
+    height: 22px;
+    border: 3px solid currentColor;
+    border-radius: 50%;
+    rotate: -70deg;
+    transition: rotate 0.35s var(--ease-out);
+  }
+
+  .c9-botao-giro::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 1px;
+    width: 3px;
+    height: 7px;
+    translate: -50% 0;
+    border-radius: 2px;
+    background: currentColor;
+  }
+
+  .c9[data-fogo='2'] .c9-botao-giro {
+    rotate: 0deg;
+  }
+
+  .c9[data-fogo='3'] .c9-botao-giro {
+    rotate: 70deg;
+  }
+
+  .c9[data-fogo='3'] .c9-controle__botao {
+    --btn-bg: var(--plasma);
+    --btn-fg: var(--on-accent);
+  }
+
+  .c9-visor {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 10px;
+    min-height: 48px;
+    padding: 10px 16px;
+    background: var(--on-accent);
+    color: var(--gosma);
+    border: var(--border);
+    border-radius: var(--radius-md);
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    line-height: 24px;
+  }
+
+  .c9-visor__temp {
+    font-weight: 700;
+    font-size: 1.125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .c9-visor__estado {
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-size: var(--text-label);
+  }
+
+  /* ------------------------------------------------------------------
+     Fitas de aviso
+     ------------------------------------------------------------------ */
+  .c9-fitas {
+    position: relative;
+    height: 128px;
+    overflow: clip;
+    margin-top: -20px;
+    z-index: 1;
+  }
+
+  .c9-fita {
+    position: absolute;
+    left: -5%;
+    width: 110%;
+    border-block: var(--border);
+  }
+
+  .c9-fita--listras {
+    top: 30px;
+    height: 40px;
+    background: repeating-linear-gradient(-45deg, var(--alerta) 0 20px, var(--on-accent) 20px 40px);
+    rotate: 1.6deg;
+  }
+
+  .c9-fita--texto {
+    top: 54px;
+    padding-block: 10px;
+    background: var(--alerta);
+    color: var(--on-accent);
+    rotate: -1.8deg;
+    overflow: hidden;
+  }
+
+  .c9-fita__trilho {
+    display: flex;
+    width: max-content;
+    animation: c9-fita 60s linear infinite;
+  }
+
+  .c9-fita__grupo {
+    display: flex;
+  }
+
+  .c9-fita__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding-right: 36px;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 15px;
+    line-height: 24px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .c9-fita__icone {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 20px;
+    background: var(--on-accent);
+    color: var(--alerta);
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    font-size: 12px;
+    line-height: 1;
+    padding-top: 5px;
+  }
+
+  @keyframes c9-fita {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  /* Enchente de gosma por cima das fitas quando transborda */
+  .c9-enchente {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 120px;
+    fill: var(--gosma);
+    stroke: var(--ink);
+    stroke-width: 3;
+    vector-effect: non-scaling-stroke;
+    transform-origin: 50% 0;
+    transform: scaleY(0);
+    transition: transform 0.9s var(--ease-out);
+    pointer-events: none;
+  }
+
+  .c9-enchente path {
+    vector-effect: non-scaling-stroke;
+  }
+
+  .c9[data-fogo='3'] .c9-enchente {
+    transform: scaleY(1);
+    transition-duration: 1.6s;
+    transition-delay: 2.2s;
+  }
+
+  /* ------------------------------------------------------------------
+     Cabeçalhos de seção
+     ------------------------------------------------------------------ */
+  .c9-cabeca {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-4) var(--space-8);
+    margin-bottom: 40px;
+  }
+
+  .c9-cabeca__label {
+    color: var(--plasma-ink);
+    margin-bottom: var(--space-2);
+  }
+
+  .c9-cabeca__titulo {
+    font-weight: 800;
+    font-size: clamp(2.25rem, 1.6rem + 2.6vw, 3.5rem);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+
+  .c9-legenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    margin-top: var(--space-4);
+    padding: 0;
+    list-style: none;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .c9-legenda li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .c9-legenda__cor {
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+  }
+
+  .c9-legenda__cor--gosma {
+    background: var(--gosma);
+  }
+
+  .c9-legenda__cor--alerta {
+    background: var(--alerta);
+  }
+
+  .c9-legenda__cor--plasma {
+    background: var(--plasma);
+  }
+
+  /* ------------------------------------------------------------------
+     Projetos: amostras
+     ------------------------------------------------------------------ */
+  .c9-projetos {
+    padding-top: 48px;
+  }
+
+  .c9-amostras {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
+  }
+
+  .c9-amostras > li {
+    display: flex;
+  }
+
+  .c9-amostras > li > :global(*) {
+    flex: 1;
+  }
+
+  /* 12 colunas só quando cabem (com 1 coluna os 11 vãos estourariam a largura no celular) */
+  @media (min-width: 680px) {
+    .c9-amostras {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+
+    .c9-amostras > li {
+      grid-column: span 6;
+    }
+
+    .c9-amostras > li:first-child:nth-last-child(odd) {
+      grid-column: span 12;
+    }
+  }
+
+  /* Tablet: o destaque ocupa a linha toda, deitado */
+  @media (min-width: 680px) and (max-width: 1199px) {
+    .c9-amostras > li:first-child:nth-last-child(odd) .c9-amostra {
+      flex-direction: row;
+    }
+
+    .c9-amostras > li:first-child:nth-last-child(odd) .c9-amostra__midia {
+      flex: none;
+      width: 48%;
+      aspect-ratio: auto;
+      min-height: 300px;
+      border-bottom: 0;
+      border-right: var(--border);
+    }
+
+    .c9-amostras > li:first-child:nth-last-child(odd) .c9-amostra__corpo {
+      flex: 1;
+      min-width: 0;
+      justify-content: center;
+    }
+  }
+
+  @media (min-width: 1200px) {
+    .c9-amostras > li:first-child:nth-last-child(n + 3) {
+      grid-column: span 7;
+      grid-row: span 2;
+    }
+
+    .c9-amostras > li:first-child:nth-last-child(n + 3) ~ li {
+      grid-column: span 5;
+    }
+
+    /* Destaque: a imagem ocupa a altura que sobrar */
+    .c9-amostras > li:first-child:nth-last-child(n + 3) .c9-amostra__midia {
+      flex: 1;
+      aspect-ratio: auto;
+      min-height: 300px;
+    }
+
+    /* Os dois menores ficam deitados: frasco à esquerda, ficha à direita */
+    .c9-amostras > li:first-child:nth-last-child(n + 3) ~ li .c9-amostra {
+      flex-direction: row;
+    }
+
+    .c9-amostras > li:first-child:nth-last-child(n + 3) ~ li .c9-amostra__midia {
+      flex: none;
+      width: 36%;
+      aspect-ratio: auto;
+      border-bottom: 0;
+      border-right: var(--border);
+    }
+
+    .c9-amostras > li:first-child:nth-last-child(n + 3) ~ li .c9-amostra__arte {
+      inset: 24% 3% 0;
+      width: 94%;
+      height: 76%;
+    }
+
+    .c9-amostras > li:first-child:nth-last-child(n + 3) ~ li .c9-amostra__corpo {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  .c9-amostra {
+    --liq: var(--gosma);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .c9-amostra--alerta {
+    --liq: var(--alerta);
+  }
+
+  .c9-amostra--plasma {
+    --liq: var(--plasma);
+  }
+
+  .c9-amostra__midia {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    border-bottom: var(--border);
+    overflow: hidden;
+    background-color: var(--gosma-soft);
+    background-image:
+      linear-gradient(color-mix(in srgb, var(--gosma-ink) 22%, transparent) 1.5px, transparent 1.5px),
+      linear-gradient(90deg, color-mix(in srgb, var(--gosma-ink) 22%, transparent) 1.5px, transparent 1.5px);
+    background-size: 24px 24px;
+    background-position: -1px -1px;
+  }
+
+  .c9-amostra__midia :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .c9-amostra__arte {
+    position: absolute;
+    inset: 16% 10% 0;
+    width: 80%;
+    height: 84%;
+  }
+
+  .c9-amostra .c9-liq {
+    fill: var(--liq);
+  }
+
+  .c9-amostra .c9-bolhas circle {
+    fill: var(--gosma-soft);
+  }
+
+  .c9-amostra .c9-peca {
+    fill: var(--surface-raised);
+  }
+
+  .c9-marcas {
+    fill: none;
+    stroke: var(--ink);
+    stroke-linecap: round;
+    opacity: 0.55;
+  }
+
+  .c9-amostra:hover .c9-onda,
+  .c9-amostra:focus-within .c9-onda {
+    animation-duration: 1.4s;
+  }
+
+  .c9-amostra:hover .c9-bolhas circle,
+  .c9-amostra:focus-within .c9-bolhas circle {
+    animation-duration: 1.1s;
+  }
+
+  .c9-amostra__selo {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    padding: 4px 10px;
+    background: var(--surface-raised);
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-sm);
+    box-shadow: 2px 2px 0 var(--ink);
+    rotate: -4deg;
+  }
+
+  .c9-amostra__corpo {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-6);
+  }
+
+  .c9-amostra__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .c9-amostra__titulo {
+    font-weight: 700;
+    font-size: var(--text-h3);
+    line-height: var(--leading-h3);
+  }
+
+  li:first-child:nth-last-child(n + 3) .c9-amostra__titulo {
+    font-size: 1.75rem;
+    line-height: 2.125rem;
+  }
+
+  .c9-amostra__titulo a {
+    text-decoration: none;
+  }
+
+  /* O card inteiro é clicável pelo título; links internos ficam acima */
+  .c9-amostra__titulo a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  .c9-amostra {
+    position: relative;
+  }
+
+  .c9-amostra:hover .c9-amostra__titulo a {
+    color: var(--gosma-ink);
+  }
+
+  .c9-amostra__desc {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .c9-amostra__links {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    gap: var(--space-6);
+    margin-top: auto;
+    padding-top: var(--space-2);
+  }
+
+  /* ------------------------------------------------------------------
+     Artigos: caderno
+     ------------------------------------------------------------------ */
+  .c9-caderno {
+    --margem: 168px;
+    position: relative;
+    padding: 64px 48px 40px;
+    background-color: var(--surface-raised);
+    background-image: radial-gradient(circle, color-mix(in srgb, var(--ink-muted) 26%, transparent) 1.3px, transparent 1.7px);
+    background-size: 24px 24px;
+    background-position: 12px 12px;
+    border: var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: 8px 8px 0 var(--ink);
+  }
+
+  /* Linha da margem */
+  .c9-caderno::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(48px + var(--margem) - 20px);
+    width: 2px;
+    background: var(--plasma);
+    opacity: 0.7;
+  }
+
+  .c9-caderno__espiral {
+    position: absolute;
+    top: -17px;
+    left: 32px;
+    right: 32px;
+    height: 34px;
+    background: radial-gradient(circle, var(--surface) 0 7px, var(--ink) 7.5px 11px, transparent 11.5px) 0 50% / 40px 34px space no-repeat;
+  }
+
+  .c9-caderno__cabeca {
+    position: relative;
+    padding-left: var(--margem);
+    margin-bottom: 32px;
+  }
+
+  .c9-caderno__sub {
+    max-width: 60ch;
+    margin-top: var(--space-2);
+  }
+
+  .c9-notas {
+    position: relative;
+    border-top: var(--border);
+  }
+
+  .c9-nota {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--margem) minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--space-2) var(--space-6);
+    padding-block: 28px;
+    border-bottom: 2px dashed var(--line);
+  }
+
+  .c9-nota__margem {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding-top: 4px;
+  }
+
+  .c9-nota__num {
+    align-self: flex-start;
+    padding: 2px 8px;
+    border: 2px solid var(--ink-muted);
+    border-radius: var(--radius-sm);
+    color: var(--ink-muted);
+    rotate: -3deg;
+  }
+
+  .c9-nota__data {
+    color: var(--ink-muted);
+  }
+
+  .c9-nota__titulo {
+    font-weight: 700;
+    font-size: clamp(1.375rem, 1.1rem + 0.9vw, 1.875rem);
+    line-height: 1.2;
+  }
+
+  .c9-nota__titulo a {
+    padding: 0 0.12em;
+    margin-left: -0.12em;
+    border-radius: var(--radius-sm);
+    text-decoration: none;
+    background-image: linear-gradient(var(--gosma), var(--gosma));
+    background-repeat: no-repeat;
+    background-size: 0% 100%;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    transition:
+      background-size 0.45s var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+
+  .c9-nota__titulo a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .c9-nota:hover .c9-nota__titulo a,
+  .c9-nota__titulo a:focus-visible {
+    background-size: 100% 100%;
+    color: var(--on-accent);
+  }
+
+  .c9-nota__desc {
+    margin-top: var(--space-2);
+    max-width: 62ch;
+  }
+
+  .c9-nota__meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding-top: 6px;
+    white-space: nowrap;
+  }
+
+  .c9-caderno__fim {
+    margin-top: 32px;
+    padding-left: var(--margem);
+  }
+
+  /* ------------------------------------------------------------------
+     Sobre: crachá pendurado
+     ------------------------------------------------------------------ */
+  .c9-sobre {
+    overflow: clip;
+  }
+
+  .c9-sobre__grade {
+    display: grid;
+    grid-template-columns: 360px minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-8) 72px;
+  }
+
+  /* No HTML o crachá vem depois do texto (ordem de leitura); na tela fica à esquerda/em cima */
+  .c9-sobre__pendurado {
+    order: -1;
+    display: flex;
+    justify-content: center;
+    margin-top: -64px;
+  }
+
+  .c9-pendulo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transform-origin: 50% 0;
+    animation: c9-balanca 5s ease-in-out infinite alternate;
+  }
+
+  .c9-sobre__pendurado:hover .c9-pendulo {
+    animation-duration: 1.2s;
+  }
+
+  @keyframes c9-balanca {
+    from {
+      rotate: -2.5deg;
+    }
+    to {
+      rotate: 2.5deg;
+    }
+  }
+
+  .c9-prego {
+    position: relative;
+    z-index: 1;
+    width: 30px;
+    height: 30px;
+    margin-bottom: -12px;
+    background: var(--surface-raised);
+    border: var(--border);
+    border-radius: 50%;
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+
+  .c9-prego::after {
+    content: '';
+    position: absolute;
+    inset: 50% 4px auto;
+    height: 3px;
+    translate: 0 -50%;
+    rotate: 45deg;
+    background: var(--ink);
+  }
+
+  .c9-cordao {
+    position: relative;
+    width: 34px;
+    height: 150px;
+    overflow: hidden;
+    background: var(--plasma);
+    border-inline: var(--border);
+  }
+
+  .c9-cordao span {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    translate: -50% 0;
+    writing-mode: vertical-rl;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--on-accent);
+    white-space: nowrap;
+  }
+
+  .c9-presilha {
+    width: 48px;
+    height: 26px;
+    margin-bottom: -10px;
+    position: relative;
+    z-index: 1;
+    background: var(--surface-raised);
+    border: var(--border);
+    border-radius: 8px;
+  }
+
+  .c9-cracha {
+    width: 290px;
+    background: var(--surface-raised);
+    border: var(--border);
+    border-radius: 22px;
+    box-shadow: 8px 8px 0 var(--ink);
+    overflow: hidden;
+    rotate: 2deg;
+  }
+
+  .c9-cracha__topo {
+    display: grid;
+    place-items: center;
+    height: 44px;
+    border-bottom: var(--border);
+    background: repeating-linear-gradient(-45deg, var(--alerta) 0 14px, var(--on-accent) 14px 28px);
+  }
+
+  .c9-cracha__furo {
+    width: 64px;
+    height: 14px;
+    background: var(--surface);
+    border: var(--border);
+    border-radius: 999px;
+  }
+
+  .c9-cracha__corpo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 20px 24px 24px;
+    text-align: center;
+  }
+
+  .c9-cracha__tipo {
+    padding: 2px 10px;
+    background: var(--gosma);
+    color: var(--on-accent);
+    border-radius: var(--radius-sm);
+  }
+
+  .c9-cracha__foto {
+    margin-block: 14px 8px;
+  }
+
+  .c9-cracha__nome {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 2.5rem;
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+
+  .c9-cracha__dados {
+    display: grid;
+    gap: 2px;
+    width: 100%;
+    margin-top: var(--space-2);
+    padding-block: 10px;
+    border-block: 2px dashed var(--line);
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+  }
+
+  .c9-cracha__dados div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .c9-cracha__dados dt {
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .c9-cracha__dados dd {
+    margin: 0;
+    font-weight: 500;
+  }
+
+  .c9-cracha__barras {
+    display: flex;
+    align-items: stretch;
+    gap: 2px;
+    height: 34px;
+    margin-top: var(--space-2);
+  }
+
+  .c9-cracha__barras span {
+    width: var(--w);
+    background: var(--ink);
+  }
+
+  .c9-sobre__texto {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+  }
+
+  .c9-sobre__bio {
+    max-width: 58ch;
+    font-size: 1.1875rem;
+    line-height: 1.85rem;
+  }
+
+  .c9-sobre__reagentes {
+    margin-top: var(--space-2);
+  }
+
+  .c9-sobre__acoes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4) var(--space-8);
+    margin-top: var(--space-4);
+  }
+
+  /* ------------------------------------------------------------------
+     Contato: botão de emergência
+     ------------------------------------------------------------------ */
+  .c9-contato {
+    scroll-margin-top: var(--space-8);
+  }
+
+  .c9-contato__moldura {
+    padding: 16px;
+    background: repeating-linear-gradient(-45deg, var(--alerta) 0 22px, var(--on-accent) 22px 44px);
+    border: var(--border);
+    border-radius: var(--radius-blob);
+    box-shadow: 8px 8px 0 var(--ink);
+  }
+
+  .c9-contato__painel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 48px;
+    padding: 56px;
+    background: var(--surface);
+    border: var(--border);
+    border-radius: 16px;
+  }
+
+  .c9-contato__texto {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+  }
+
+  .c9-contato__titulo {
+    font-weight: 800;
+    font-size: clamp(2.5rem, 1.4rem + 4vw, 4.5rem);
+    line-height: 1;
+    letter-spacing: -0.035em;
+  }
+
+  .c9-contato__sub {
+    max-width: 46ch;
+  }
+
+  .c9-contato__email {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+    margin-top: var(--space-2);
+  }
+
+  .c9-contato__email code {
+    padding: 8px 12px;
+    background: var(--surface-raised);
+    border: 2px dashed var(--line);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    overflow-wrap: anywhere;
+  }
+
+  .c9-copiar {
+    min-height: 40px;
+    padding: 8px 14px;
+  }
+
+  .c9-contato__redes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-8);
+    margin-top: var(--space-2);
+  }
+
+  .c9-contato__redes a {
+    padding-block: var(--space-2);
+  }
+
+  .c9-emergencia {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-6);
+  }
+
+  .c9-emergencia__base {
+    padding: 22px;
+    border: var(--border);
+    border-radius: 50%;
+    background: repeating-conic-gradient(var(--alerta) 0 15deg, var(--on-accent) 15deg 30deg);
+    box-shadow: var(--shadow);
+  }
+
+  .c9-emergencia__botao {
+    position: relative;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 6px;
+    width: 196px;
+    aspect-ratio: 1;
+    padding: 24px;
+    background: var(--gosma);
+    color: var(--on-accent);
+    border: var(--border);
+    border-radius: 50%;
+    box-shadow: 0 10px 0 var(--ink);
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: var(--text-small);
+    line-height: 1.2;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-align: center;
+    text-decoration: none;
+    translate: 0 -6px;
+    transition:
+      translate var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-out);
+  }
+
+  .c9-emergencia__txt span {
+    display: block;
+    white-space: nowrap;
+  }
+
+  .c9-emergencia__botao:hover {
+    translate: 0 -10px;
+    box-shadow: 0 14px 0 var(--ink);
+  }
+
+  .c9-emergencia__botao:active {
+    translate: 0 4px;
+    box-shadow: 0 0 0 var(--ink);
+  }
+
+  .c9-emergencia__botao:focus-visible {
+    outline-offset: 8px;
+    border-radius: 50%;
+  }
+
+  /* ------------------------------------------------------------------
+     Proveta fixa (só em telas largas)
+     ------------------------------------------------------------------ */
+  .c9-proveta {
+    display: none;
+  }
+
+  @media (min-width: 1400px) {
+    .c9-proveta {
+      --nivel: 0;
+      position: fixed;
+      z-index: 20;
+      right: 28px;
+      top: 50%;
+      translate: 0 -50%;
+      display: block;
+      height: 340px;
+      width: 26px;
+    }
+  }
+
+  .c9-proveta__tubo {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background-color: var(--surface-raised);
+    background-image: repeating-linear-gradient(
+      to top,
+      transparent 0 16px,
+      color-mix(in srgb, var(--ink) 40%, transparent) 16px 18px
+    );
+    background-size: 9px 100%;
+    background-repeat: no-repeat;
+    background-position: right 0 top 0;
+    border: var(--border);
+    border-top-width: 0;
+    border-radius: 0 0 14px 14px;
+    box-shadow: var(--shadow);
+  }
+
+  .c9-proveta__tubo::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -3px;
+    right: -3px;
+    height: 3px;
+    background: var(--ink);
+  }
+
+  .c9-proveta__liquido {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(var(--nivel) * 100%);
+    min-height: 6px;
+    background: var(--gosma);
+    border-top: 3px solid var(--ink);
+  }
+
+  .c9-proveta__lista {
+    position: absolute;
+    inset: 12px auto 12px 0;
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: space-between;
+  }
+
+  .c9-proveta__link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    height: 22px;
+    margin-left: -46px;
+    width: 40px;
+    text-decoration: none;
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+
+  .c9-proveta__num {
+    min-width: 22px;
+    text-align: right;
+  }
+
+  .c9-proveta__nome {
+    position: absolute;
+    right: calc(100% + 6px);
+    padding: 3px 8px;
+    background: var(--ink);
+    color: var(--surface);
+    border-radius: var(--radius-sm);
+    text-transform: uppercase;
+    white-space: nowrap;
+    opacity: 0;
+    translate: 6px 0;
+    pointer-events: none;
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      translate var(--dur-fast) var(--ease-out);
+  }
+
+  .c9-proveta__link:hover .c9-proveta__nome,
+  .c9-proveta__link:focus-visible .c9-proveta__nome {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  .c9-proveta__link:hover,
+  .c9-proveta__link[aria-current] {
+    color: var(--gosma-ink);
+  }
+
+  .c9-proveta__link[aria-current] .c9-proveta__num::before {
+    content: '▸ ';
+  }
+
+  /* ------------------------------------------------------------------
+     Responsivo
+     ------------------------------------------------------------------ */
+  @media (max-width: 1099px) {
+    .c9-sobre__grade {
+      grid-template-columns: 300px minmax(0, 1fr);
+      gap: var(--space-8) 48px;
+    }
+
+    .c9-cracha {
+      width: 260px;
+    }
+  }
+
+  @media (max-width: 899px) {
+    .c9-hero__inner {
+      grid-template-columns: 1fr;
+      padding-block: 24px 64px;
+    }
+
+    .c9-hero__arte {
+      justify-self: center;
+      max-width: 520px;
+    }
+
+    .c9-contato__painel {
+      grid-template-columns: 1fr;
+      justify-items: center;
+      text-align: center;
+      padding: 40px 24px;
+    }
+
+    .c9-contato__texto {
+      align-items: center;
+    }
+
+    .c9-contato__email,
+    .c9-contato__redes {
+      justify-content: center;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .c9-caderno {
+      --margem: 128px;
+      padding-inline: 32px;
+    }
+
+    .c9-caderno::before {
+      left: calc(32px + var(--margem) - 16px);
+    }
+
+    .c9-nota {
+      grid-template-columns: var(--margem) minmax(0, 1fr);
+    }
+
+    .c9-nota__meta {
+      grid-column: 2;
+      padding-top: 0;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .c9-caderno {
+      --margem: 0px;
+      padding: 48px 20px 28px;
+    }
+
+    .c9-caderno::before {
+      display: none;
+    }
+
+    .c9-nota {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .c9-nota__meta {
+      grid-column: auto;
+    }
+
+    .c9-nota__margem {
+      flex-direction: row;
+      align-items: center;
+      gap: var(--space-4);
+    }
+
+    .c9-sobre__grade {
+      grid-template-columns: 1fr;
+    }
+
+    .c9-sobre__pendurado {
+      margin-top: -64px;
+    }
+
+    .c9-hero__acoes .btn {
+      flex: 1 1 auto;
+    }
+  }
+
+  @media (max-width: 479px) {
+    .c9-hero__acoes .btn--lg {
+      min-height: 56px;
+      padding: 12px 18px;
+    }
+
+    .c9-contato__moldura {
+      padding: 10px;
+    }
+
+    .c9-emergencia__botao {
+      width: 168px;
+    }
+
+    .c9-amostra__corpo {
+      padding: var(--space-4) 20px 20px;
+    }
+
+    .c9-fita__item {
+      font-size: 13px;
+    }
+  }
+
+  /* ------------------------------------------------------------------
+     Movimento reduzido: tudo parado, estados finais legíveis
+     ------------------------------------------------------------------ */
+  @media (prefers-reduced-motion: reduce) {
+    .c9-onda,
+    .c9-chama__tremor,
+    .c9-tubo__fluxo,
+    .c9-fita__trilho,
+    .c9-pendulo,
+    .c9-eyebrow__luz,
+    .c9-hero__bolhas span,
+    .c9-bolhas circle {
+      animation: none !important;
+    }
+
+    .c9-bolhas circle {
+      opacity: 1;
+      transform: translateY(calc(var(--sobe, -60px) * 0.4));
+    }
+
+    .c9-gota,
+    .c9-respingo,
+    .c9-marca__gota,
+    .c9-hero__bolhas {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  /**
+   * Interações da versão 09:
+   * - Botão do fogo: 3 níveis (o 3º transborda) + visor anunciado por aria-live.
+   * - Proveta: nível = progresso entre as seções; link da seção atual com aria-current.
+   * - Copiar e-mail.
+   * Tudo é ligado no astro:page-load e desligado no astro:before-swap.
+   */
+  const ESTADOS = [
+    { temp: '38°C', estado: 'fogo baixo', rotulo: 'Aumentar o fogo' },
+    { temp: '74°C', estado: 'borbulhando', rotulo: 'Aumentar o fogo' },
+    { temp: '100°C', estado: 'transbordou!', rotulo: 'Desligar o fogo' },
+  ] as const;
+
+  let abort: AbortController | null = null;
+
+  function iniciar() {
+    abort?.abort();
+    const raiz = document.querySelector<HTMLElement>('[data-c9]');
+    if (!raiz) return;
+    abort = new AbortController();
+    const { signal } = abort;
+
+    // ---------- Fogo ----------
+    const botao = raiz.querySelector<HTMLButtonElement>('[data-c9-fogo]');
+    const rotulo = raiz.querySelector<HTMLElement>('[data-c9-fogo-rotulo]');
+    const temp = raiz.querySelector<HTMLElement>('[data-c9-temp]');
+    const estado = raiz.querySelector<HTMLElement>('[data-c9-estado]');
+    botao?.addEventListener(
+      'click',
+      () => {
+        const atual = Number(raiz.dataset['fogo'] ?? '1');
+        const proximo = atual >= 3 ? 1 : atual + 1;
+        const e = ESTADOS[proximo - 1]!;
+        raiz.dataset['fogo'] = String(proximo);
+        if (rotulo) rotulo.textContent = e.rotulo;
+        if (temp) temp.textContent = e.temp;
+        if (estado) estado.textContent = e.estado;
+      },
+      { signal },
+    );
+
+    // ---------- Copiar e-mail ----------
+    raiz.querySelectorAll<HTMLButtonElement>('[data-c9-copiar]').forEach((b) => {
+      const r = b.querySelector<HTMLElement>('[data-c9-copiar-rotulo]');
+      let timer = 0;
+      b.addEventListener(
+        'click',
+        async () => {
+          try {
+            await navigator.clipboard.writeText(b.dataset['c9Copiar'] ?? '');
+            if (r) r.textContent = 'Copiado!';
+          } catch {
+            if (r) r.textContent = 'Erro';
+          }
+          clearTimeout(timer);
+          timer = window.setTimeout(() => {
+            if (r) r.textContent = 'Copiar';
+          }, 2000);
+        },
+        { signal },
+      );
+    });
+
+    // ---------- Proveta ----------
+    const proveta = raiz.querySelector<HTMLElement>('[data-c9-proveta]');
+    const secoes = [...raiz.querySelectorAll<HTMLElement>('[data-c9-secao]')];
+    const links = new Map(
+      [...raiz.querySelectorAll<HTMLAnchorElement>('[data-c9-alvo]')].map((a) => [a.dataset['c9Alvo'], a]),
+    );
+    if (!proveta || secoes.length < 2) return;
+
+    let pendente = false;
+    const medir = () => {
+      pendente = false;
+      const linha = scrollY + innerHeight * 0.4;
+      const topos = secoes.map((s) => s.getBoundingClientRect().top + scrollY);
+      const fim = document.documentElement.scrollHeight - innerHeight;
+      let i = 0;
+      while (i < topos.length - 1 && linha >= topos[i + 1]!) i++;
+      let nivel: number;
+      if (scrollY >= fim - 2) {
+        i = secoes.length - 1;
+        nivel = 1;
+      } else {
+        const ini = topos[i]!;
+        const prox = topos[i + 1] ?? ini + 1;
+        const frac = Math.min(1, Math.max(0, (linha - ini) / (prox - ini)));
+        nivel = (i + frac) / (secoes.length - 1);
+      }
+      proveta.style.setProperty('--nivel', nivel.toFixed(4));
+      const ativa = secoes[i]?.id;
+      links.forEach((a, id) => {
+        if (id === ativa) a.setAttribute('aria-current', 'location');
+        else a.removeAttribute('aria-current');
+      });
+    };
+    const agendar = () => {
+      if (pendente) return;
+      pendente = true;
+      requestAnimationFrame(medir);
+    };
+    addEventListener('scroll', agendar, { passive: true, signal });
+    addEventListener('resize', agendar, { passive: true, signal });
+    medir();
+  }
+
+  document.addEventListener('astro:page-load', iniciar);
+  document.addEventListener('astro:before-swap', () => {
+    abort?.abort();
+    abort = null;
+  });
+</script>

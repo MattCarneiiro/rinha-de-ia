@@ -1,0 +1,364 @@
+---
+/**
+ * Painel do elevador: a navegação da página.
+ * Telas largas: painel vertical à direita (visor de 7 segmentos, trilho com a cabine e botões).
+ * Demais: pílula fixa embaixo (só botões + alarme), que sai de cena quando o rodapé aparece.
+ * lab.ts acende o andar atual (aria-current), atualiza o visor, a cabine e o alarme.
+ */
+export interface AndarInfo {
+  id: string;
+  num: string;
+  /** Nome falado do andar, ex.: "Subsolo 1". */
+  falado: string;
+  nome: string;
+  secao: string;
+  cor: 'gosma' | 'plasma' | 'alerta';
+}
+interface Props {
+  andares: AndarInfo[];
+}
+const { andares } = Astro.props;
+---
+
+<nav class="elevador" aria-label="Elevador: andares desta página" data-r5-elevador>
+  <div class="elevador__visor" aria-hidden="true">
+    <svg class="elevador__seta" viewBox="0 0 12 12" focusable="false" data-r5-seta><path d="M2 4h8L6 10z"></path></svg>
+    <span class="elevador__digito" data-r5-visor>{andares[0]?.num}</span>
+    <span class="elevador__nome" data-r5-visor-nome>{andares[0]?.nome}</span>
+  </div>
+  <div class="elevador__corpo">
+    <div class="elevador__trilho" aria-hidden="true"><span class="elevador__cabine"></span></div>
+    <ol role="list" class="elevador__botoes">
+      {
+        andares.map((a) => (
+          <li>
+            <a
+              href={`#${a.id}`}
+              class="elevador__botao"
+              data-r5-botao
+              data-num={a.num}
+              data-nome={a.nome}
+              style={`--cor:var(--${a.cor})`}
+            >
+              <span class="elevador__num" aria-hidden="true">
+                {a.num}
+              </span>
+              <span class="elevador__dica">
+                {a.falado} · {a.secao}
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+    <button type="button" class="elevador__alarme" data-r5-alarme>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"></path>
+      </svg>
+      <span class="elevador__dica">Testar o alarme de vazamento</span>
+    </button>
+  </div>
+  <p class="visually-hidden" role="status" data-r5-alarme-status></p>
+</nav>
+
+<style>
+  .elevador {
+    position: fixed;
+    left: 50%;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    z-index: 70;
+    translate: -50% 0;
+    transition:
+      translate 250ms var(--ease-out),
+      opacity 250ms var(--ease-out),
+      visibility 0s linear 0s;
+  }
+
+  .elevador__visor {
+    display: none;
+  }
+
+  .elevador__corpo {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px;
+    background: var(--surface-raised);
+    border: var(--border);
+    border-radius: 999px;
+    box-shadow: var(--shadow);
+  }
+
+  .elevador__trilho {
+    position: absolute;
+    left: 18px;
+    right: 18px;
+    top: -3px;
+    height: 3px;
+    overflow: hidden;
+  }
+
+  .elevador__cabine {
+    display: block;
+    height: 100%;
+    background: var(--gosma);
+    transform-origin: 0 50%;
+    transform: scaleX(var(--p, 0));
+  }
+
+  .elevador__botoes {
+    display: flex;
+    gap: 6px;
+  }
+
+  .elevador__botao,
+  .elevador__alarme {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    background: var(--surface);
+    color: var(--ink);
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--ink) 22%, transparent);
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      transform var(--dur-fast) var(--ease-out);
+  }
+
+  .elevador__botao:active,
+  .elevador__alarme:active {
+    transform: scale(0.92);
+  }
+
+  .elevador__botao[aria-current] {
+    background: var(--cor);
+    color: var(--on-accent);
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--cor) 35%, transparent),
+      inset 0 -3px 0 rgb(0 0 0 / 0.2);
+  }
+
+  .elevador__alarme {
+    background: var(--plasma);
+    color: var(--on-accent);
+  }
+
+  .elevador__alarme svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  .elevador__alarme[aria-busy='true'] svg {
+    animation: r5-sino 0.2s linear infinite alternate;
+  }
+
+  @keyframes r5-sino {
+    from {
+      rotate: -14deg;
+    }
+    to {
+      rotate: 14deg;
+    }
+  }
+
+  /* Dica: visível no hover/foco; sempre presente para leitores de tela. */
+  .elevador__dica {
+    position: absolute;
+    bottom: calc(100% + 14px);
+    left: 50%;
+    padding: 4px 8px;
+    background: var(--ink);
+    color: var(--surface);
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    translate: -50% 4px;
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      translate var(--dur-fast) var(--ease-out);
+  }
+
+  .elevador__botao:hover .elevador__dica,
+  .elevador__botao:focus-visible .elevador__dica,
+  .elevador__alarme:hover .elevador__dica,
+  .elevador__alarme:focus-visible .elevador__dica {
+    opacity: 1;
+    translate: -50% 0;
+  }
+
+  /* A dica do primeiro e do último não pode sair da tela. */
+  li:first-child .elevador__botao .elevador__dica {
+    left: 0;
+    translate: 0 4px;
+  }
+
+  .elevador__alarme .elevador__dica {
+    left: auto;
+    right: 0;
+    translate: 0 4px;
+  }
+
+  li:first-child .elevador__botao:is(:hover, :focus-visible) .elevador__dica,
+  .elevador__alarme:is(:hover, :focus-visible) .elevador__dica {
+    translate: 0 0;
+  }
+
+  .elevador.elevador--fora,
+  .elevador.elevador--topo {
+    opacity: 0;
+    visibility: hidden;
+    translate: -50% 140%;
+    transition:
+      translate 250ms var(--ease-out),
+      opacity 250ms var(--ease-out),
+      visibility 0s linear 250ms;
+  }
+
+  /* ---------- Painel lateral (telas largas e altas) ---------- */
+  @media (min-width: 1400px) and (min-height: 720px) {
+    .elevador,
+    .elevador.elevador--fora,
+    .elevador.elevador--topo {
+      left: auto;
+      right: 20px;
+      top: 50%;
+      bottom: auto;
+      width: 76px;
+      opacity: 1;
+      visibility: visible;
+      translate: 0 -50%;
+    }
+
+    .elevador__visor {
+      position: relative;
+      display: grid;
+      justify-items: center;
+      gap: 2px;
+      margin-bottom: -3px;
+      padding: 10px 6px 8px;
+      background: var(--on-accent);
+      color: var(--gosma);
+      border: var(--border);
+      border-radius: 14px 14px 0 0;
+      text-shadow: 0 0 8px color-mix(in srgb, var(--gosma) 70%, transparent);
+    }
+
+    .elevador__seta {
+      width: 12px;
+      height: 12px;
+      fill: currentColor;
+      transition: rotate var(--dur) var(--ease-out);
+    }
+
+    .elevador__seta[data-sobe] {
+      rotate: 180deg;
+    }
+
+    .elevador__digito {
+      position: relative;
+      width: 2.4ch;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 1.75rem;
+      line-height: 1;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Segmentos apagados atrás do número */
+    .elevador__digito::before {
+      content: '88';
+      position: absolute;
+      inset: 0;
+      text-align: center;
+      color: color-mix(in srgb, var(--gosma) 12%, transparent);
+      text-shadow: none;
+    }
+
+    .elevador__nome {
+      font-family: var(--font-mono);
+      font-size: 0.5625rem;
+      line-height: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .elevador__corpo {
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px 0 12px;
+      border-radius: 0 0 14px 14px;
+    }
+
+    .elevador__botoes {
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .elevador__trilho {
+      left: 6px;
+      right: auto;
+      top: 14px;
+      bottom: 66px;
+      width: 4px;
+      height: auto;
+      background: repeating-linear-gradient(var(--ink) 0 2px, transparent 2px 6px);
+      overflow: visible;
+    }
+
+    .elevador__cabine {
+      position: absolute;
+      left: -3px;
+      top: calc(var(--p, 0) * (100% - 14px));
+      width: 10px;
+      height: 14px;
+      background: var(--gosma);
+      border: 2px solid var(--ink);
+      border-radius: 2px;
+      transform: none;
+    }
+
+    .elevador__dica,
+    li:first-child .elevador__botao .elevador__dica,
+    .elevador__alarme .elevador__dica {
+      top: 50%;
+      bottom: auto;
+      left: auto;
+      right: calc(100% + 14px);
+      translate: 4px -50%;
+    }
+
+    .elevador__botao:is(:hover, :focus-visible) .elevador__dica,
+    li:first-child .elevador__botao:is(:hover, :focus-visible) .elevador__dica,
+    .elevador__alarme:is(:hover, :focus-visible) .elevador__dica {
+      translate: 0 -50%;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .elevador__alarme[aria-busy='true'] svg {
+      animation: none;
+    }
+  }
+</style>
