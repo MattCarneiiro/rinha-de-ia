@@ -7,6 +7,8 @@ comparação entre as ferramentas e o regulamento, para referência no artigo do
 **Campeã: [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)**, 2 × 1 sobre a
 [gemini-frontend-design](https://github.com/google-gemini/demolab) na final.
 
+**Ver as páginas: [mattcarneiiro.github.io/rinha-de-ia](https://mattcarneiiro.github.io/rinha-de-ia/)**
+
 ![As 19 versões da home, primeira tela no desktop, tema escuro](prints/mosaicos/capas-desktop-escuro.png)
 
 ## Como foi
@@ -31,25 +33,25 @@ O que cada skill fez bem e mal, o quadro comparativo e os achados estão no
 
 | Etapa | Competidora | Página | Resultado |
 |---|---|---|---|
-| Referência | Home original do site | `original` | — |
-| Fase 1 | frontend-design (Anthropic) | `01-frontend-design` | eliminada |
-| Fase 1 | impeccable (Paul Bakaus) | `02-impeccable` | classificada |
-| Fase 1 | design-taste-frontend (Taste Skill) | `03-taste-frontend` | classificada |
-| Fase 1 | gemini-frontend-design (Google) | `04-gemini-frontend-design` | classificada |
-| Fase 1 | ui-ux-pro-max | `05-ui-ux-pro-max` | classificada |
-| Fase 1 | emil-design-eng (Emil Kowalski) | `06-emil-design-eng` | eliminada |
-| Fase 1 | apple-design (Emil Kowalski) | `07-apple-design` | eliminada |
-| Fase 1 | Claude puro (grupo de controle, sem skill) | `09-claude-puro` | eliminada |
-| Fase 2 | impeccable | `f2-02-impeccable` | eliminada |
-| Fase 2 | design-taste-frontend | `f2-03-taste-frontend` | eliminada |
-| Fase 2 | gemini-frontend-design | `f2-04-gemini-frontend-design` | classificada |
-| Fase 2 | ui-ux-pro-max | `f2-05-ui-ux-pro-max` | classificada |
-| Final · Prática | gemini-frontend-design | `f3-04-1-pratica` | **venceu** |
-| Final · Prática | ui-ux-pro-max | `f3-05-1-pratica` | perdeu |
-| Final · Beleza | gemini-frontend-design | `f3-04-2-beleza` | perdeu |
-| Final · Beleza | ui-ux-pro-max | `f3-05-2-beleza` | **venceu** |
-| Final · Animações | gemini-frontend-design | `f3-04-3-animacao` | perdeu |
-| Final · Animações | ui-ux-pro-max | `f3-05-3-animacao` | **venceu** |
+| Referência | Home original do site | [`original`](https://mattcarneiiro.github.io/rinha-de-ia/original/) | — |
+| Fase 1 | frontend-design (Anthropic) | [`01-frontend-design`](https://mattcarneiiro.github.io/rinha-de-ia/01-frontend-design/) | eliminada |
+| Fase 1 | impeccable (Paul Bakaus) | [`02-impeccable`](https://mattcarneiiro.github.io/rinha-de-ia/02-impeccable/) | classificada |
+| Fase 1 | design-taste-frontend (Taste Skill) | [`03-taste-frontend`](https://mattcarneiiro.github.io/rinha-de-ia/03-taste-frontend/) | classificada |
+| Fase 1 | gemini-frontend-design (Google) | [`04-gemini-frontend-design`](https://mattcarneiiro.github.io/rinha-de-ia/04-gemini-frontend-design/) | classificada |
+| Fase 1 | ui-ux-pro-max | [`05-ui-ux-pro-max`](https://mattcarneiiro.github.io/rinha-de-ia/05-ui-ux-pro-max/) | classificada |
+| Fase 1 | emil-design-eng (Emil Kowalski) | [`06-emil-design-eng`](https://mattcarneiiro.github.io/rinha-de-ia/06-emil-design-eng/) | eliminada |
+| Fase 1 | apple-design (Emil Kowalski) | [`07-apple-design`](https://mattcarneiiro.github.io/rinha-de-ia/07-apple-design/) | eliminada |
+| Fase 1 | Claude puro (grupo de controle, sem skill) | [`09-claude-puro`](https://mattcarneiiro.github.io/rinha-de-ia/09-claude-puro/) | eliminada |
+| Fase 2 | impeccable | [`f2-02-impeccable`](https://mattcarneiiro.github.io/rinha-de-ia/f2-02-impeccable/) | eliminada |
+| Fase 2 | design-taste-frontend | [`f2-03-taste-frontend`](https://mattcarneiiro.github.io/rinha-de-ia/f2-03-taste-frontend/) | eliminada |
+| Fase 2 | gemini-frontend-design | [`f2-04-gemini-frontend-design`](https://mattcarneiiro.github.io/rinha-de-ia/f2-04-gemini-frontend-design/) | classificada |
+| Fase 2 | ui-ux-pro-max | [`f2-05-ui-ux-pro-max`](https://mattcarneiiro.github.io/rinha-de-ia/f2-05-ui-ux-pro-max/) | classificada |
+| Final · Prática | gemini-frontend-design | [`f3-04-1-pratica`](https://mattcarneiiro.github.io/rinha-de-ia/f3-04-1-pratica/) | **venceu** |
+| Final · Prática | ui-ux-pro-max | [`f3-05-1-pratica`](https://mattcarneiiro.github.io/rinha-de-ia/f3-05-1-pratica/) | perdeu |
+| Final · Beleza | gemini-frontend-design | [`f3-04-2-beleza`](https://mattcarneiiro.github.io/rinha-de-ia/f3-04-2-beleza/) | perdeu |
+| Final · Beleza | ui-ux-pro-max | [`f3-05-2-beleza`](https://mattcarneiiro.github.io/rinha-de-ia/f3-05-2-beleza/) | **venceu** |
+| Final · Animações | gemini-frontend-design | [`f3-04-3-animacao`](https://mattcarneiiro.github.io/rinha-de-ia/f3-04-3-animacao/) | perdeu |
+| Final · Animações | ui-ux-pro-max | [`f3-05-3-animacao`](https://mattcarneiiro.github.io/rinha-de-ia/f3-05-3-animacao/) | **venceu** |
 
 O número 08 ficou reservado para o superdesign, que não entrou (precisa de CLI própria e login).
 
@@ -70,8 +72,8 @@ Os nomes dos prints seguem `<página>-<tela>-<tema>.png`: tela `desktop` (1440 �
 
 ## Ver as páginas
 
-**No GitHub Pages**: em Settings → Pages, escolha a branch `main` e a pasta `/docs`. A arena com todas as
-versões fica em `https://<usuário>.github.io/<repositório>/`.
+**Online**: a arena com todas as versões está em <https://mattcarneiiro.github.io/rinha-de-ia/>, publicada pelo GitHub Pages a partir da
+pasta `docs/`.
 
 **No computador**: as páginas usam módulos JavaScript, então precisam de um servidor (abrir o arquivo
 direto não funciona). Na pasta do repositório:
